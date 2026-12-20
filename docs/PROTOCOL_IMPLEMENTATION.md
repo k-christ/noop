@@ -23,105 +23,104 @@ checks that both continue to exist.
 
 ### Transport
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [WHOOP 4 envelope](PROTOCOL_WHOOP4.md#whoop-4-envelope) | [verifyFrame(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift), [crc8(_:_:_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift), [crc32(_:_:_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift) | [Framing.frameCrcOk](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Crc.crc8](../android/app/src/main/java/com/noop/protocol/Crc.kt), [Crc.crc32](../android/app/src/main/java/com/noop/protocol/Crc.kt) | CRC8 protects the length; CRC32 protects the inner record |
-| [WHOOP 5 format 1](PROTOCOL_TRANSPORT.md#format-1-framing) | [verifyFrame(_:family:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift), [crc16Modbus(_:_:_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift), [crc32(_:_:_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift) | [Framing.frameCrcOk](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Crc.crc16Modbus](../android/app/src/main/java/com/noop/protocol/Crc.kt), [Crc.crc32](../android/app/src/main/java/com/noop/protocol/Crc.kt) | Format is selected before offsets or checksums |
-| [Fragment reassembly](PROTOCOL_TRANSPORT.md#format-1-framing) | [Reassembler](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift) | [Reassembler](../android/app/src/main/java/com/noop/protocol/Framing.kt) | One family-aware bounded buffer per connection |
-| [Response correlation](PROTOCOL_TRANSPORT.md#responses-and-correlation) | [parseFrame(_:family:collectFields:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift), [Whoop4ResponseResultTests](../Packages/WhoopProtocol/Tests/WhoopProtocolTests/Whoop4ResponseResultTests.swift) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Whoop4ResponseResultTest](../android/app/src/test/java/com/noop/protocol/Whoop4ResponseResultTest.kt) | Origin sequence and result code are decoded separately |
-| [CLIENT_HELLO](PROTOCOL_WHOOP5.md#connection-and-frame-format) | [DeviceFamily.clientHello](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceFamily.swift) | [DeviceFamily.clientHello](../android/app/src/main/java/com/noop/protocol/DeviceFamily.kt) | Fixed frame is family metadata |
-| [WHOOP 4 bond and handshake](PROTOCOL_WHOOP4.md#bond-handshake--connect-lifecycle-whoop-40) | [peripheral(_:didWriteValueFor:error:)](../Strand/BLE/BLEManager.swift) | [onCharacteristicWrite](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [runConnectHandshake](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Confirmed write establishes the client bond state |
+| Contract | Android | Note |
+|---|---|---|
+| [WHOOP 4 envelope](PROTOCOL_WHOOP4.md#whoop-4-envelope) | [Framing.frameCrcOk](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Crc.crc8](../android/app/src/main/java/com/noop/protocol/Crc.kt), [Crc.crc32](../android/app/src/main/java/com/noop/protocol/Crc.kt) | CRC8 protects the length; CRC32 protects the inner record |
+| [WHOOP 5 format 1](PROTOCOL_TRANSPORT.md#format-1-framing) | [Framing.frameCrcOk](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Crc.crc16Modbus](../android/app/src/main/java/com/noop/protocol/Crc.kt), [Crc.crc32](../android/app/src/main/java/com/noop/protocol/Crc.kt) | Format is selected before offsets or checksums |
+| [Fragment reassembly](PROTOCOL_TRANSPORT.md#format-1-framing) | [Reassembler](../android/app/src/main/java/com/noop/protocol/Framing.kt) | One family-aware bounded buffer per connection |
+| [Response correlation](PROTOCOL_TRANSPORT.md#responses-and-correlation) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt), [Whoop4ResponseResultTest](../android/app/src/test/java/com/noop/protocol/Whoop4ResponseResultTest.kt) | Origin sequence and result code are decoded separately |
+| [CLIENT_HELLO](PROTOCOL_WHOOP5.md#connection-and-frame-format) | [DeviceFamily.clientHello](../android/app/src/main/java/com/noop/protocol/DeviceFamily.kt) | Fixed frame is family metadata |
+| [WHOOP 4 bond and handshake](PROTOCOL_WHOOP4.md#bond-handshake--connect-lifecycle-whoop-40) | [onCharacteristicWrite](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [runConnectHandshake](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Confirmed write establishes the client bond state |
 
 ### Identity
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Hello 35 serial window](PROTOCOL_WHOOP4.md#get_hello_harvard-35-response--the-whoop-40-serial) | [Whoop4HelloSerial.decode(payload:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop4HelloSerial.swift) | [Whoop4HelloSerial.decode](../android/app/src/main/java/com/noop/protocol/Whoop4HelloSerial.kt) | Reads only the fixed nine-byte window |
-| [Two-hello confirmation](PROTOCOL_WHOOP4.md#get_hello_harvard-35-response--the-whoop-40-serial) | [RepeatedSerialGate.offer(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop4HelloSerial.swift) | [RepeatedSerialGate.offer](../android/app/src/main/java/com/noop/protocol/Whoop4HelloSerial.kt) | Adoption waits for the same serial twice |
-| [DIS 5.0/MG resolver](PROTOCOL_WHOOP5.md#whoop-50-vs-mg--telling-the-hardware-apart) | [Whoop5Variant.from(serial:hardwareRevision:modelNumber:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Variant.swift) | [Whoop5Variant.from](../android/app/src/main/java/com/noop/protocol/Whoop5Variant.kt) | Contradictory inputs resolve to unknown |
-| [Hello 145](PROTOCOL_TRANSPORT.md#hello--command-145) | [parseFrame(_:family:collectFields:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Decodes device name and firmware version |
+| Contract | Android | Note |
+|---|---|---|
+| [Hello 35 serial window](PROTOCOL_WHOOP4.md#get_hello_harvard-35-response--the-whoop-40-serial) | [Whoop4HelloSerial.decode](../android/app/src/main/java/com/noop/protocol/Whoop4HelloSerial.kt) | Reads only the fixed nine-byte window |
+| [Two-hello confirmation](PROTOCOL_WHOOP4.md#get_hello_harvard-35-response--the-whoop-40-serial) | [RepeatedSerialGate.offer](../android/app/src/main/java/com/noop/protocol/Whoop4HelloSerial.kt) | Adoption waits for the same serial twice |
+| [DIS 5.0/MG resolver](PROTOCOL_WHOOP5.md#whoop-50-vs-mg--telling-the-hardware-apart) | [Whoop5Variant.from](../android/app/src/main/java/com/noop/protocol/Whoop5Variant.kt) | Contradictory inputs resolve to unknown |
+| [Hello 145](PROTOCOL_TRANSPORT.md#hello--command-145) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Decodes device name and firmware version |
 
 ### Commands
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Curated sender enum](PROTOCOL_COMMANDS.md#canonical-command-matrix) | [WhoopCommand](../Strand/BLE/Commands.swift) | [CommandNumber](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Sender surface is intentionally smaller than the decode catalogue |
-| [WHOOP 4 command builder](PROTOCOL_TRANSPORT.md#whoop-4-frame-and-response-procedure) | [WhoopCommand.frame(seq:payload:)](../Strand/BLE/Commands.swift) | [Framing.buildCommand](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Builds type 35 with the WHOOP 4 envelope |
-| [WHOOP 5 command builder](PROTOCOL_TRANSPORT.md#format-1-framing) | [puffinCommandFrame(cmd:seq:payload:type:header:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift) | [Framing.puffinCommandFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Pads the inner record before checksums |
-| [Clock 8/9-byte forms](PROTOCOL_COMMANDS.md#whoop-4) | [setClockPayload(now:)](../Strand/BLE/BLEManager.swift), [setClockPayloadLegacy(now:)](../Strand/BLE/BLEManager.swift) | [setClockPayload](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [setClockPayloadLegacy](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | WHOOP 4 sends both accepted lengths |
-| [Alarm 9-byte body](PROTOCOL_ALARMS.md#scheduled-alarm-lifecycle-on-whoop-4) | [WhoopCommand.setAlarmPayload(epochSec:)](../Strand/BLE/Commands.swift) | [whoop4AlarmPayload](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Two trailing bytes remain explicit |
-| [Advertising name](PROTOCOL_COMMANDS.md#whoop-4) | [WhoopCommand.advertisingNamePayload(_:)](../Strand/BLE/Commands.swift) | [renameStrap](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | WHOOP 4 only; client bytes are bounded |
-| [Haptic preset](PROTOCOL_ALARMS.md#immediate-whoop-4-haptics) | [MaverickHaptics.notificationBuzz(loops:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HapticPayloads.swift) | [maverickHapticBody](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Android remaps the common request to the family body |
-| [Wrist and ECG controls](PROTOCOL_ECG.md#commands-and-independent-output-gates) | [Whoop5Ecg.selectWristPayload(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift), [Whoop5Ecg.togglePayload(on:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift) | [Whoop5Ecg.selectWristPayload](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt), [Whoop5Ecg.togglePayload](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt) | MG capability gate is separate from framing |
-| [Feature-flag and device-config probes](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [FeatureFlagProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift), [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift) | [FeatureFlagProbe](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt), [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt) | Read paths are bounded and namespace-aware |
-| [Reboot probe](PROTOCOL_COMMANDS.md#unsupported-and-cross-version-commands) | [RebootProbeVariant](../Strand/BLE/Commands.swift) | [RebootProbeVariant](../android/app/src/main/java/com/noop/protocol/Enums.kt) | User-initiated candidate set only |
-| [Send allowlist gate](PROTOCOL_COMMANDS.md#compatibility-status) | [send(_:payload:writeType:)](../Strand/BLE/BLEManager.swift), [DeviceConfigWriteGate.admitsSend(opcode:payload:ecgGateOptIn:isMG:broadcastHrOptIn:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigWriteGate.swift) | [send](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [DeviceConfigWriteGate.admitsSend](../android/app/src/main/java/com/noop/protocol/DeviceConfigWriteGate.kt) | Raw WHOOP 5 sends are checked before framing |
+| Contract | Android | Note |
+|---|---|---|
+| [Curated sender enum](PROTOCOL_COMMANDS.md#canonical-command-matrix) | [CommandNumber](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Sender surface is intentionally smaller than the decode catalogue |
+| [WHOOP 4 command builder](PROTOCOL_TRANSPORT.md#whoop-4-frame-and-response-procedure) | [Framing.buildCommand](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Builds type 35 with the WHOOP 4 envelope |
+| [WHOOP 5 command builder](PROTOCOL_TRANSPORT.md#format-1-framing) | [Framing.puffinCommandFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Pads the inner record before checksums |
+| [Clock 8/9-byte forms](PROTOCOL_COMMANDS.md#whoop-4) | [setClockPayload](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [setClockPayloadLegacy](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | WHOOP 4 sends both accepted lengths |
+| [Alarm 9-byte body](PROTOCOL_ALARMS.md#scheduled-alarm-lifecycle-on-whoop-4) | [whoop4AlarmPayload](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Two trailing bytes remain explicit |
+| [Advertising name](PROTOCOL_COMMANDS.md#whoop-4) | [renameStrap](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | WHOOP 4 only; client bytes are bounded |
+| [Haptic preset](PROTOCOL_ALARMS.md#immediate-whoop-4-haptics) | [maverickHapticBody](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Android remaps the common request to the family body |
+| [Wrist and ECG controls](PROTOCOL_ECG.md#commands-and-independent-output-gates) | [Whoop5Ecg.selectWristPayload](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt), [Whoop5Ecg.togglePayload](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt) | MG capability gate is separate from framing |
+| [Feature-flag and device-config probes](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [FeatureFlagProbe](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt), [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt) | Read paths are bounded and namespace-aware |
+| [Reboot probe](PROTOCOL_COMMANDS.md#unsupported-and-cross-version-commands) | [RebootProbeVariant](../android/app/src/main/java/com/noop/protocol/Enums.kt) | User-initiated candidate set only |
+| [Send allowlist gate](PROTOCOL_COMMANDS.md#compatibility-status) | [send](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [DeviceConfigWriteGate.admitsSend](../android/app/src/main/java/com/noop/protocol/DeviceConfigWriteGate.kt) | Raw WHOOP 5 sends are checked before framing |
 
 ### History
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Offload start](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [beginBackfill](../Strand/BLE/BLEManager.swift) | [beginBackfill](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Start is connection- and state-gated |
-| [Offload abort](PROTOCOL_TRANSPORT.md#interruption-and-recovery) | [abortBackfill](../Strand/BLE/BLEManager.swift) | [abortBackfill](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Abort does not advance trim |
-| [HISTORY_END decoder](PROTOCOL_WHOOP4.md#history_end-payload-layout) | [classifyHistoricalMeta(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HistoricalMeta.swift) | [classifyHistoricalMeta](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | END and COMPLETE remain distinct states |
-| [ACK with end block](PROTOCOL_TRANSPORT.md#whoop-4-history-lifecycle) | [finishChunk(unix:trim:endFrame:)](../Strand/Collect/Backfiller.swift) | [finishChunk](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | The exact eight-byte end block is retained |
-| [Safe-trim invariant](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [finishChunk(unix:trim:endFrame:)](../Strand/Collect/Backfiller.swift) | [finishChunk](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | A failed durable write withholds the ACK |
-| [Persist before ACK](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [Backfiller](../Strand/Collect/Backfiller.swift) | [Backfiller](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | Each platform owns its transaction ordering |
-| [Data range 34](PROTOCOL_TRANSPORT.md#data-range--command-34) | [DataRange.newestUnix(from:wallNowUnix:futureSkewSeconds:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DataRange.swift), [DataRange.oldestUnix(from:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DataRange.swift) | [DataRange.newestUnix](../android/app/src/main/java/com/noop/protocol/DataRange.kt), [DataRange.oldestUnix](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Bounds are decoded independently |
-| [Ring backlog](#get_data_range-ring-backlog-689-diagnostic-only) | [DataRange.pagesBehind(from:cmdOff:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DataRange.swift) | [DataRange.pagesBehind](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Both decode validated u32 ring pointers |
+| Contract | Android | Note |
+|---|---|---|
+| [Offload start](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [beginBackfill](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Start is connection- and state-gated |
+| [Offload abort](PROTOCOL_TRANSPORT.md#interruption-and-recovery) | [abortBackfill](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Abort does not advance trim |
+| [HISTORY_END decoder](PROTOCOL_WHOOP4.md#history_end-payload-layout) | [classifyHistoricalMeta](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | END and COMPLETE remain distinct states |
+| [ACK with end block](PROTOCOL_TRANSPORT.md#whoop-4-history-lifecycle) | [finishChunk](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | The exact eight-byte end block is retained |
+| [Safe-trim invariant](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [finishChunk](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | A failed durable write withholds the ACK |
+| [Persist before ACK](PROTOCOL_TRANSPORT.md#history-sequencing-and-storage-ownership) | [Backfiller](../android/app/src/main/java/com/noop/ble/Backfiller.kt) | Each platform owns its transaction ordering |
+| [Data range 34](PROTOCOL_TRANSPORT.md#data-range--command-34) | [DataRange.newestUnix](../android/app/src/main/java/com/noop/protocol/DataRange.kt), [DataRange.oldestUnix](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Bounds are decoded independently |
+| [Ring backlog](#get_data_range-ring-backlog-689-diagnostic-only) | [DataRange.pagesBehind](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Both decode validated u32 ring pointers |
 
 ### Records
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Type 40](PROTOCOL_SENSORS.md#whoop-4-realtime-heart-rate-record-type-40) | [registerPostHooks()](../Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Live HR and R-R share the framed record path |
-| [Type 43 variants 1917/1921](PROTOCOL_SENSORS.md#whoop-4-realtime-raw-layouts-type-43) | [registerPostHooks()](../Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift) | — | Swift selects the WHOOP 4 layout by payload length; Android does not dispatch type 43 |
-| [Type 47 v24/v25 and legacy layouts](PROTOCOL_SENSORS.md#whoop-4-historical-v25-and-unknown-versions) | [historicalLayoutSupport(version:observedLength:family:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HistoricalLayoutSupport.swift), [extractHistoricalStreams(_:deviceClockRef:wallClockRef:family:wallNow:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HistoricalStreams.swift) | [decodeHistorical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt), [extractHistoricalStreams](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Unknown layouts remain fail-closed |
-| [R18](PROTOCOL_SENSORS.md#r18-biometric-summary) | [decodeWhoop5Historical(_:fb:payloadEnd:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift) | [decodeWhoop5Historical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Biometric summary uses the versioned record decoder |
-| [R20](PROTOCOL_SENSORS.md#r20-optical-blocks) | [decodeWhoop5Historical(_:fb:payloadEnd:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift) | [decodeWhoop5Historical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Optical blocks are decoded by record version |
-| [R21](PROTOCOL_SENSORS.md#r21-six-axis-imu) | [decodeWhoop5HistoricalV2021(_:fb:version:payloadEnd:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift) | [decodeWhoop5HistoricalV2021](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Six inertial channels use explicit offsets |
-| [R22 versions](PROTOCOL_SENSORS.md#r22-inner-version) | — | — | No NOOP R22 record decoder is implemented |
-| [R26](PROTOCOL_SENSORS.md#r26-compact-optical-window) | [decodeWhoop5HistoricalV26(_:fb:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift) | [decodeWhoop5HistoricalV26](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Compact optical window has a dedicated layout |
-| [ECG R16/R17](PROTOCOL_ECG.md#routing-and-shared-header) | [Whoop5Ecg](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift) | [Whoop5Ecg](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt) | Raw and filtered routes share the status header |
-| [IMU streams 51/52](PROTOCOL_SENSORS.md#dedicated-imu-stream-types-51-and-52) | [Whoop5RawImu.decode(_:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5RawImu.swift) | [Whoop5RawImu.decode](../android/app/src/main/java/com/noop/protocol/Whoop5RawImu.kt) | Dedicated buffers decode to six-axis samples |
-| [Battery 26](PROTOCOL_TRANSPORT.md#battery-level--command-26) | [parseFrame(_:family:collectFields:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift), [registerPostHooks()](../Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | WHOOP 4 uses u16/10; WHOOP 5 replies with four bytes, but both decoders currently use only the low byte |
-| [Battery pack 151](PROTOCOL_TRANSPORT.md#battery-pack--command-151) | [BatteryPackInfo.decode(frame:cmdOff:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/BatteryPackInfo.swift) | [BatteryPackInfo.decode](../android/app/src/main/java/com/noop/protocol/BatteryPackInfo.kt) | Reply and event forms share the record decoder |
-| [Extended battery event 63](PROTOCOL_TRANSPORT.md#whoop-4-battery-sources) | [registerPostHooks()](../Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | WHOOP 4 event fields are decoded separately from command 26 |
+| Contract | Android | Note |
+|---|---|---|
+| [Type 40](PROTOCOL_SENSORS.md#whoop-4-realtime-heart-rate-record-type-40) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | Live HR and R-R share the framed record path |
+| [Type 47 v24/v25 and legacy layouts](PROTOCOL_SENSORS.md#whoop-4-historical-v25-and-unknown-versions) | [decodeHistorical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt), [extractHistoricalStreams](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Unknown layouts remain fail-closed |
+| [R18](PROTOCOL_SENSORS.md#r18-biometric-summary) | [decodeWhoop5Historical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Biometric summary uses the versioned record decoder |
+| [R20](PROTOCOL_SENSORS.md#r20-optical-blocks) | [decodeWhoop5Historical](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Optical blocks are decoded by record version |
+| [R21](PROTOCOL_SENSORS.md#r21-six-axis-imu) | [decodeWhoop5HistoricalV2021](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Six inertial channels use explicit offsets |
+| [R22 versions](PROTOCOL_SENSORS.md#r22-inner-version) | — | No NOOP R22 record decoder is implemented |
+| [R26](PROTOCOL_SENSORS.md#r26-compact-optical-window) | [decodeWhoop5HistoricalV26](../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt) | Compact optical window has a dedicated layout |
+| [ECG R16/R17](PROTOCOL_ECG.md#routing-and-shared-header) | [Whoop5Ecg](../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt) | Raw and filtered routes share the status header |
+| [IMU streams 51/52](PROTOCOL_SENSORS.md#dedicated-imu-stream-types-51-and-52) | [Whoop5RawImu.decode](../android/app/src/main/java/com/noop/protocol/Whoop5RawImu.kt) | Dedicated buffers decode to six-axis samples |
+| [Battery 26](PROTOCOL_TRANSPORT.md#battery-level--command-26) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | WHOOP 4 uses u16/10; WHOOP 5 replies with four bytes, but both decoders currently use only the low byte |
+| [Battery pack 151](PROTOCOL_TRANSPORT.md#battery-pack--command-151) | [BatteryPackInfo.decode](../android/app/src/main/java/com/noop/protocol/BatteryPackInfo.kt) | Reply and event forms share the record decoder |
+| [Extended battery event 63](PROTOCOL_TRANSPORT.md#whoop-4-battery-sources) | [Framing.parseFrame](../android/app/src/main/java/com/noop/protocol/Framing.kt) | WHOOP 4 event fields are decoded separately from command 26 |
 
 ### Configuration
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Named-key SET/GET 119–121/128](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift), [DeviceConfigWriteGate](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigWriteGate.swift) | [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt), [DeviceConfigWriteGate](../android/app/src/main/java/com/noop/protocol/DeviceConfigWriteGate.kt) | Writes require key-aware admission and readback |
-| [Feature-flag enumeration 117/118](PROTOCOL_CONFIGURATION.md#feature-flag-inventory) | [FeatureFlagProbe.parseStart(frame:family:namespace:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift), [FeatureFlagProbe.parseNext(frame:family:namespace:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift) | [FeatureFlagProbe.parseStart](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt), [FeatureFlagProbe.parseNext](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt) | Cursor walk is bounded |
-| [R22 disable sequence](PROTOCOL_CONFIGURATION.md#r22-version-preferences) | [R22DisableReport](../Packages/WhoopProtocol/Sources/WhoopProtocol/R22Disable.swift), [FeatureFlagWriteGate](../Packages/WhoopProtocol/Sources/WhoopProtocol/R22Disable.swift) | [R22DisableReport](../android/app/src/main/java/com/noop/protocol/R22Disable.kt), [FeatureFlagWriteGate](../android/app/src/main/java/com/noop/protocol/R22Disable.kt) | Clear writes are followed by per-key verification |
-| [AFE 61/62](PROTOCOL_CONFIGURATION.md#afe-parameters-6162) | [CommandNumber](../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json) | [CommandNames](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Decode catalogue only; no sender builder |
-| [Gyro 150/152](PROTOCOL_CONFIGURATION.md#gyro-mode-150152) | — | — | No NOOP sender or decoder is implemented |
-| [Collection policies 153/154](PROTOCOL_CONFIGURATION.md#collection-settings-and-overlapping-controls) | [CommandNumber](../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json) | [CommandNames](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Named in the decode catalogue; no sender builder |
+| Contract | Android | Note |
+|---|---|---|
+| [Named-key SET/GET 119–121/128](PROTOCOL_CONFIGURATION.md#named-configuration-interface) | [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt), [DeviceConfigWriteGate](../android/app/src/main/java/com/noop/protocol/DeviceConfigWriteGate.kt) | Writes require key-aware admission and readback |
+| [Feature-flag enumeration 117/118](PROTOCOL_CONFIGURATION.md#feature-flag-inventory) | [FeatureFlagProbe.parseStart](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt), [FeatureFlagProbe.parseNext](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt) | Cursor walk is bounded |
+| [R22 disable sequence](PROTOCOL_CONFIGURATION.md#r22-version-preferences) | [R22DisableReport](../android/app/src/main/java/com/noop/protocol/R22Disable.kt), [FeatureFlagWriteGate](../android/app/src/main/java/com/noop/protocol/R22Disable.kt) | Clear writes are followed by per-key verification |
+| [AFE 61/62](PROTOCOL_CONFIGURATION.md#afe-parameters-6162) | [CommandNames](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Decode catalogue only; no sender builder |
+| [Gyro 150/152](PROTOCOL_CONFIGURATION.md#gyro-mode-150152) | — | No NOOP sender or decoder is implemented |
+| [Collection policies 153/154](PROTOCOL_CONFIGURATION.md#collection-settings-and-overlapping-controls) | [CommandNames](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Named in the decode catalogue; no sender builder |
 
 ### Alarms and haptics
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [SET/GET/RUN/DISABLE 66–69](PROTOCOL_ALARMS.md#scheduled-alarm-lifecycle-on-whoop-4) | [armStrapAlarm(at:)](../Strand/BLE/BLEManager.swift), [getStrapAlarm()](../Strand/BLE/BLEManager.swift), [buzzStrapOnce()](../Strand/BLE/BLEManager.swift), [disableStrapAlarm()](../Strand/BLE/BLEManager.swift) | [armStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [getStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [buzzStrapOnce](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [disableStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | BLE-client entry points select the family-specific payload revision |
-| [STOP 122](PROTOCOL_ALARMS.md#busy-execution-and-stop-completion) | [WhoopCommand.stopHaptics](../Strand/BLE/Commands.swift) | [stopHaptics](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Stop is explicit on supported paths |
-| [Pattern 19/79](PROTOCOL_ALARMS.md#immediate-whoop-4-haptics) | [MaverickHaptics.notificationBuzz(loops:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/HapticPayloads.swift), [WhoopCommand.runHapticsPattern](../Strand/BLE/Commands.swift) | [maverickHapticBody](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [CommandNumber.RUN_HAPTIC_PATTERN_MAVERICK](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Common request is remapped for WHOOP 5/MG |
+| Contract | Android | Note |
+|---|---|---|
+| [SET/GET/RUN/DISABLE 66–69](PROTOCOL_ALARMS.md#scheduled-alarm-lifecycle-on-whoop-4) | [armStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [getStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [buzzStrapOnce](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [disableStrapAlarm](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | BLE-client entry points select the family-specific payload revision |
+| [STOP 122](PROTOCOL_ALARMS.md#busy-execution-and-stop-completion) | [stopHaptics](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Stop is explicit on supported paths |
+| [Pattern 19/79](PROTOCOL_ALARMS.md#immediate-whoop-4-haptics) | [maverickHapticBody](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt), [CommandNumber.RUN_HAPTIC_PATTERN_MAVERICK](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Common request is remapped for WHOOP 5/MG |
 
 ### Updates and authorization
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Update and authorization boundaries](PROTOCOL_UPDATES.md) | — | — | NOOP has no installation path on either platform |
+| Contract | Android | Note |
+|---|---|---|
+| [Update and authorization boundaries](PROTOCOL_UPDATES.md) | — | NOOP has no installation path on either platform |
 
 ### Diagnostic probes
 
-| Contract | Swift | Android | Note |
-|---|---|---|---|
-| [Reboot 29/32](#whoop-4-reboot-probe-235) | [RebootProbeVariant](../Strand/BLE/Commands.swift) | [RebootProbeVariant](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Candidate frames are user-selected |
-| [Body location 84](#body-location-probe-690) | [BodyLocationProbe.format(frame:cmdOff:isWhoop5:prevPayloadHex:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/BodyLocationProbe.swift) | [formatBodyLocationProbe](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Read-only formatted response |
-| [Feature flag 761](#feature-flag-enumeration-probe-761-read-only) | [FeatureFlagProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/FeatureFlagProbe.swift) | [FeatureFlagProbe](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt) | Enumeration stops on bounds or terminal response |
-| [Device config 103](#device-config-read-probe-103-read-only) | [DeviceConfigReadProbe](../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceConfigReadProbe.swift) | [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt) | Read-only namespace probe |
-| [Ring backlog 689](#get_data_range-ring-backlog-689-diagnostic-only) | [DataRange.pagesBehind(from:cmdOff:)](../Packages/WhoopProtocol/Sources/WhoopProtocol/DataRange.swift) | [DataRange.pagesBehind](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Diagnostic estimate, not a stored-record count |
+| Contract | Android | Note |
+|---|---|---|
+| [Reboot 29/32](#whoop-4-reboot-probe-235) | [RebootProbeVariant](../android/app/src/main/java/com/noop/protocol/Enums.kt) | Candidate frames are user-selected |
+| [Body location 84](#body-location-probe-690) | [formatBodyLocationProbe](../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt) | Read-only formatted response |
+| [Feature flag 761](#feature-flag-enumeration-probe-761-read-only) | [FeatureFlagProbe](../android/app/src/main/java/com/noop/protocol/FeatureFlagProbe.kt) | Enumeration stops on bounds or terminal response |
+| [Device config 103](#device-config-read-probe-103-read-only) | [DeviceConfigReadProbe](../android/app/src/main/java/com/noop/protocol/DeviceConfigReadProbe.kt) | Read-only namespace probe |
+| [Ring backlog 689](#get_data_range-ring-backlog-689-diagnostic-only) | [DataRange.pagesBehind](../android/app/src/main/java/com/noop/protocol/DataRange.kt) | Diagnostic estimate, not a stored-record count |
 
 <a id="whoop-4-implementation-boundary"></a>
 
@@ -190,11 +189,10 @@ not protocol requirements.
   30-second keep-alive timer (`keepAliveIntervalSeconds`: re-arm realtime, poll
   battery, watchdog the link) are then started. With Low refresh enabled the
   backfill interval is 60 minutes (`lowRefreshBackfillIntervalSeconds`).
-- The Swift path retains `GET_CLOCK`-based device/wall-clock correlation for WHOOP 4.
-  Android derives its correlation from `GET_DATA_RANGE`. Commands 10/11 remain
-  outside the documented 41.17.6.0 command set; on some devices one retained
-  SET_CLOCK form was observed to latch, so both clients read back or correlate
-  independently rather than trusting the write acknowledgement.
+- Android derives device/wall-clock correlation from `GET_DATA_RANGE`. Commands
+  10/11 remain outside the documented 41.17.6.0 command set; on some devices one
+  retained SET_CLOCK form was observed to latch, so the client reads back or
+  correlates independently rather than trusting the write acknowledgement.
 
 ## Diagnostic-only WHOOP service families
 
@@ -213,14 +211,14 @@ until the correct framing is mapped and hardware-tested.
 
 ## Family-aware entry points
 
-```swift
-public func verifyFrame(_ frame: [UInt8], family: DeviceFamily) -> FrameCheck
-public func parseFrame(_ frame: [UInt8], family: DeviceFamily) -> ParsedFrame
+```kotlin
+fun verifyFrame(frame: ByteArray, family: DeviceFamily): FrameCheck
+fun parseFrame(frame: ByteArray, family: DeviceFamily = DeviceFamily.WHOOP4): ParsedFrame
 ```
 
-`whoop4` behaves exactly like the no-family overloads (back-compat). The "puffin" types
+`WHOOP4` is the default family. The "puffin" types
 `38 PUFFIN_COMMAND_RESPONSE` and `56 PUFFIN_METADATA` are aliased onto `COMMAND_RESPONSE` /
-`METADATA` by `canonicalTypeName(_:schema:)` so they never decode as "unknown".
+`METADATA` by `Framing.typeName` so they never decode as "unknown".
 
 ## Frame integrity verdict
 
@@ -231,12 +229,12 @@ CRC32 is the protocol's **only payload-integrity guarantee**, and it is not the 
 `FrameCheck.ok` and carried onto `ParsedFrame.ok` ([decoded output](#8-decoded-output-parsedframe)).
 Decode and state-update paths ask for that one verdict:
 
-```swift
-let parsed = parseFrame(frame, family: family)
-guard parsed.ok else { return }   // header checksum + payload CRC32 + structural size, in one step
+```kotlin
+val parsed = Framing.parseFrame(frame, family)
+if (!parsed.ok) return   // header checksum + payload CRC32 + structural size, in one step
 ```
 
-`FrameRouter.handle(parsed:frame:)` and `classifyHistoricalMeta(_:)` both gate on it. Without that
+The live-frame path and `classifyHistoricalMeta` both gate on it. Without that
 gate a garbled or hostile peer could forge a `HISTORY_END`/`HISTORY_COMPLETE` and advance the strap's
 trim cursor, discarding data that was never durably stored — and a payload CRC32 check on its own
 would not stop it, because the forged frame's own payload CRC32 can be correct while its header
@@ -255,12 +253,12 @@ is about to release is not the one that gets dropped.
 ## Reassembly
 
 BLE notifications arrive as MTU-sized fragments. For the **WHOOP 4 envelope**,
-`Reassembler` (`Framing.swift`) accumulates bytes, finds the `0xAA` SOF, reads the `u16` LE
+`Reassembler` (`Framing.kt`) accumulates bytes, finds the `0xAA` SOF, reads the `u16` LE
 length at `buf[1..3]`, and emits a complete frame once `buf.count ≥ length + 4`.
 WHOOP 5/MG format 1 instead reads length at offset 2 and uses complete size `length + 8`;
 select the family/format before applying either rule. See [framing](PROTOCOL_TRANSPORT.md#format-1-framing). Leading garbage before an SOF is discarded; a buffer with
 no SOF is dropped. The app feeds the data/cmd/event notify characteristics through one
-`Reassembler` in `peripheral(_:didUpdateValueFor:error:)`.
+`Reassembler` in `WhoopBleClient`.
 
 The reassembler applies the **same family minimum** as `verifyFrame` (11 / 13 bytes): a `0xAA`
 whose declared total falls below the configured acceptance floor is dropped before its checksum
@@ -269,15 +267,14 @@ counted in `Reassembler.belowMinimumLengthDrops` rather than vanishing silently,
 discarded here never reaches a parser and never reaches the evidence-preserving reader either. The
 existing ceiling (`maxFrameBytes`, 8192) resyncs the same way at the other end.
 
-```swift
-// usage in BLEManager
-for frame in reassembler.feed(bytes) {
-    router.handle(frame: frame)   // UI/state
+```kotlin
+// usage in WhoopBleClient
+for (frame in reassembler.feed(bytes)) {
     // … live ingest or backfill routing …
 }
 ```
 
-`frameFromPayload(_:type:seq:cmd:)` reconstructs a complete frame from a bare payload (used when
+`frameFromPayload` reconstructs a complete frame from a bare payload (used when
 a capture stored only the data portion): it rebuilds the envelope with a correct zlib CRC32 **and**
 a correctly computed CRC8 header byte. The CRC8 used to be a `0x00` placeholder, which was harmless
 only while the gates asked whether the payload CRC32 was demonstrably wrong; under the full verdict
@@ -294,7 +291,7 @@ a placeholder header makes every rebuilt frame fail, so the rebuild now round-tr
 
 This is NOOP’s schema vocabulary, not a guarantee that every named packet is produced by either generation. Current WHOOP 5/MG layouts are in [sensor records](PROTOCOL_SENSORS.md).
 
-Source: `enums.PacketType` in `whoop_protocol.json`; resolved by `Schema.typeName(_:)`.
+Source: `PacketType` in `Enums.kt`; resolved by `Framing.typeName`.
 
 | Value | Name | Notes |
 |------:|------|-------|
@@ -315,13 +312,13 @@ Source: `enums.PacketType` in `whoop_protocol.json`; resolved by `Schema.typeNam
 | 55 | `RELATIVE_BATTERY_PACK_CONSOLE_LOGS` | |
 | 56 | `PUFFIN_METADATA` | WHOOP 5.0; aliased → `METADATA` |
 
-Swift `isOffloadFrame(_:)` treats **47/48/49/50/56** as offload traffic. Android
-uses the same list and additionally classifies type **52** as offload traffic for
-WHOOP 5/MG. Both exclude live `REALTIME_DATA` (40) and `REALTIME_RAW_DATA` (43)
-so those streams cannot keep the backfill idle watchdog active.
+`WhoopBleClient.isOffloadFrame` treats **47/48/49/50/56** as offload traffic and
+additionally classifies type **52** as offload traffic for WHOOP 5/MG. It excludes
+live `REALTIME_DATA` (40) and `REALTIME_RAW_DATA` (43) so those streams cannot keep
+the backfill idle watchdog active.
 
 The parser also exposes irregular fields through per-type **post-hooks**
-(`registerPostHooks()` in `PostHooks.swift`): `realtime_data`, `event`, `command_response`,
+(`Framing.parseFrame`): `realtime_data`, `event`, `command_response`,
 `raw_data`, `historical_data`, `metadata`, `console_logs`. The static field layout per packet
 comes from the schema's `packets` table. The legacy WHOOP 4 raw-data model is keyed by
 payload length (`"1917"` = IMU, `"1921"` = optical), and its historical data by version
@@ -375,16 +372,16 @@ payload conventions, primarily WHOOP 4. It is not a complete inventory, the WHOO
 [command reference](PROTOCOL_COMMANDS.md) for current meanings and the [alarm reference](PROTOCOL_ALARMS.md)
 for revisioned alarms.
 
-NOOP exposes a curated, **safe** command set in `WhoopCommand` (`../Strand/BLE/Commands.swift`).
+NOOP exposes a curated, **safe** command set in `CommandNumber` (`Enums.kt`).
 The raw value is the on-wire command byte at `[6]` (inside a type-35 `COMMAND` frame). Commands
-are built by `WhoopCommand.frame(seq:payload:)` and written to `…0002`.
+are built by `Framing.buildCommand(cmd, payload, seq)` and written to `…0002`.
 
-```swift
-public func frame(seq: UInt8, payload: [UInt8] = [0x00]) -> [UInt8] {
-    let inner: [UInt8] = [35 /* COMMAND */, seq, rawValue] + payload
-    let length = UInt16(inner.count + 4)
-    let lenBytes: [UInt8] = [UInt8(length & 0xFF), UInt8(length >> 8)]
-    return [0xAA] + lenBytes + [crc8(lenBytes)] + inner + crc32(inner) /* LE */
+```kotlin
+fun buildCommand(cmd: CommandNumber, payload: ByteArray = byteArrayOf(0), seq: Int = 0): ByteArray {
+    val inner = byteArrayOf(35 /* COMMAND */, seq.toByte(), cmd.raw.toByte()) + payload
+    val length = inner.size + 4
+    val lenBytes = byteArrayOf((length and 0xFF).toByte(), ((length shr 8) and 0xFF).toByte())
+    return byteArrayOf(0xAA.toByte()) + lenBytes + byteArrayOf(Crc.crc8(lenBytes)) + inner + Crc.crc32(inner)
 }
 ```
 
@@ -419,7 +416,7 @@ public func frame(seq: UInt8, payload: [UInt8] = [0x00]) -> [UInt8] {
 | 123 | `SELECT_WRIST` | `[0x01, arg]` | MG-only active in-memory wrist selection; persistence across reboot is not established; `arg` is the selected wrist value |
 
 **Decode-only or historical inventory entries.** The following names are present
-in protocol metadata or older notes but have no case in Swift `WhoopCommand`, so
+in protocol metadata or older notes but have no case in `CommandNumber`, so
 they are not part of the sending subset above: `LINK_VALID` (1),
 `SET_LED_DRIVE`/`GET_LED_DRIVE` (39/40), `SET_TIA_GAIN`/`GET_TIA_GAIN` (41/42),
 `SET_BIAS_OFFSET`/`GET_BIAS_OFFSET` (43/44), `GET_ALL_HAPTICS_PATTERN` (80),
@@ -428,7 +425,7 @@ is outside the documented WHOOP 4 41.17.6.0 command set and has no recorded
 observation there.
 
 Command 123 is formed only through the MG ECG path. `Whoop5Ecg.commandPayload(arg:)`
-supplies `[0x01, arg]`, and `BLEManager.send(_:)` rejects every ECG-family command,
+supplies `[0x01, arg]`, and `WhoopBleClient.send` rejects every ECG-family command,
 including `SELECT_WRIST`, unless the selected family is WHOOP 5/MG. It is never
 sent to WHOOP 4.
 
@@ -439,15 +436,15 @@ the two-byte selector `[0x01, 0x01]`. Stop uses `STOP_RAW_DATA` (82) `[0x01]`, t
 WHOOP 4 41.17.6.0 request contract. See
 [WHOOP 5/MG raw data capture](RAW_DATA_CAPTURE.md) for storage, history repair, and export semantics.
 
-**Payload construction** in `WhoopCommand`:
+**Payload construction** in the Android client:
 
-- `setAlarmPayload(epochSec:)` → `[0x01] + epoch u32 LE + subseconds u16 LE + [0x00, 0x00]`
+- `whoop4AlarmPayload` → `[0x01] + epoch u32 LE + subseconds u16 LE + [0x00, 0x00]`
   (9-byte request). The first seven bytes are the semantic body; the final two zero
   bytes are not evaluated. A seven-byte request was acknowledged in one run but did
   not produce the scheduled vibration; the subsecond field, not body length, is semantic.
-- `BLEManager.setClockPayload(now:)` → `[secs u32 LE][0,0,0,0]` (8 bytes). This is
+- `WhoopBleClient.setClockPayload(now)` → `[secs u32 LE][0,0,0,0]` (8 bytes). This is
   a request form observed in use outside the documented 41.17.6.0 command set.
-- `BLEManager.setClockPayloadLegacy(now:)` → `[secs u32 LE][0,0,0,0,0]` (9 bytes;
+- `WhoopBleClient.setClockPayloadLegacy(now)` → `[secs u32 LE][0,0,0,0,0]` (9 bytes;
   another request form observed in use). On some devices one of these SET_CLOCK
   forms was observed to latch; read back to confirm.
 
@@ -515,7 +512,7 @@ current absence-of-support claims.
 ## Destructive commands — *do not send*
 
 These exist on the wire but are **deliberately excluded** from ordinary
-`WhoopCommand` use. They can wipe data, brick, or power-cycle the strap. NOOP must
+`CommandNumber` use. They can wipe data, brick, or power-cycle the strap. NOOP must
 never send them, except command 32 through the narrowly scoped, user-confirmed
 WHOOP 4 probe described below.
 
@@ -540,9 +537,9 @@ both platforms; it was missing from this table, so nothing recorded that it must
 **Two guarded restart paths in NOOP.** These client paths are not proof of retained state or completed restart for every device. Neither is ever sent automatically or on any connect/offload path.
 
 - **`REBOOT_STRAP` (29)** — the normal Restart. NOOP already triggers a reboot today via
-  `SET_ADVERTISING_NAME_HARVARD` (rename applies on reboot). In `WhoopCommand` as `rebootStrap`, sent only
-  from the user-initiated, confirmation-gated "Restart strap" action (`BLEManager.rebootStrap()` /
-  `WhoopBleClient.rebootStrap()`) (#166).
+  `SET_ADVERTISING_NAME_HARVARD` (rename applies on reboot). In `CommandNumber` as `rebootStrap`, sent only
+  from the user-initiated, confirmation-gated "Restart strap" action
+  (`WhoopBleClient.rebootStrap()`) (#166).
 - **`POWER_CYCLE_STRAP` (32)** — a harder restart, in the enum as `powerCycleStrap` **only** for the
   WHOOP 4 reboot probe variants `powerCycle32Empty` and `powerCycle32Payload1` (below). Each is gated
   behind Test Centre → Connection + a confirmation, and WHOOP-4-only. Never on a default install.
@@ -561,7 +558,7 @@ The NOOP probe (Test Centre → Connection, WHOOP 4 only) sends one candidate at
 `REBOOT_STRAP(29)` with `[0x00]`. It reuses the reboot watchdog so the strap log shows
 which candidate drops the link versus being ignored. One device observation did not
 show a response, disconnect or reboot for command 29, so that physical effect is not yet confirmed on hardware.
-`BLEManager.rebootProbe(_:)` / `WhoopBleClient.rebootProbe(...)` enumerate all five through
+`WhoopBleClient.rebootProbe(...)` enumerates all five through
 `RebootProbeVariant`.
 
 ## Body-location probe (#690)
@@ -577,8 +574,8 @@ gap at 6 — is kept raw; `confidence`/`status` stay raw until captures establis
 only on WHOOP 4. On 5/MG the command-response body starts at the command byte + 3,
 after command, origin sequence and result; the raw grid is shown and the record is left undecoded
 until a real 5/MG capture maps the offset. **Never** feeds wear detection, sleep gating, or scoring.
-Driven by `BLEManager.probeBodyLocationAndStatus()` / `WhoopBleClient.probeBodyLocationAndStatus()`;
-formatted by the pure `BodyLocationProbe` twin (Swift↔Kotlin byte-parity locked by a golden test).
+Driven by `WhoopBleClient.probeBodyLocationAndStatus()`; formatted by the pure
+`BodyLocationProbe` helper.
 The layout is implemented independently in NOOP; unknown enum values remain raw.
 
 ## Feature-flag enumeration probe (#761, read-only)
@@ -596,7 +593,7 @@ the same session ran the 117→118 loop and got a complete key dump.
 
 That scope is not a global send prohibition. The separate device-config value probe uses
 `GET_FF_VALUE` for named value reads, and the R22-disable sequence requires it as the read-back after
-each `SET_FF_VALUE`. `BLEManager.send(_:)` admits that latter path only while an R22 disable run exists,
+each `SET_FF_VALUE`. `WhoopBleClient.send` admits that latter path only while an R22 disable run exists,
 through `FeatureFlagWriteGate.isReadBackOpcode(_:)`.
 
 Requests and reply fields are specified in the [named configuration interface](PROTOCOL_CONFIGURATION.md#named-configuration-interface).
@@ -616,11 +613,10 @@ a repeated index during such a run (a parked cursor), the announced
 count plus 4, or a hard cap of 128 replies. Each next-record request is only sent after the previous reply
 lands. Both CRCs are verified before any field is read; a failed CRC, a non-COMMAND_RESPONSE type, or a
 short record ends the walk with a named reason instead of a decode, and the RAW record bytes of every
-reply are logged beside the fields decoded from them. Driven by `BLEManager.probeFeatureFlags()` /
+reply are logged beside the fields decoded from them. Driven by
 `WhoopBleClient.probeFeatureFlags()` (user-triggered, Test Centre → Connection, both families) and
 allowlisted for 5/MG framing **only while a probe is in flight**; parsed + rendered by the pure
-`FeatureFlagProbe` / `FeatureFlagProbeReport` twins (Swift↔Kotlin byte-parity, unit-tested on synthetic
-frames). Result goes to a copyable dialog + the strap log; no storage. The field
+`FeatureFlagProbe` / `FeatureFlagProbeReport` classes (unit-tested on synthetic frames). Result goes to a copyable dialog + the strap log; no storage. The field
 order and opcode numbers are implemented in NOOP and agree with that WHOOP 4
 observation; unknown fields remain raw.
 **Historical probe scope:** the published comparison dump is a WHOOP 4 R19-era list.
@@ -632,7 +628,7 @@ The reference-baseline enumeration commands and eligible-key inventory are now d
 The NOOP probe queries named values using commands 121 and 128, with a 64-round-trip
 client cap. It is user-triggered and reports to a dialog and strap log without
 persisting values. The allowlist restricts this path to reads; it does not send
-119 or 120. Swift/Kotlin implementations have constructed-frame checks.
+119 or 120. The Android implementation has constructed-frame checks.
 
 The current [request and complete response contract](PROTOCOL_CONFIGURATION.md#configuration-reads--commands-121-and-128)
 is documented independently of the probe’s partial decoder. Earlier probe runs
@@ -647,8 +643,8 @@ scans from a `GET_DATA_RANGE` reply, the app computes a ring-buffer page backlog
 ring capacity `T = V(5)`, where `V(i)` is the u32 at inner offset `i·4 + 3` (frame offsets `cmdOff + 12/16/24`
 here). In the current WHOOP 5/MG [range layout](PROTOCOL_TRANSPORT.md#data-range--command-34),
 the read-page cursor is `V(1)`; `V(3)` measures the acknowledged boundary instead.
-Backlog with wraparound: `W < D ? W + (T − D) : W − D`. `DataRange.pagesBehind` (Swift + Kotlin twins,
-byte-parity, unit-tested for normal / wraparound / too-short / implausible) logs `Strap backlog pages behind:
+Backlog with wraparound: `W < D ? W + (T − D) : W − D`. `DataRange.pagesBehind`
+(unit-tested for normal / wraparound / too-short / implausible) logs `Strap backlog pages behind:
 N` when it decodes plausibly — read u32 LE, guarded on frame length + a capacity sanity ceiling. **Never**
 gates sync or backfill: the layout is not yet confirmed against real WHOOP 4 or WHOOP 5/MG
 device observations, so it stays a log-only diagnostic.
@@ -690,9 +686,8 @@ HISTORY_START ─▶ open chunk, accumulate type-47 records
    ├─ HISTORY_END(unix, trim)  ──▶ finishChunk:
    │       1. decode chunk  (extractHistoricalStreams, using ClockRef)
    │       2. await store.insert(decoded)            ── decoded durable
-   │       3. [Swift, if raw enabled] await enqueueRawBatch ── raw durable
-   │       4. await setCursor("strap_trim", trim)    ── cursor durable
-   │       5. ackTrim → HISTORICAL_DATA_RESULT([0x01]+end_data, .withResponse)
+   │       3. await setCursor("strap_trim", trim)    ── cursor durable
+   │       4. ackTrim → HISTORICAL_DATA_RESULT([0x01]+end_data, .withResponse)
    │       (chunk cleared; chunkOpen stays TRUE — high-freq sends repeated ENDs)
    │
    └─ HISTORY_COMPLETE ─▶ isBackfilling = false, close session
@@ -708,11 +703,11 @@ following records form the next chunk. An `END` with no accumulated records is *
 
 ## Safe-trim invariant
 
-NOOP sends the normal chunk acknowledgement only after local durability. This is a client persistence invariant; it does not prove all device read/erase behavior or exactly-once delivery. The Swift path in
+NOOP sends the normal chunk acknowledgement only after local durability. This is a client persistence invariant; it does not prove all device read/erase behavior or exactly-once delivery. The Android path in
 `Backfiller.finishChunk(...)` is:
 
 ```
-decode → await insert(decoded) → [Swift: await enqueueRawBatch] → await setCursor("strap_trim") → ackTrim
+decode → await insert(decoded) → await setCursor("strap_trim") → ackTrim
 ```
 
 Android commits decoded rows and its cursor before acknowledgement, while an
@@ -728,15 +723,15 @@ written `.withResponse`. A BLE write confirmation is not itself proof of physica
 
 ## Watchdog & liveness
 
-- **Idle watchdog** (`backfillIdleTimeoutSeconds = 60`): Swift re-arms it for offload
-  types 47/48/49/50/56. Android uses the same list and, for WHOOP 5/MG, also type
-  52. Both exclude the live type-43 flood. If the strap goes silent, the session
-  exits and resumes next time via the durable cursor.
-- **Swift-specific stuck detector** (`StuckStrapDetector`): after an offload, if the strap reports records newer
-  than NOOP's frontier (from `GET_DATA_RANGE`, parsed by `dataRangeNewestUnix(from:)`) **and**
-  that frontier has been frozen for the detector window, it flags `strapNeedsReboot` and attempts
-  a defensive recovery (`EXIT_HIGH_FREQ_SYNC` + `SET_CLOCK`). Off-wrist / caught-up (strap not
-  ahead) is **not** treated as stuck.
+- **Idle watchdog** (`backfillIdleTimeoutSeconds = 60`): re-arms for offload
+  types 47/48/49/50/56 and, for WHOOP 5/MG, also type 52. It excludes the live
+  type-43 flood. If the strap goes silent, the session exits and resumes next time
+  via the durable cursor.
+- **Stuck detector**: after an offload, if the strap reports records newer than
+  NOOP's frontier (from `GET_DATA_RANGE`, parsed by `DataRange.newestUnix`) **and**
+  that frontier has been frozen for the detector window, it flags `strapNeedsReboot`
+  and attempts a defensive recovery (`EXIT_HIGH_FREQ_SYNC` + `SET_CLOCK`). Off-wrist /
+  caught-up (strap not ahead) is **not** treated as stuck.
 
 ---
 
@@ -801,9 +796,9 @@ Key `parsed` entries by packet type:
 | `CONSOLE_LOGS` (50) | `log` (capped at 2048 chars) |
 
 `HISTORICAL_DATA` (type-47) layout is selected by the version byte (`seq`) via
-`Schema.resolveVersion(_:_:)`, which follows a `ref` chain (e.g. V12 → V24) so newer versions
+`HistoricalStreams.decodeHistorical`, which follows the versioned layout rules so newer versions
 inherit a base layout and override only what changed. The streamed decode that feeds SQLite is in
-`Streams.swift` / `HistoricalStreams.swift` (`extractStreams`, `extractHistoricalStreams`).
+`Streams.kt` / `HistoricalStreams.kt` (`extractStreams`, `extractHistoricalStreams`).
 
 ---
 
@@ -825,23 +820,18 @@ vendor's aggregation or calibration algorithm. See the
 
 | Path | Responsibility |
 |------|----------------|
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift` | SOF/length/CRC8/CRC16/CRC32, `verifyFrame`, `Reassembler`, `frameFromPayload` |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift` | `parseFrame` (WHOOP 4 and WHOOP 5/MG), `ParsedFrame`, field construction |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceFamily.swift` | UUID strings, header-CRC kind, `CLIENT_HELLO`, puffin aliasing |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Schema.swift` | JSON schema model + `loadSchema()` |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift` | per-type irregular-field decoders |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/HistoricalMeta.swift` | `classifyHistoricalMeta` (START/END/COMPLETE) |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json` | canonical enums + packet layouts |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5Ecg.swift` | MG ECG ("Labrador") packet decode + command construction |
-| `../Packages/WhoopProtocol/Sources/WhoopProtocol/Whoop5EcgProbe.swift` | ECG turn-on report + the run-scoped result-code verdicts |
-| `../Strand/BLE/BLEManager.swift` | CoreBluetooth transport, bond, connect lifecycle, backfill orchestration |
-| `../Strand/BLE/Commands.swift` | safe `WhoopCommand` set + outbound frame construction |
-| `../Strand/BLE/FrameRouter.swift` | decode → `LiveState` (UI) |
-| `../Strand/BLE/StandardHeartRate.swift` | `0x2A37` HR/R-R parser |
-| `../Strand/Collect/Backfiller.swift` | historical-offload state machine + safe-trim invariant |
-| `../android/app/src/main/java/com/noop/protocol/Enums.kt` | Android command and event identifiers |
-| `../android/app/src/main/java/com/noop/protocol/Framing.kt` | Android family-aware framing and response decoding |
-| `../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt` | Android BLE lifecycle, command sending and offload routing |
+| `../android/app/src/main/java/com/noop/protocol/Framing.kt` | SOF/length/CRC8/CRC16/CRC32, `verifyFrame`, `parseFrame`, `Reassembler`, `buildCommand` |
+| `../android/app/src/main/java/com/noop/protocol/ParsedFrame.kt` | decoded frame model (`ok`, `typeName`, `parsed` fields) |
+| `../android/app/src/main/java/com/noop/protocol/DeviceFamily.kt` | UUID strings, header-CRC kind, `CLIENT_HELLO`, puffin aliasing |
+| `../android/app/src/main/java/com/noop/protocol/Enums.kt` | command and event identifiers |
+| `../android/app/src/main/java/com/noop/protocol/Crc.kt` | CRC8, CRC16-Modbus and CRC32 helpers |
+| `../android/app/src/main/java/com/noop/protocol/HistoricalStreams.kt` | `classifyHistoricalMeta`, versioned record decoders, `extractHistoricalStreams` |
+| `../android/app/src/main/java/com/noop/protocol/Streams.kt` | streamed decode feeding SQLite |
+| `../android/app/src/main/java/com/noop/protocol/Whoop5Ecg.kt` | MG ECG ("Labrador") packet decode + command construction |
+| `../android/app/src/main/java/com/noop/protocol/Whoop5EcgProbe.kt` | ECG turn-on report + the run-scoped result-code verdicts |
+| `../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt` | BLE transport, bond, connect lifecycle, command sending and offload routing |
+| `../android/app/src/main/java/com/noop/ble/Backfiller.kt` | historical-offload state machine + safe-trim invariant |
+| `../android/app/src/main/java/com/noop/ble/StandardHeartRate.kt` | `0x2A37` HR/R-R parser |
 
 ---
 
