@@ -6,38 +6,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure multi-device fusion contract — the Kotlin half of the Swift↔Kotlin parity gate. IDENTICAL
- * fixtures + expected output to the Swift FusionResolverTests in Packages/StrandAnalytics. Covers the
- * spec test plan (docs/superpowers/specs/2026-06-19-v5-local-multi-device-fusion-design.md §Test
- * plan): trust ordering, cross-validation boundaries, conflict-never-merges, single-source
- * degradation, and provenance integrity. No Room/Android — the engine is pure.
+ * Pure fusion contract: trust ordering, cross-validation boundaries, conflict-never-merges,
+ * single-source degradation and provenance integrity. No Room/Android — the engine is pure.
+ *
+ * The source vocabulary is the one this fork can actually produce: the imported WHOOP record, the
+ * on-device computed sibling, a nutrition series and the local cache.
  */
 class FusionResolverTest {
 
     // 1. Trust ordering ("best signal wins") -------------------------------------------------------
 
     @Test
-    fun stepsBandBeatsStrapEstimate() {
-        // A wrist band COUNTS steps (tier 0); the strap only ESTIMATES (tier 3) — the band must win.
-        val point = FusionResolver.resolve(
-            "steps",
-            listOf(
-                FusionInput(FusionSource.WHOOP_IMPORT, 6000.0), // strap estimate
-                FusionInput(FusionSource.XIAOMI_BAND, 8420.0),  // counts directly
-            ),
-        )
-        assertEquals(FusionSource.XIAOMI_BAND, point?.winningSource)
-        assertEquals(8420.0, point?.value)
-        assertEquals("counts directly", point?.contributors?.first()?.reason)
-    }
-
-    @Test
-    fun sleepWhoopBeatsPhoneBuckets() {
-        // Imported WHOOP stages (tier 0) beat phone sleep buckets (tier 2).
+    fun sleepWhoopBeatsComputedStages() {
+        // Imported WHOOP stages (tier 0) beat NOOP-computed stages (tier 1).
         val point = FusionResolver.resolve(
             "sleep_total_min",
             listOf(
-                FusionInput(FusionSource.APPLE_HEALTH, 400.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 400.0),
                 FusionInput(FusionSource.WHOOP_IMPORT, 432.0),
             ),
         )
@@ -47,12 +32,12 @@ class FusionResolverTest {
     }
 
     @Test
-    fun restingHrStrapBeatsPhone() {
-        // The strap measures HR directly (tier 0); the phone aggregates it (tier 2).
+    fun restingHrImportBeatsComputed() {
+        // The imported strap record is tier 0; the computed sibling is tier 1.
         val point = FusionResolver.resolve(
             "rhr",
             listOf(
-                FusionInput(FusionSource.APPLE_HEALTH, 55.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 55.0),
                 FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
             ),
         )
@@ -62,16 +47,16 @@ class FusionResolverTest {
 
     @Test
     fun tieBrokenStablyBySourcePriority() {
-        // Two tier-0 step counters (band + phone). Stable tiebreak = sourcePriority: APPLE_HEALTH (2)
-        // < XIAOMI_BAND (4), so the phone wins the tie even though the band is listed first.
+        // Two sources at the same steps tier. Stable tiebreak = sourcePriority: NUTRITION_CSV (2)
+        // < LOCAL_CACHE (3), so nutrition wins the tie even though the cache is listed first.
         val point = FusionResolver.resolve(
             "steps",
             listOf(
-                FusionInput(FusionSource.XIAOMI_BAND, 8000.0),
-                FusionInput(FusionSource.APPLE_HEALTH, 8100.0),
+                FusionInput(FusionSource.LOCAL_CACHE, 8000.0),
+                FusionInput(FusionSource.NUTRITION_CSV, 8100.0),
             ),
         )
-        assertEquals(FusionSource.APPLE_HEALTH, point?.winningSource)
+        assertEquals(FusionSource.NUTRITION_CSV, point?.winningSource)
         assertEquals(8100.0, point?.value)
     }
 
@@ -84,7 +69,7 @@ class FusionResolverTest {
             "rhr",
             listOf(
                 FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
-                FusionInput(FusionSource.APPLE_HEALTH, 54.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 54.0),
             ),
         )
         assertEquals(AgreementState.AGREE, point?.agreement)
@@ -97,7 +82,7 @@ class FusionResolverTest {
             "rhr",
             listOf(
                 FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
-                FusionInput(FusionSource.APPLE_HEALTH, 56.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 56.0),
             ),
         )
         assertEquals(AgreementState.MINOR_DELTA, point?.agreement)
@@ -110,7 +95,7 @@ class FusionResolverTest {
             "rhr",
             listOf(
                 FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
-                FusionInput(FusionSource.APPLE_HEALTH, 62.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 62.0),
             ),
         )
         assertEquals(AgreementState.CONFLICT, point?.agreement)
@@ -118,12 +103,12 @@ class FusionResolverTest {
 
     @Test
     fun sleepConflictTwoHoursVsSeven() {
-        // 432 min vs 120 min — a gross divergence → conflict (spec's headline example).
+        // 432 min vs 120 min — a gross divergence → conflict.
         val point = FusionResolver.resolve(
             "sleep_total_min",
             listOf(
                 FusionInput(FusionSource.WHOOP_IMPORT, 432.0),
-                FusionInput(FusionSource.APPLE_HEALTH, 120.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 120.0),
             ),
         )
         assertEquals(AgreementState.CONFLICT, point?.agreement)
@@ -135,11 +120,11 @@ class FusionResolverTest {
         val point = FusionResolver.resolve(
             "steps",
             listOf(
-                FusionInput(FusionSource.XIAOMI_BAND, 8000.0),
-                FusionInput(FusionSource.WHOOP_IMPORT, 8500.0),
+                FusionInput(FusionSource.WHOOP_IMPORT, 8000.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 8500.0),
             ),
         )
-        assertEquals(FusionSource.XIAOMI_BAND, point?.winningSource)
+        assertEquals(FusionSource.WHOOP_IMPORT, point?.winningSource)
         assertEquals(AgreementState.AGREE, point?.agreement)
     }
 
@@ -149,8 +134,8 @@ class FusionResolverTest {
         val point = FusionResolver.resolve(
             "steps",
             listOf(
-                FusionInput(FusionSource.XIAOMI_BAND, 8000.0),
-                FusionInput(FusionSource.WHOOP_IMPORT, 14000.0),
+                FusionInput(FusionSource.WHOOP_IMPORT, 8000.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 14000.0),
             ),
         )
         assertEquals(AgreementState.CONFLICT, point?.agreement)
@@ -163,7 +148,7 @@ class FusionResolverTest {
         val point = FusionResolver.resolve(
             "sleep_total_min",
             listOf(
-                FusionInput(FusionSource.APPLE_HEALTH, 120.0),
+                FusionInput(FusionSource.NOOP_COMPUTED, 120.0),
                 FusionInput(FusionSource.WHOOP_IMPORT, 432.0),
             ),
         )
@@ -172,7 +157,7 @@ class FusionResolverTest {
         assertEquals(432.0, point?.value)
         assertEquals(AgreementState.CONFLICT, point?.agreement)
         assertEquals(2, point?.contributors?.size)
-        assertTrue(point?.contributors?.any { it.source == FusionSource.APPLE_HEALTH } == true)
+        assertTrue(point?.contributors?.any { it.source == FusionSource.NOOP_COMPUTED } == true)
         assertTrue(point?.contributors?.any { it.source == FusionSource.WHOOP_IMPORT } == true)
     }
 
@@ -199,9 +184,8 @@ class FusionResolverTest {
 
     @Test
     fun winningSourceMatchesSuppliedValue() {
-        // Three sources; the winner's value must be exactly the value that source supplied.
+        // The winner's value must be exactly the value that source supplied.
         val inputs = listOf(
-            FusionInput(FusionSource.APPLE_HEALTH, 55.0),
             FusionInput(FusionSource.NOOP_COMPUTED, 53.0),
             FusionInput(FusionSource.WHOOP_IMPORT, 52.0),
         )
@@ -209,7 +193,7 @@ class FusionResolverTest {
         val winner = point!!.winningSource
         val suppliedByWinner = inputs.first { it.source == winner }.value
         assertEquals(point.value, suppliedByWinner, 1e-9) // delta form: avoid JUnit's deprecated assertEquals(double,double)
-        assertEquals(FusionSource.WHOOP_IMPORT, winner) // tier 0 vs computed tier 1 vs phone tier 2
+        assertEquals(FusionSource.WHOOP_IMPORT, winner) // tier 0 vs computed tier 1
     }
 
     // Policy table sanity --------------------------------------------------------------------------
@@ -217,15 +201,15 @@ class FusionResolverTest {
     @Test
     fun stepsTierTable() {
         assertEquals(
-            0,
+            3,
             MetricArbitrationPolicy.tier(
-                MetricArbitrationPolicy.MetricKind.STEPS, FusionSource.XIAOMI_BAND,
+                MetricArbitrationPolicy.MetricKind.STEPS, FusionSource.WHOOP_IMPORT,
             ),
         )
         assertEquals(
             3,
             MetricArbitrationPolicy.tier(
-                MetricArbitrationPolicy.MetricKind.STEPS, FusionSource.WHOOP_IMPORT,
+                MetricArbitrationPolicy.MetricKind.STEPS, FusionSource.NOOP_COMPUTED,
             ),
         )
     }
@@ -239,9 +223,9 @@ class FusionResolverTest {
             ),
         )
         assertEquals(
-            2,
+            1,
             MetricArbitrationPolicy.tier(
-                MetricArbitrationPolicy.MetricKind.SLEEP, FusionSource.APPLE_HEALTH,
+                MetricArbitrationPolicy.MetricKind.SLEEP, FusionSource.NOOP_COMPUTED,
             ),
         )
     }

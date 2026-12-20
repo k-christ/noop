@@ -559,8 +559,6 @@ interface WhoopDao : DeviceRegistryDao {
     @Upsert
     suspend fun upsertWorkouts(rows: List<WorkoutRow>)
 
-    @Upsert
-    suspend fun upsertAppleDaily(rows: List<AppleDaily>)
 
     // MARK: - Range reads (ORDER BY ts ASC, inclusive [from, to], limited)
 
@@ -1108,8 +1106,6 @@ interface WhoopDao : DeviceRegistryDao {
     @Query("SELECT COUNT(*) FROM metricSeries WHERE deviceId = :deviceId")
     suspend fun metricSeriesCount(deviceId: String): Int
 
-    @Query("UPDATE appleDaily SET deviceId = :to WHERE deviceId = :from")
-    suspend fun reassignAppleDaily(from: String, to: String)
 
     @Query("UPDATE workout SET deviceId = :to WHERE deviceId = :from AND source = :source")
     suspend fun reassignWorkoutsBySource(from: String, to: String, source: String)
@@ -1180,20 +1176,6 @@ interface WhoopDao : DeviceRegistryDao {
             "WHERE deviceId = :deviceId AND steps IS NOT NULL AND startTs >= :from AND startTs < :to"
     )
     suspend fun sumWorkoutSteps(deviceId: String, from: Long, to: Long): Int
-
-    /**
-     * Apple-Health daily aggregates for days in [from, to] (lexicographic compare), oldest first.
-     * Port of JournalWorkoutAppleCache.swift appleDaily(deviceId:from:to:).
-     */
-    @Query(
-        "SELECT * FROM appleDaily WHERE deviceId = :deviceId AND day >= :from AND day <= :to " +
-            "ORDER BY day ASC"
-    )
-    suspend fun appleDaily(deviceId: String, from: String, to: String): List<AppleDaily>
-
-    /** Scalar COUNT twin of [appleDaily], for badges that were materializing the rows for `.size`. */
-    @Query("SELECT COUNT(*) FROM appleDaily WHERE deviceId = :deviceId AND day >= :from AND day <= :to")
-    suspend fun appleDailyCount(deviceId: String, from: String, to: String): Int
 
     /** Delete a computed source's workouts of a given [sport] whose startTs is in [from, to].
      *  Retained for explicit maintenance; automatic reconciliation no longer calls it (#2187). */

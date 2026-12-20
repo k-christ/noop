@@ -23,16 +23,7 @@ enum class FusionSource(val id: String, val displayName: String) {
     /** NOOP-computed score derived on-device from raw strap streams (the "$deviceId-noop" sibling). */
     NOOP_COMPUTED("my-whoop-noop", "NOOP"),
 
-    /** Apple Health aggregate of a declared-compatible quantity. */
-    APPLE_HEALTH("apple-health", "Apple Health"),
-
-    /** Health Connect aggregate (Android's Apple-equivalent body-metric source). */
-    HEALTH_CONNECT("health-connect", "Health Connect"),
-
-    /** Mi Band / Xiaomi import — a dedicated wrist band (counts steps directly). */
-    XIAOMI_BAND("xiaomi-band", "Mi Band"),
-
-    /** Nutrition CSV import (single-source passthrough — calories/macros). */
+    /** Nutrition series (single-source passthrough — calories/macros). */
     NUTRITION_CSV("nutrition-csv", "Nutrition"),
 
     /** Locally-cached fallback row with no richer provenance. */

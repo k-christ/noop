@@ -241,10 +241,7 @@ internal object PhysiologicalStepCycleEngine {
             val workoutEndInclusive = window.endExclusive - 1L
             val cycleWorkouts = (
                 repo.workoutsUnion(fallbackOwner, window.onset, workoutEndInclusive, 100_000) +
-                    repo.detectedWorkoutsUnion(fallbackOwner, window.onset, workoutEndInclusive, 100_000) +
-                    listOf("apple-health", "health-connect", "lifting", "activity-file").flatMap { source ->
-                        repo.workouts(source, window.onset, workoutEndInclusive, 100_000)
-                    }
+                    repo.detectedWorkoutsUnion(fallbackOwner, window.onset, workoutEndInclusive, 100_000)
                 ).distinctBy { Triple(it.startTs, it.endTs, it.sport) }
             val freshDetectedKeys = scoredNights.asSequence().flatMap { it.workouts.asSequence() }
                 .filter { it.start >= window.onset && it.start < window.endExclusive }

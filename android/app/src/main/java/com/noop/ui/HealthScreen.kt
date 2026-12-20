@@ -2587,26 +2587,16 @@ internal suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vita
     }
     "steps_est" -> {
         // #377: the Today Steps tile resolves a REAL step count FIRST — the WHOOP 5/MG on-device @57
-        // counter (DailyMetric.steps) ?: imported Health Connect / Apple Health ?: the motion-model
-        // estimate (TodayScreen: `day?.steps ?: importedStepsForDay ?: estimatedStepsForDay`). This
-        // detail read the estimate ALONE, so a WHOOP 5.0 with a real count saw the estimate history —
-        // clamped flat at StepsEstimateEngine.MAX_DAILY_STEPS = 60,000 when the motion fit over-shoots —
-        // instead of its real steps. Resolve per day with the SAME precedence so the graph + Readings
-        // match the card. iOS already routes this detail through the real "steps" metric (not the
-        // estimate); this brings Android to parity. Real strap steps live in DailyMetric.steps; imported
-        // steps in AppleDaily; the estimate in the "steps_est" series — three disjoint stores, so the
-        // per-day `?:` chain never double-counts.
+        // counter (DailyMetric.steps) ?: the motion-model estimate. This detail read the estimate ALONE,
+        // so a WHOOP 5.0 with a real count saw the estimate history — clamped flat at
+        // StepsEstimateEngine.MAX_DAILY_STEPS = 60,000 when the motion fit over-shoots — instead of its
+        // real steps. Resolve per day with the SAME precedence so the graph + Readings match the card.
+        // Real strap steps live in DailyMetric.steps; the estimate in the "steps_est" series.
         val real = vm.repo.resolvedSeries("steps", "my-whoop", "0000-00-00", "9999-99-99",
             strapDeviceId = vm.activeStrapId)
             .points.asSequence()
             .filter { it.value.isFinite() && it.value >= 0.0 }
             .associateBy({ it.day }, { VitalReading(it.day, it.value, it.source) })
-        val imported = LinkedHashMap<String, VitalReading>()
-        for (r in vm.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31") +
-            vm.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31")) {
-            val s = r.steps
-            if (s != null && s >= 0) imported.putIfAbsent(r.day, VitalReading(r.day, s.toDouble(), r.deviceId))
-        }
         val est = vm.repo.resolvedSeries("steps_est", "my-whoop", "0000-00-00", "9999-99-99",
             strapDeviceId = vm.activeStrapId)
             .points.asSequence()
@@ -2617,33 +2607,22 @@ internal suspend fun buildSeriesVitalDetail(vm: AppViewModel, key: String): Vita
             title = uiString(R.string.l10n_health_screen_steps_cdde4f20),
             unit = uiString(R.string.steps_unit),
             color = Palette.metricCyan,
-            readings = mergeStepsReadings(real, imported, est),
+            readings = mergeStepsReadings(real, est),
             format = { java.text.NumberFormat.getIntegerInstance().format(it.roundToInt()) },
         )
     }
     "active_kcal" -> {
-        // #616: calories, like steps (#377), come from TWO disjoint stores — the on-device HR estimate
-        // (DailyMetric.activeKcalEst, exposed by resolvedSeries("active_kcal")) and imported Apple/Health-
-        // Connect active energy (AppleDaily.activeKcal, where Health Connect writes it — NOT an active_kcal
-        // metricSeries row). Reading imports ALONE opened an empty / HealthConnect-only detail for a WHOOP
-        // 5.0 user whose calories are on-device, and disagreed with the Key-Metrics tile. Resolve per day
-        // IMPORTED-FIRST (the phone's activeKcal, else NOOP's on-device estimate) — matching the tile + card
-        // so the chart + Readings agree, while keeping every imported day in the union.
+        // #616: calories come from the on-device HR estimate (DailyMetric.activeKcalEst, exposed by
+        // resolvedSeries("active_kcal")) so the chart + Readings match the Key-Metrics tile.
         val real = vm.repo.resolvedSeries("active_kcal", "my-whoop", "0000-00-00", "9999-99-99",
             strapDeviceId = vm.activeStrapId)
             .points.associateBy({ it.day }, { VitalReading(it.day, it.value, it.source) })
-        val imported = LinkedHashMap<String, VitalReading>()
-        for (r in vm.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31") +
-            vm.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31")) {
-            val k = r.activeKcal
-            if (k != null && k > 0) imported.putIfAbsent(r.day, VitalReading(r.day, k, r.deviceId))
-        }
         VitalDetailModel(
             key = key,
             title = uiString(R.string.l10n_health_screen_active_energy_2d3288f9),
             unit = "kcal",
             color = Palette.metricAmber,
-            readings = mergeReadings(imported, real),   // imported wins its day, else on-device estimate
+            readings = real.values.sortedBy { it.day },
             format = { it.roundToInt().toString() },
         )
     }

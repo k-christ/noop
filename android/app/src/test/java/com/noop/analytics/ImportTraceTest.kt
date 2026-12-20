@@ -154,8 +154,6 @@ class ImportTraceTest {
 
     @Test fun kindWireMapsKnownLabels() {
         assertEquals("whoopExport", ImportTrace.kindWire("WHOOP"))
-        assertEquals("appleHealth", ImportTrace.kindWire("Apple Health"))
-        assertEquals("xiaomiBand", ImportTrace.kindWire("Xiaomi Smart Band"))
     }
 
     @Test fun lastImportSummaryParsesTaggedTail() {

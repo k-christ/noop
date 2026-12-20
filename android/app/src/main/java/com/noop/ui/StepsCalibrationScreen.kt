@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
 // MARK: - StepsCalibrationScreen (ported from Strand/Screens/SettingsView.swift StepsCalibrationSheet)
 //
 // WHOOP 4.0 steps-ESTIMATE calibration. A 4.0 sends no step count over BLE, so NOOP estimates steps
-// from the strap's daily MOTION VOLUME, calibrated per-user against the phone's real step count. This
+// from the strap's daily MOTION VOLUME, calibrated per-user against the strap's own counted steps. This
 // screen is read-only over the engine's fit (it never recomputes the headline): an honest explainer,
 // the current calibration, a recent estimated-vs-phone accuracy table, and a manual coefficient
 // override with a live preview. Mirrors the macOS StepsCalibrationSheet card-for-card and shares its
@@ -70,9 +70,9 @@ object StepsCalibrationFormat {
     }
 }
 
-/** One recent day's estimated-vs-phone steps comparison row for the accuracy table. */
+/** One recent day's estimated-vs-measured steps comparison row for the accuracy table. */
 private data class StepsComparisonRow(val day: String, val estimated: Int, val actual: Int) {
-    /** Signed error of the estimate vs the phone count, as a percentage. */
+    /** Signed error of the estimate vs the measured count, as a percentage. */
     val errorPct: Double get() = if (actual > 0) (estimated - actual).toDouble() / actual * 100 else 0.0
 }
 
@@ -85,7 +85,7 @@ fun StepsCalibrationScreen(
 ) {
     val scroll = rememberScrollState()
 
-    // Recent days that have BOTH an estimate (reconstructed) and a phone count — the accuracy table.
+    // Recent days that have BOTH an estimate (reconstructed) and a counted total — the accuracy table.
     var comparison by remember { mutableStateOf<List<StepsComparisonRow>>(emptyList()) }
     // A representative recent motion volume (median of the days we measured), seeding the live preview.
     var sampleMotion by remember { mutableStateOf<Double?>(null) }
@@ -97,9 +97,9 @@ fun StepsCalibrationScreen(
     val stepperMax = maxOf(profile.stepsCalibrationCoefficient, profile.stepsManualCoefficient, 50.0) * 2
 
     // Build the comparison table + a typical-day motion, once. The engine stores `steps_est` ONLY for
-    // strap-only days (a phone-covered day uses the phone's real count), so an estimate and a phone
-    // count never co-exist in storage. To still SHOW how close the estimate is, we reconstruct what the
-    // estimate WOULD have been on recent phone-covered days: read each day's motion the same way the
+    // uncounted days (a day the strap counted uses the real count), so an estimate and a counted total
+    // never co-exist in storage. To still SHOW how close the estimate is, we reconstruct what the
+    // estimate WOULD have been on recent counted days: read each day's motion the same way the
     // engine does (gravity over [localMidnight, +24h)) and run the public StepsEstimateEngine with the
     // live calibration. Reuses the engine, never invents a number, needs no extra storage.
     LaunchedEffect(Unit) {
@@ -111,16 +111,13 @@ fun StepsCalibrationScreen(
         }
         if (coeff <= 0) return@LaunchedEffect
 
-        // Phone step counts come from apple-health AND, for HC-only users, Health Connect (#37). Both are
-        // stored in appleDaily under their own source; union them with apple-health winning per day.
+        // Days the strap itself counted (WHOOP 5/MG's on-device step counter), from the merged daily
+        // read so an import's step total counts too. These are the reference the estimate is judged on.
         val stepsByDay = LinkedHashMap<String, Int>()
-        for (row in vm.repo.appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, "0000-01-01", "9999-12-31")) {
+        for (row in vm.repo.daysMerged(vm.activeStrapId)) {
             row.steps?.takeIf { it > 0 }?.let { stepsByDay[row.day] = it }
         }
-        for (row in vm.repo.appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, "0000-01-01", "9999-12-31")) {
-            row.steps?.takeIf { it > 0 }?.let { stepsByDay.putIfAbsent(row.day, it) }
-        }
-        val phoneDays = stepsByDay.entries
+        val measuredDays = stepsByDay.entries
             .map { it.key to it.value }
             .sortedByDescending { it.first }
 
@@ -133,7 +130,7 @@ fun StepsCalibrationScreen(
         val rows = ArrayList<StepsComparisonRow>()
         val motions = ArrayList<Double>()
         val activeStrapId = vm.activeStrapId
-        for ((day, phone) in phoneDays.take(10)) {           // scan extra to fill 7 after motion gaps
+        for ((day, measured) in measuredDays.take(10)) {    // scan extra to fill 7 after motion gaps
             val mid = runCatching {
                 LocalDate.parse(day).atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
             }.getOrNull() ?: continue
@@ -141,7 +138,7 @@ fun StepsCalibrationScreen(
             val motion = StepsEstimateEngine.dayMotionIntensity(grav)
             val est = StepsEstimateEngine.estimate(motion, cal) ?: continue
             motions.add(motion)
-            rows.add(StepsComparisonRow(day, est, phone))
+            rows.add(StepsComparisonRow(day, est, measured))
             if (rows.size >= 7) break
         }
         comparison = rows
@@ -167,7 +164,7 @@ fun StepsCalibrationScreen(
             ) {
                 ExplainerCard()
                 if (loaded && sampleMotion == null) NoMotionNote()
-                // #589: the matched-day count (phone-counted days we could pair with strap motion — the
+                // #589: the matched-day count (counted days we could pair with strap motion — the
                 // engine's "usable overlapping days") drives the "Need N more days…" countdown. In the
                 // not-calibrated state the comparison build early-returns on coeff <= 0, so this is 0 and
                 // the headline reads the full MIN_CALIBRATION_DAYS — exactly the Swift behaviour.
@@ -299,7 +296,7 @@ private fun CurrentFitCard(profile: ProfileStore, matchedDays: Int) {
                     StatLine("Source", "Manual (you set this by hand)")
                 } else {
                     val days = profile.stepsCalibrationSampleDays
-                    StatLine("Fitted from", "$days day${if (days == 1) "" else "s"} your phone also counted")
+                    StatLine("Fitted from", "$days day${if (days == 1) "" else "s"} your strap also counted")
                     StatLine(
                         "Confidence",
                         "${StepsCalibrationFormat.confidenceLabel(profile.stepsCalibrationConfidence)} · " +
@@ -340,13 +337,13 @@ private fun stepsCalibrationHeadline(headline: StepsEstimateEngine.CalibrationSt
         uiString(R.string.today_steps_headline_more_days, headline.remaining)
 }
 
-/** The accuracy table: recent days with BOTH an estimate and a phone count, side by side, so the user
- *  can SEE how close the estimate runs. Empty until enough both-have days exist. */
+/** The accuracy table: recent days with BOTH an estimate and a counted total, side by side, so the
+ *  user can SEE how close the estimate runs. Empty until enough both-have days exist. */
 @Composable
 private fun ComparisonCard(rows: List<StepsComparisonRow>) {
     NoopCard(padding = 20.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Overline("Estimated vs your phone")
+            Overline("Estimated vs your strap")
             if (rows.isEmpty()) {
                 Text(
                     uiString(R.string.l10n_steps_calibration_screen_no_days_yet_where_both_noop_71d6005b),
@@ -432,7 +429,7 @@ private fun ManualAdjustCard(
                     color = if (manual > 0) Palette.accent else Palette.textSecondary,
                 )
                 Text(
-                    if (manual > 0) "steps / motion unit" else "fit from your phone",
+                    if (manual > 0) "steps / motion unit" else "fit from your strap",
                     style = NoopType.footnote,
                     color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 4.dp),

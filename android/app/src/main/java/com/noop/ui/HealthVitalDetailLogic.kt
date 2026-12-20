@@ -196,24 +196,22 @@ internal fun vo2MaxTrendSegmentIds(readings: List<VitalReading>): List<String> {
 internal fun vo2MaxTrendHasBreak(readings: List<VitalReading>): Boolean =
     vo2MaxTrendSegmentIds(readings).distinct().size > 1
 
-/** #377: merge the three step stores into one per-day series with the SAME precedence as the Today
- *  Steps tile — a REAL on-device count ([real], WHOOP 5/MG @57 → DailyMetric.steps) wins, else an
- *  [imported] Health Connect / Apple Health count, else the motion-model [est] (`steps_est`). The three
- *  are disjoint stores so the `?:` chain never double-counts. Ascending by day. Pure for testability. */
+/** #377: merge the two step stores into one per-day series with the SAME precedence as the Today
+ *  Steps tile — a REAL on-device count ([real], WHOOP 5/MG @57 → DailyMetric.steps) wins, else the
+ *  motion-model [est] (`steps_est`). The two are disjoint stores so the `?:` chain never double-counts.
+ *  Ascending by day. Pure for testability. */
 internal fun mergeStepsReadings(
     real: Map<String, VitalReading>,
-    imported: Map<String, VitalReading>,
     est: Map<String, VitalReading>,
 ): List<VitalReading> =
-    (real.keys + imported.keys + est.keys).toSortedSet()
+    (real.keys + est.keys).toSortedSet()
         .mapNotNull { day ->
-            listOf(real[day], imported[day], est[day])
+            listOf(real[day], est[day])
                 .firstOrNull { it != null && it.value.isFinite() && it.value >= 0.0 }
         }
 
-/** #616: per-day precedence merge for a metric with disjoint stores (first non-null per day wins),
- *  ascending. The N-store generalisation of [mergeStepsReadings]; calories reuse it as the two-store
- *  on-device (`activeKcalEst`) ?: imported (Apple/Health-Connect `activeKcal`) union. Pure for testability. */
+/** Per-day precedence merge for a metric with disjoint stores (first non-null per day wins),
+ *  ascending. Pure for testability. */
 internal fun mergeReadings(vararg stores: Map<String, VitalReading>): List<VitalReading> =
     stores.flatMap { it.keys }.toSortedSet()
         .mapNotNull { day -> stores.firstNotNullOfOrNull { it[day] } }

@@ -517,8 +517,7 @@ object AndroidDiagnostics {
             }.getOrNull() ?: "unknown"
             add("Active deviceId: $active" + if (active == "my-whoop") "" else "  (imports + spine under my-whoop)")
             // Per-source STORED counts; ids de-duped so a single-WHOOP install (active == my-whoop) lists once.
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
-                "activity-file", "lifting", "apple-health", "health-connect").distinct()
+            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop").distinct()
             val perSource = ids.map { it to repo.workouts(it, 0L, now) }
             add("Stored: " + perSource.joinToString("  ") { "${it.first}=${it.second.size}" })
             val latest = perSource.flatMap { it.second }.maxByOrNull { it.startTs }
@@ -559,8 +558,7 @@ object AndroidDiagnostics {
             val active = runCatching {
                 (context.applicationContext as com.noop.NoopApplication).activeDeviceId
             }.getOrNull() ?: "unknown"
-            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop",
-                "apple-health", "health-connect").distinct()
+            val ids = listOf(active, "my-whoop", "$active-noop", "my-whoop-noop").distinct()
             val dayCounts = ids.map { it to repo.days(it).size }
             add("Days: " + dayCounts.joinToString("  ") { "${it.first}=${it.second}" })
             // Which metrics are actually populated over the recent week on the imported (raw) spine…

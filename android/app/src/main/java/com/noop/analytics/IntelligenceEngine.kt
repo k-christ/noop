@@ -222,7 +222,6 @@ object IntelligenceEngine {
     /** Imported wearable-export source ids whose DAILY aggregates can be scored for a NOOP Charge/Rest on
      *  an import-only day (#823). Matches WearableExportImporter.Brand.deviceId. Mirrors the Swift
      *  Repository.wearableImportSources. */
-    private val WEARABLE_IMPORT_SOURCES = listOf("oura-import", "fitbit-import", "garmin-import")
 
     /** CAPTURE-B: a day's resolved read owner + the HR-row count read for it, captured in pass 1 and
      *  consumed by pass 2's universal dayOwner emit. */
@@ -722,9 +721,9 @@ object IntelligenceEngine {
         // foldHistory winsorizes outliers. days() is oldest-first (Swift ascending).
         val hist = repo.days(importedDeviceId)
         // CAPTURE-B: per-day resolved read owner + HR-row count, captured in pass 1, consumed by pass 2's
-        // universal dayOwner emit (which reuses the SAME importedWhoopDays / appleHealthDays sets pass 2
-        // builds for daySourceToken, so there is no extra read). Only populated when the universal sink is
-        // on. Keyed by the local day.
+        // universal dayOwner emit (which reuses the SAME importedWhoopDays set pass 2 builds for
+        // daySourceToken, so there is no extra read). Only populated when the universal sink is on.
+        // Keyed by the local day.
         val readOwnerByDay = LinkedHashMap<String, OwnerRead>()
         val resolvedScoreOwnerByDay = LinkedHashMap<String, String>()
         // Boundary/cache witness assembled from the already-computed day result. The independent O(1)
@@ -1585,14 +1584,10 @@ object IntelligenceEngine {
 
         // Real (non-detected) workouts in the scored window, used to de-duplicate detected bouts so a
         // user who BOTH has real sessions AND wears the strap doesn't see the same session twice (the
-        // per-day mergeDaily precedence does not cover the workout table). Covers BOTH directions of
-        // the cross-source duplicate (#107): the strap source carries imported WHOOP rows AND manual /
-        // re-labelled rows (both under [importedDeviceId]); apple-health / health-connect carry Health
-        // imports , a detected bout overlapping ANY of them is skipped below.
+        // per-day mergeDaily precedence does not cover the workout table). The strap source carries
+        // imported WHOOP rows AND manual / re-labelled rows (all under [importedDeviceId]).
         val windowStart = nowSeconds - maxDays.toLong() * SECONDS_PER_DAY - StreamReadCap.LOOKBACK_SECONDS
-        val realWorkouts = repo.workouts(importedDeviceId, windowStart, nowSeconds) +
-            repo.workouts("apple-health", windowStart, nowSeconds) +
-            repo.workouts("health-connect", windowStart, nowSeconds)
+        val realWorkouts = repo.workouts(importedDeviceId, windowStart, nowSeconds)
 
         // ── Pass 2: re-score every offloaded night against the now-seeded baseline. Only the
         // recovery composite is recomputed (cheap, baseline-dependent); every other field was
@@ -1643,17 +1638,12 @@ object IntelligenceEngine {
         // ONE user edit / hand-logged nap substitute its total onto EVERY night in the window (incl.
         // matched=0 nights) — pinning totalSleepMin to a constant. See the loop below.
 
-        // Provenance sets for the per-day diagnostic source token (Sleep overhaul §2.5). `hist` is the
+        // Provenance set for the per-day diagnostic source token (Sleep overhaul §2.5). `hist` is the
         // imported daily rows under [importedDeviceId] (the WHOLE imported history, read above for the
         // baseline) , a row means a WHOOP export covers that day and WINS the dashboard merge over our
-        // computed row (mergeDaily: imports win field-by-field). Apple-Health daily rows are the same for
-        // the Apple brand. Both are key-presence sets only (no values leave), so the lookup is O(1) per day
-        // and nothing about the imported numbers is exposed. WHOOP wins over Apple, matching the merge's
-        // source priority. Mirrors the Swift `importedWhoopDays` / `appleHealthDays` sets.
+        // computed row (mergeDaily: imports win field-by-field). Key-presence only (no values leave), so
+        // the lookup is O(1) per day and nothing about the imported numbers is exposed.
         val importedWhoopDays = hist.map { it.day }.toHashSet()
-        val appleHealthDays = repo
-            .appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, "0000-01-01", "9999-12-31")
-            .map { it.day }.toHashSet()
 
         val physiologicalSteps = DayCycleIntelligenceIntegration.compute(
             scoredNights, editedRows, resolvedScoreOwnerByDay, candidatePriorities, repo,
@@ -1745,13 +1735,13 @@ object IntelligenceEngine {
                     "stages=${sleepStagesLogToken(daily.deepMin, daily.remMin, daily.lightMin)} " +
                     "eff=$effLog " +
                     "matched=${res.sleepSessions.size} " +
-                    "source=${daySourceToken(daily.day, importedWhoopDays, appleHealthDays)}",
+                    "source=${daySourceToken(daily.day, importedWhoopDays)}",
             )
             // #674/#1244: flag a COMPUTED day carrying a sleep total with NO matched session — the folded
             // edited/hand-logged block on a day the detector staged nothing (see sleepDivergenceLogLine).
             // Scoped to computed days: an imported-total-only day legitimately has a total without our
             // sessions, so it is NOT a divergence.
-            val imported = daily.day in importedWhoopDays || daily.day in appleHealthDays
+            val imported = daily.day in importedWhoopDays
             val finalSleepMin = daily.totalSleepMin
             if (!imported && finalSleepMin != null && res.sleepSessions.isEmpty()) {
                 diag(sleepDivergenceLogLine(daily.day, Math.round(finalSleepMin).toInt(), dayEditedRows.size))
@@ -1779,7 +1769,6 @@ object IntelligenceEngine {
                         writeActiveId = activeWriteId,
                         hrRows = read?.hrRows ?: 0,
                         importedWhoopDays = importedWhoopDays,
-                        appleHealthDays = appleHealthDays,
                     ),
                 )
             }
@@ -1869,31 +1858,16 @@ object IntelligenceEngine {
         // with the Charge baselines (#2525), which anchor their window on `newestDay`.
 
         // ── Source-only Charge/Rest fold for imported-only days (#823) ──────────────────────────────────
-        // A user who ONLY imports (Health Connect, or an Oura/Fitbit/Garmin export, or Apple Health) has
-        // DAILY aggregates (HRV + resting HR) but no raw HR stream, so the raw-HR scoring loop above never
-        // touched their days and the import left recovery null , Today/Recovery show a blank Charge. Score it
-        // from the daily aggregate vs the person's own baseline with the [watchRecoveries] engine (which
-        // reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED ("-noop") source
-        // so it merges onto Today exactly like a live day. The imported daily row keeps its raw values
-        // untouched; the computed row carries the NOOP-derived Charge + the Rest composite. HONEST DATA: the
-        // engine returns null + calibrating until the HRV baseline is usable, so an import-only day stays
-        // calibrating rather than faking a number. Strap/WHOOP-import days keep winning , we skip any day
-        // already scored this pass. Health Connect writes its DailyMetric rows under the strap source
-        // ("my-whoop"), so importedDeviceId is included; a row already carrying its OWN recovery is left
-        // alone. Mirrors the Swift fold.
+        // A day that carries DAILY aggregates (HRV + resting HR) from the WHOOP import but no raw HR
+        // stream is never touched by the raw-HR scoring loop above, leaving recovery null and a blank
+        // Charge. Score it from the daily aggregate vs the person's own baseline with the [watchRecoveries]
+        // engine (which reuses RecoveryScorer.recovery verbatim), then write the score under the COMPUTED
+        // ("-noop") source so it merges onto Today exactly like a live day. The imported daily row keeps its
+        // raw values untouched; the computed row carries the NOOP-derived Charge + the Rest composite.
+        // HONEST DATA: the engine returns null + calibrating until the HRV baseline is usable, so such a
+        // day stays calibrating rather than faking a number. Days already scored this pass are skipped.
         val importScoredDays = HashSet<String>().apply { addAll(dailies.map { it.day }) }
-        val healthConnectDays = repo.appleDaily(
-            WhoopRepository.HEALTH_CONNECT_SOURCE,
-            oldestDay,
-            newestDay,
-        ).mapTo(HashSet()) { it.day }
-        val importSourceIds = buildList {
-            add(importedDeviceId) // Health Connect imports its DailyMetric rows under the strap source.
-            add(WhoopRepository.APPLE_HEALTH_SOURCE)
-            add(WhoopRepository.HEALTH_CONNECT_SOURCE)
-            addAll(WEARABLE_IMPORT_SOURCES)
-        }.distinct()
-        for (source in importSourceIds) {
+        for (source in listOf(importedDeviceId)) {
             val rows = repo.dailyMetrics(source, oldestDay, newestDay)
             // A real export that already carries its OWN recovery WINS , never overwrite a verbatim imported
             // score; those days also pre-claim the slot so the fold doesn't re-score them.
@@ -1905,15 +1879,7 @@ object IntelligenceEngine {
                 val scored = row.copy(deviceId = computedId, recovery = recovery)
                 dailies.add(scored)
                 importScoredDays.add(w.day)
-                // Health Connect's compatibility DailyMetric row lives under `my-whoop`, while its
-                // AppleDaily row retains the real source. Preserve that provider fact without changing
-                // ingestion or score precedence.
-                resolvedScoreOwnerByDay[w.day] =
-                    if (source == importedDeviceId && w.day in healthConnectDays) {
-                        WhoopRepository.HEALTH_CONNECT_SOURCE
-                    } else {
-                        source
-                    }
+                resolvedScoreOwnerByDay[w.day] = source
                 RestScorer.restFromDaily(scored)?.let { rest ->
                     restRows.add(MetricSeriesRow(deviceId = computedId, day = w.day, key = "sleep_performance", value = rest))
                 }
@@ -2161,25 +2127,17 @@ object IntelligenceEngine {
         // store under the same "-noop" source, and hand the fit back to the caller for ProfileStore.
         // Idempotent: re-upserts the same (computedId, day, "steps_est") rows. Inert until there's a
         // calibration , a single-source / no-phone user sees no estimate until they set a manual `k`.
-        // Mirrors the Swift IntelligenceEngine steps-estimate block byte-for-byte (60-day window, the
-        // apple-health daily `steps` reference, the [localMidnight,+24h) motion volume).
+        // 60-day window, the strap's own counted `steps` as reference, the [localMidnight,+24h) motion volume.
         val stepsCalDays = 60
         val calOldest = AnalyticsEngine.dayString(
             nowLocalMidnight - (stepsCalDays - 1) * SECONDS_PER_DAY, tzOffsetSeconds)
-        // Phone reference steps per day, from the apple-health daily rows (steps > 0 only). On Android the
-        // Apple-Health importer banks `steps` in AppleDaily (DailyMetric holds only sleep/HR/HRV , see
-        // AppleHealthImporter), so read appleDaily here, not dailyMetrics, or the reference is always empty
-        // and NO phone-step calibration ever fits (the cause of the "Not calibrated" reports on #37).
-        val appleRows = repo.appleDaily(WhoopRepository.APPLE_HEALTH_SOURCE, calOldest, newestDay)
+        // Reference steps per day come from the strap's own banked daily rows (steps > 0 only): with no
+        // phone pedometer import in this fork, the strap's counted days are the only ground truth the
+        // motion model can be fitted against. Empty until the strap has banked a counted day.
         val refStepsByDay = HashMap<String, Double>()
-        for (r in appleRows) { val s = r.steps; if (s != null && s > 0) refStepsByDay[r.day] = s.toDouble() }
-        // #37: Health Connect steps (imported under "health-connect", also in appleDaily) are a phone
-        // reference too , union them in so HC-only users get a step calibration. Apple-health WINS on a
-        // same-day overlap (only fill days apple didn't already supply).
-        val hcStepRows = repo.appleDaily(WhoopRepository.HEALTH_CONNECT_SOURCE, calOldest, newestDay)
-        for (r in hcStepRows) {
-            val s = r.steps
-            if (s != null && s > 0 && !refStepsByDay.containsKey(r.day)) refStepsByDay[r.day] = s.toDouble()
+        for (dm in dailies) {
+            val s = dm.steps
+            if (s != null && s > 0) refStepsByDay[dm.day] = s.toDouble()
         }
         // Per-day motion volume over the calibration window, read from the owner-resolved strap streams.
         // (Owner resolution mirrors the scoring loop; a single-device install resolves to importedDeviceId.)
@@ -2286,11 +2244,8 @@ object IntelligenceEngine {
         return when {
             s.endsWith("-noop") -> "detected"
             s == "manual" -> "manual"
-            s == "lifting" -> "lifting"
-            s == "activity-file" -> "activityFile"
-            s == "apple-health" || s == "apple_health" || s == "health-connect" -> "apple"
             s.contains("whoop") -> "strap"
-            else -> "apple"
+            else -> "other"
         }
     }
 
@@ -3108,22 +3063,15 @@ object IntelligenceEngine {
     )
 
     /**
-     * The per-day diagnostic source token from the imported day-key sets. A WHOOP export covering [day]
+     * The per-day diagnostic source token from the imported day-key set. A WHOOP export covering [day]
      * WINS the dashboard merge over our computed row (imports win field-by-field , mergeDaily), so it
-     * takes precedence; Apple Health is next; otherwise the day is purely computed. WHOOP-over-Apple
-     * matches the merge's source priority. Pure + set-based so it's unit-tested directly and is the SAME
-     * logic the analyzeRecent diagnostic ships. Mirrors Swift `IntelligenceEngine.DaySource.classify`
-     * (.logToken). (Sleep overhaul §2.5/§2.6.)
+     * takes precedence; otherwise the day is purely computed. Pure + set-based so it's unit-tested
+     * directly and is the SAME logic the analyzeRecent diagnostic ships. (Sleep overhaul §2.5/§2.6.)
      */
     internal fun daySourceToken(
         day: String,
         importedWhoopDays: Set<String>,
-        appleHealthDays: Set<String>,
-    ): String = when {
-        day in importedWhoopDays -> "imported:whoop"
-        day in appleHealthDays -> "imported:apple"
-        else -> "computed"
-    }
+    ): String = if (day in importedWhoopDays) "imported:whoop" else "computed"
 
     /**
      * The `stages=` token of the per-day sleep diagnostic line (#386): `<deep>+<rem>+<light>=<sum>` in
@@ -3149,10 +3097,8 @@ object IntelligenceEngine {
         day: String,
         hrRows: Int,
         importedWhoopDays: Set<String>,
-        appleHealthDays: Set<String>,
     ): String = when {
         day in importedWhoopDays -> "imported:whoop"
-        day in appleHealthDays -> "imported:apple"
         hrRows > 0 -> "measured"
         else -> "none"
     }
@@ -3172,9 +3118,8 @@ object IntelligenceEngine {
         writeActiveId: String,
         hrRows: Int,
         importedWhoopDays: Set<String>,
-        appleHealthDays: Set<String>,
     ): String {
-        val provenance = universalProvenanceToken(day, hrRows, importedWhoopDays, appleHealthDays)
+        val provenance = universalProvenanceToken(day, hrRows, importedWhoopDays)
         return "dayOwner day=$day readId=$readId writeActiveId=$writeActiveId " +
             "hrRows=$hrRows provenance=$provenance"
     }

@@ -13,31 +13,25 @@ class StepsReadingsMergeTest {
     private fun r(day: String, v: Double, src: String) = VitalReading(day, v, src)
 
     @Test
-    fun realWinsOverEstimateAndImportedPerDay() {
+    fun realWinsOverEstimatePerDay() {
         val real = mapOf("2026-07-13" to r("2026-07-13", 9_000.0, "whoop-x-noop"))          // real @57 count
-        val imported = mapOf(
-            "2026-07-13" to r("2026-07-13", 8_000.0, "health-connect"),                    // loses to real
-            "2026-07-10" to r("2026-07-10", 7_000.0, "apple-health"),                      // fills (no real)
-        )
         val est = mapOf(
             "2026-07-13" to r("2026-07-13", 60_000.0, "whoop-x-noop"),                     // the buggy clamp — must lose
             "2026-07-11" to r("2026-07-11", 60_000.0, "whoop-x-noop"),                     // est-only day keeps est
         )
-        val out = mergeStepsReadings(real, imported, est)
+        val out = mergeStepsReadings(real, est)
 
         // Ascending by day, one reading per day across the union.
-        assertEquals(listOf("2026-07-10", "2026-07-11", "2026-07-13"), out.map { it.day })
+        assertEquals(listOf("2026-07-11", "2026-07-13"), out.map { it.day })
         // The bug: the 60k estimate no longer wins a day that has a real count.
         assertEquals(9_000.0, out.first { it.day == "2026-07-13" }.value, 0.0)
-        // Imported fills a day with no real count.
-        assertEquals(7_000.0, out.first { it.day == "2026-07-10" }.value, 0.0)
         // The estimate still shows where there is genuinely nothing else (matches the card's "est." fallback).
         assertEquals(60_000.0, out.first { it.day == "2026-07-11" }.value, 0.0)
     }
 
     @Test
     fun emptyInputsYieldEmpty() {
-        assertEquals(emptyList<VitalReading>(), mergeStepsReadings(emptyMap(), emptyMap(), emptyMap()))
+        assertEquals(emptyList<VitalReading>(), mergeStepsReadings(emptyMap(), emptyMap()))
     }
 
     @Test
@@ -46,14 +40,14 @@ class StepsReadingsMergeTest {
             "2026-07-10" to r("2026-07-10", Double.NaN, "real"),
             "2026-07-11" to r("2026-07-11", -1.0, "real"),
         )
-        val imported = mapOf(
-            "2026-07-10" to r("2026-07-10", 0.0, "health-connect"),
-            "2026-07-11" to r("2026-07-11", 42.0, "apple-health"),
+        val est = mapOf(
+            "2026-07-10" to r("2026-07-10", 0.0, "whoop-x-noop"),
+            "2026-07-11" to r("2026-07-11", 42.0, "whoop-x-noop"),
         )
 
         assertEquals(
             listOf(0.0, 42.0),
-            mergeStepsReadings(real, imported, emptyMap()).map { it.value },
+            mergeStepsReadings(real, est).map { it.value },
         )
     }
 }

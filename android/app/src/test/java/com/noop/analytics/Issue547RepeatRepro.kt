@@ -104,7 +104,6 @@ class Issue547RepeatRepro {
         allHr: List<HrSample>,
         allGrav: List<GravitySample>,
         importedWhoopDays: Set<String>,
-        appleHealthDays: Set<String>,
         nowLocalMidnight: Long,
     ): String? {
         val day = dayKey(dayMidnightLocal)
@@ -133,7 +132,7 @@ class Issue547RepeatRepro {
         // sleepEditedDaily is a no-op with no edits, so `daily` == res.daily (the engine's exact value).
         val tsmLog = res.daily.totalSleepMin?.let { Math.round(it).toString() } ?: "nil"
         return "sleep day=$day totalSleepMin=$tsmLog matched=${res.sleepSessions.size} " +
-            "source=${IntelligenceEngine.daySourceToken(day, importedWhoopDays, appleHealthDays)}"
+            "source=${IntelligenceEngine.daySourceToken(day, importedWhoopDays)}"
     }
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -158,7 +157,7 @@ class Issue547RepeatRepro {
         val lines = days
             .sortedDescending()
             .mapNotNull {
-                diagForDay(it, allHr, allGrav, emptySet(), emptySet(), nowLocalMidnight)
+                diagForDay(it, allHr, allGrav, emptySet(), nowLocalMidnight)
             }
 
         // Every night was scored (block clears MIN_HR_SAMPLES) → 13 diagnostic lines.
@@ -188,40 +187,8 @@ class Issue547RepeatRepro {
     }
 
     @Test
-    fun appleImportedDay_withStrapHr_logsImportedTokenOnTopOfComputedTotal() {
-        // (B) An Apple-Health daily row covers the day AND the strap also has the table block. The day is
-        //     scored from the STRAP raw streams (Apple writes no raw HR), so tsmLog is the COMPUTED total;
-        //     the source token is just the "imported:apple" LABEL on top. This is the only way a
-        //     "source=imported:apple" line can carry a number — it is the computed strap total, relabelled.
-        val nowLocalMidnight = midnightLocal(
-            java.time.OffsetDateTime.parse("2026-06-22T00:00:00+01:00").toEpochSecond(),
-        )
-        val dm = nowLocalMidnight - secondsPerDay     // 2026-06-21
-        val day = dayKey(dm)
-        val (h, g) = tableBlock(dm)
-
-        val line = diagForDay(
-            dm, h, g,
-            importedWhoopDays = emptySet(),
-            appleHealthDays = setOf(day),   // Apple covers this day
-            nowLocalMidnight = nowLocalMidnight,
-        )
-        assertTrue("line must exist (strap HR present)", line != null)
-        assertTrue("token must be imported:apple", line!!.contains("source=imported:apple"))
-        // The number is the COMPUTED strap total, not an imported value.
-        val tsm = Regex("totalSleepMin=(\\S+)").find(line)!!.groupValues[1]
-        val matched = Regex("matched=(\\d+)").find(line)!!.groupValues[1].toInt()
-        assertTrue("the imported-labelled day still carries a COMPUTED, non-nil total", tsm != "nil")
-        assertTrue("with strap HR the block matched (>=1), so the number is a real computed total", matched >= 1)
-        println("Issue547RepeatRepro — imported:apple line over strap HR: $line")
-    }
-
-    @Test
-    fun appleOnlyDay_noStrapHr_isSkipped_noImportedTotalLeaks() {
-        // (C) The genuinely-impossible line ("matched=0 totalSleepMin=721 source=imported:apple") would
-        //     require an Apple-ONLY day (no strap HR) to BOTH enter the loop AND log the imported 721.
-        //     It does neither: with no strap HR the day is below MIN_HR_SAMPLES and the loop `continue`s,
-        //     emitting NO line — so the imported total can never reach tsmLog.
+    fun noStrapHr_isSkipped_soNoTotalIsLogged() {
+        // A day with no strap HR is below MIN_HR_SAMPLES, so the loop `continue`s and emits NO line.
         val nowLocalMidnight = midnightLocal(
             java.time.OffsetDateTime.parse("2026-06-22T00:00:00+01:00").toEpochSecond(),
         )
@@ -230,13 +197,12 @@ class Issue547RepeatRepro {
 
         val line = diagForDay(
             dm,
-            allHr = emptyList(),         // Apple import writes NO raw HR
+            allHr = emptyList(),
             allGrav = emptyList(),
             importedWhoopDays = emptySet(),
-            appleHealthDays = setOf(day),
             nowLocalMidnight = nowLocalMidnight,
         )
-        assertNull("an Apple-only day (no strap HR) is skipped — NO diagnostic line, no imported total leak", line)
+        assertNull("a day with no strap HR is skipped - NO diagnostic line", line)
 
         // And to pin the in-engine invariant directly: with matched empty, analyzeDay forces a NIL total.
         // (If a future change ever lets an imported value populate tsmLog while matched=0, this flips.)

@@ -185,26 +185,19 @@ object ImportTrace {
     }
 
     /** Map an Android importer's raw Room-table count key (ImportSummary.counts key, e.g. "dailyMetric",
-     *  "sleepSession", "workout") to the Swift import-trace CATEGORY vocabulary, so a cross-platform report
-     *  keys every per-stage line off the SAME stage= name. The mapping is source-aware because the same Room
-     *  table means different Swift categories per importer: WHOOP's dailyMetric IS the cycle-derived daily
-     *  (Swift "cycles") and its sleepSession IS Swift "sleeps", whereas Apple Health keeps its own
-     *  appleDaily/dailyMetric split. Keys with no Swift twin (journal, metricSeries) and the reject key
-     *  (skippedSpans, never a stage) pass through unchanged. Pure; no IO; no em-dashes. */
+     *  "sleepSession", "workout") to the import-trace CATEGORY vocabulary, so every per-stage line keys off
+     *  the SAME stage= name. WHOOP's dailyMetric IS the cycle-derived daily ("cycles") and its sleepSession
+     *  IS "sleeps". Keys with no category (journal, metricSeries) and the reject key (skippedSpans, never a
+     *  stage) pass through unchanged. Pure; no IO; no em-dashes. */
     fun categoryWire(source: String, rawKey: String): String = when (source) {
-        // WHOOP export (WhoopCsvImporter SOURCE_LABEL "WHOOP"): align with WhoopImporter.swift categories.
+        // WHOOP export (WhoopCsvImporter SOURCE_LABEL "WHOOP").
         "WHOOP" -> when (rawKey) {
             "dailyMetric" -> "cycles"
             "sleepSession" -> "sleeps"
             "workout" -> "workouts"
-            else -> rawKey   // journal, metricSeries: no Swift category, keep the raw key
+            else -> rawKey   // journal, metricSeries: no category, keep the raw key
         }
-        // Apple Health (AppleHealthImporter SOURCE_LABEL): align with AppleHealthImport.swift categories.
-        "Apple Health" -> when (rawKey) {
-            "workout" -> "workouts"
-            else -> rawKey   // appleDaily, dailyMetric, metricSeries already match Swift / have no twin
-        }
-        // Any other source: only normalise the singular table name to the Swift plural where it exists.
+        // Any other source: only normalise the singular table name to the plural where it exists.
         else -> when (rawKey) {
             "workout" -> "workouts"
             else -> rawKey
@@ -216,11 +209,6 @@ object ImportTrace {
      *  lowercased + sanitized so a new source never crashes or leaks free text. */
     fun kindWire(source: String): String = when (source) {
         "WHOOP" -> "whoopExport"
-        "Apple Health" -> "appleHealth"
-        "Xiaomi Smart Band" -> "xiaomiBand"
-        "Oura" -> "ouraImport"
-        "Fitbit" -> "fitbitImport"
-        "Garmin" -> "garminImport"
         else -> source.lowercase().filter { it.isLetterOrDigit() }.ifEmpty { "unknown" }
     }
 }

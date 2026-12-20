@@ -56,13 +56,13 @@ class ResolverUnionTest {
      *  WHOOP union , so a real Apple export fills only days no WHOOP source covers. The Apple candidate
      *  carries the MAPPED key ("rhr" → "resting_hr"), not the WHOOP key. */
     @Test
-    fun appleFallbackAppendsLastWithMappedKey() {
+    fun strapCandidatesUnionActiveAndCanonical() {
         val candidates = WhoopRepository.sourceCandidates("rhr", canonical, reAdded)
         assertEquals(
-            listOf(reAdded, "my-whoop", "$reAdded-noop", "my-whoop-noop", "apple-health"),
+            listOf(reAdded, "my-whoop", "$reAdded-noop", "my-whoop-noop"),
             candidates.map { it.source },
         )
-        assertEquals("resting_hr", candidates.last().key)
+        assertEquals("rhr", candidates.last().key)
     }
 
     /** A derived score with NO Apple mapping never grows an Apple candidate , the resolver must not
@@ -72,19 +72,9 @@ class ResolverUnionTest {
         assertNull(candidateSources(strap = reAdded, key = "recovery").find { it == "apple-health" })
     }
 
-    /** The Apple-preferred and single-source paths are UNTOUCHED by the union fix: Apple still resolves
-     *  [apple, health-connect] (+ the computed strap sibling only for the two totals the strap genuinely
-     *  estimates), and any other source resolves itself only. */
+    /** Any other preferred source resolves itself only (nutrition/mood are single-source by design). */
     @Test
-    fun applePreferredAndSingleSourcePathsUnchanged() {
-        assertEquals(
-            listOf("apple-health", "health-connect"),
-            WhoopRepository.sourceCandidates("hrv", "apple-health", reAdded).map { it.source },
-        )
-        assertEquals(
-            listOf("apple-health", "health-connect", "$reAdded-noop"),
-            WhoopRepository.sourceCandidates("steps", "apple-health", reAdded).map { it.source },
-        )
+    fun singleSourcePathResolvesItselfOnly() {
         assertEquals(
             listOf("nutrition-csv"),
             WhoopRepository.sourceCandidates("calories_in", "nutrition-csv", reAdded).map { it.source },

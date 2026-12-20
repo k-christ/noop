@@ -12,8 +12,8 @@ import org.junit.Test
  *
  *   dayOwner day=<localDayKey> readId=<owner> writeActiveId=<registryActiveId> hrRows=<N> provenance=<...>
  *
- * provenance ∈ {measured, imported:whoop, imported:apple, none}. Pure + set-based; the SAME helpers
- * analyzeRecent ships, so the two platforms log identical lines.
+ * provenance ∈ {measured, imported:whoop, none}. Pure + set-based; the SAME helpers analyzeRecent
+ * ships.
  */
 class IntelligenceDayOwnerLineTest {
 
@@ -23,38 +23,28 @@ class IntelligenceDayOwnerLineTest {
 
     @Test fun provenance_noneWhenNoHrAndNoImport() {
         assertEquals("none",
-            IntelligenceEngine.universalProvenanceToken(day, hrRows = 0, emptySet(), emptySet()))
+            IntelligenceEngine.universalProvenanceToken(day, hrRows = 0, emptySet()))
     }
 
     @Test fun provenance_measuredWhenHrButNoImport() {
         assertEquals("measured",
-            IntelligenceEngine.universalProvenanceToken(day, hrRows = 1234, emptySet(), emptySet()))
+            IntelligenceEngine.universalProvenanceToken(day, hrRows = 1234, emptySet()))
     }
 
     @Test fun provenance_importedWhoopWinsEvenWithHr() {
         // A WHOOP export covering the day wins the dashboard merge, so it is named even when HR was also
         // read that day (the merge precedence the universal line reports).
         assertEquals("imported:whoop",
-            IntelligenceEngine.universalProvenanceToken(day, hrRows = 5000, setOf(day), emptySet()))
-    }
-
-    @Test fun provenance_importedAppleWhenOnlyAppleCovers() {
-        assertEquals("imported:apple",
-            IntelligenceEngine.universalProvenanceToken(day, hrRows = 0, emptySet(), setOf(day)))
-    }
-
-    @Test fun provenance_whoopBeatsApple() {
-        assertEquals("imported:whoop",
-            IntelligenceEngine.universalProvenanceToken(day, hrRows = 0, setOf(day), setOf(day)))
+            IntelligenceEngine.universalProvenanceToken(day, hrRows = 5000, setOf(day)))
     }
 
     @Test fun provenance_perDayNotGlobal() {
         val imported = setOf("2026-06-10")
         // An import on a DIFFERENT day must not relabel this day; a day with HR reads measured, not whoop.
         assertEquals("measured",
-            IntelligenceEngine.universalProvenanceToken("2026-06-12", hrRows = 900, imported, emptySet()))
+            IntelligenceEngine.universalProvenanceToken("2026-06-12", hrRows = 900, imported))
         assertEquals("imported:whoop",
-            IntelligenceEngine.universalProvenanceToken("2026-06-10", hrRows = 900, imported, emptySet()))
+            IntelligenceEngine.universalProvenanceToken("2026-06-10", hrRows = 900, imported))
     }
 
     // MARK: the verbatim line
@@ -66,7 +56,6 @@ class IntelligenceDayOwnerLineTest {
             writeActiveId = "my-whoop",
             hrRows = 8421,
             importedWhoopDays = emptySet(),
-            appleHealthDays = emptySet(),
         )
         assertEquals(
             "dayOwner day=2026-06-12 readId=my-whoop writeActiveId=my-whoop hrRows=8421 provenance=measured",
@@ -84,7 +73,6 @@ class IntelligenceDayOwnerLineTest {
             writeActiveId = "polar-h10",    // but new data writes under the active band
             hrRows = 0,
             importedWhoopDays = emptySet(),
-            appleHealthDays = emptySet(),
         )
         assertTrue(line.contains("readId=my-whoop"))
         assertTrue(line.contains("writeActiveId=polar-h10"))
@@ -98,7 +86,6 @@ class IntelligenceDayOwnerLineTest {
             writeActiveId = "my-whoop",
             hrRows = 3000,
             importedWhoopDays = setOf(day),
-            appleHealthDays = emptySet(),
         )
         assertTrue(line.endsWith("provenance=imported:whoop"))
     }

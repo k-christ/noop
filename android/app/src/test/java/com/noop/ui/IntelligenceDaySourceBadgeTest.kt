@@ -1,6 +1,5 @@
 package com.noop.ui
 
-import com.noop.data.WhoopRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,8 +9,7 @@ import org.junit.Test
  * night from an imported one. The badge now derives from the merged DailyMetric's WINNING deviceId:
  *   - computed "<id>-noop"        → "On-device"
  *   - imported WHOOP export        → "Whoop"
- *   - apple-health / health-connect → "Apple Health"
- * Brand wording matches macOS IntelligenceEngine.DaySource.badge. Mirrors WorkoutSourceLabelTest.
+ * Brand wording stays short and stable. Mirrors WorkoutSourceLabelTest.
  */
 class IntelligenceDaySourceBadgeTest {
 
@@ -33,17 +31,6 @@ class IntelligenceDaySourceBadgeTest {
     }
 
     @Test
-    fun appleHealthRow_isAppleHealth() {
-        assertEquals("Apple Health", daySourceBadge(WhoopRepository.APPLE_HEALTH_SOURCE).first)
-    }
-
-    @Test
-    fun healthConnectRow_isAppleHealth() {
-        // Health Connect is the Android twin of Apple Health — same badge, not a Whoop fall-through.
-        assertEquals("Apple Health", daySourceBadge(WhoopRepository.HEALTH_CONNECT_SOURCE).first)
-    }
-
-    @Test
     fun computedTintDiffersFromImportTint() {
         // Computed rows keep the charge tint; imports use the accent tint so they stand out.
         assertEquals(Palette.chargeColor, daySourceBadge("my-whoop-noop").second)
@@ -52,7 +39,7 @@ class IntelligenceDaySourceBadgeTest {
 
     @Test
     fun noBadgeLabelCarriesAnEmDash() {
-        for (id in listOf("my-whoop-noop", "my-whoop", "apple-health", "health-connect")) {
+        for (id in listOf("my-whoop-noop", "my-whoop")) {
             assertEquals(false, daySourceBadge(id).first.contains("—"))
         }
     }

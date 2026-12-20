@@ -28,7 +28,6 @@ import androidx.room.PrimaryKey
  *   - device          PK (id)
  *   - journal         PK (deviceId, day, question)
  *   - workout         PK (deviceId, startTs, sport)
- *   - appleDaily      PK (deviceId, day)
  *
  * `ts` columns are wall-clock unix SECONDS (Swift uses Int -> Kotlin Long for safety).
  */
@@ -542,46 +541,6 @@ data class DismissedSleep(
     val startTs: Long,
     val endTs: Long,
     val managementVisible: Boolean = true,
-)
-
-/**
- * Cached Apple-Health daily aggregate. Swift `appleDaily` (v8, JournalWorkoutAppleCache.swift).
- * Natural key (deviceId, day) where day is "YYYY-MM-DD". All metric columns nullable.
- */
-@Entity(tableName = "appleDaily", primaryKeys = ["deviceId", "day"])
-data class AppleDaily(
-    val deviceId: String,
-    val day: String,
-    val steps: Int? = null,
-    val activeKcal: Double? = null,
-    val basalKcal: Double? = null,
-    val vo2max: Double? = null,
-    val avgHr: Int? = null,
-    val maxHr: Int? = null,
-    val walkingHr: Int? = null,
-    val weightKg: Double? = null,
-)
-
-/**
- * Cached hourly Apple-Health step count (v38 / MIGRATION_30_31). Swift `appleStepHour` (WhoopStore
- * Database.swift `v38-apple-step-hour` migration). `ts` is the hour-BUCKET START (wall-clock unix
- * seconds, local-hour aligned by the HealthKit collection query); `steps` is the cumulative step sum
- * within that hour. Natural key (deviceId, ts) mirrors every other per-sample table so the hourly
- * upsert is idempotent. [AppleDaily.steps] answers "how many steps that day"; this table answers
- * "which HOURS were recorded", so a dead/absent phone for part of a day is visible instead of a single
- * flattened daily total.
- *
- * Fields are declared in the SAME order as the Swift GRDB schema (deviceId, ts, steps) so the
- * migration's CREATE TABLE column order matches Room's generated shape. SCHEMA-ONLY twin: the
- * Apple-Health IMPORT that populates it is iOS-only (HealthKit has no Android analogue), so Android
- * carries the table for `.noopbak` byte-parity but no importer writes to it — exactly as it already
- * does for [AppleDaily].
- */
-@Entity(tableName = "appleStepHour", primaryKeys = ["deviceId", "ts"])
-data class AppleStepHour(
-    val deviceId: String,
-    val ts: Long,
-    val steps: Int,
 )
 
 /**

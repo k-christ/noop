@@ -53,9 +53,6 @@ object FusionDayAdapter {
     private fun sourceIds(activeStrapId: String): List<Pair<FusionSource, List<String>>> = listOf(
         FusionSource.WHOOP_IMPORT to WhoopRepository.importedSourceIdsFor(activeStrapId),
         FusionSource.NOOP_COMPUTED to WhoopRepository.computedSourceIdsFor(activeStrapId),
-        FusionSource.APPLE_HEALTH to listOf(WhoopRepository.APPLE_HEALTH_SOURCE),
-        FusionSource.HEALTH_CONNECT to listOf(WhoopRepository.HEALTH_CONNECT_SOURCE),
-        FusionSource.XIAOMI_BAND to listOf(FusionSource.XIAOMI_BAND.id),
     )
 
     /**
@@ -130,9 +127,6 @@ object FusionDayAdapter {
     private fun ownerPriority(source: FusionSource): Int = when (source) {
         FusionSource.WHOOP_IMPORT -> 1     // the strap's own banked day
         FusionSource.NOOP_COMPUTED -> 0    // on-device computed from the active strap = the live owner
-        FusionSource.XIAOMI_BAND -> 1
-        FusionSource.APPLE_HEALTH -> 2
-        FusionSource.HEALTH_CONNECT -> 2
         FusionSource.NUTRITION_CSV -> 3
         FusionSource.LOCAL_CACHE -> 3
     }

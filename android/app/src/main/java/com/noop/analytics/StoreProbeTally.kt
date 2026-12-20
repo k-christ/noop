@@ -10,8 +10,8 @@ import kotlin.math.roundToLong
  * The blind spot this closes: with the steps-calibration fold now reused rather than recomputed, a warm
  * pass still reported ~3.3 s in the steps phase with `stepsMotion reused=60/60` beside it, so the fold was
  * provably not the cost and nothing said what was. The phase is bracketed as one number and sits outside
- * the #1538 day-loop tally, so the remaining candidates — the sixty per-day probe queries, the one
- * `appleDaily` read, and the in-memory calibration fit — were indistinguishable from each other.
+ * the #1538 day-loop tally, so the remaining candidates — the sixty per-day probe queries, the
+ * per-day gravity reads, and the in-memory calibration fit — were indistinguishable from each other.
  *
  * These are counted one level down rather than at the call site, so the counts attribute themselves with no
  * bookkeeping. Every one of them has exactly ONE caller here, since [IntelligenceEngine.resolveDayOwner] is
@@ -30,7 +30,7 @@ import kotlin.math.roundToLong
  *
  * Read with the `stepsMotion reused=N/M` line, this is decisive rather than suggestive: a warm pass that
  * folded nothing and still spent its time here means the round trips ARE the cost and batching them into a
- * grouped query is worth building; one that does not means the cost is the `appleDaily` read or the fit,
+ * grouped query is worth building; one that does not means the cost is the gravity read or the fit,
  * and batching would have bought nothing. Measured, not guessed.
  *
  * Counted in the repository rather than at the call site for a mechanical reason: `analyzeRecentOnCpu` sits

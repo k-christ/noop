@@ -69,10 +69,7 @@ object MetricArbitrationPolicy {
             // Worn-sensor vitals: the strap measures them directly; the phone aggregates them.
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0   // direct dedicated sensor (R-R / PPG)
-                FusionSource.XIAOMI_BAND -> 0    // dedicated wrist PPG
                 FusionSource.NOOP_COMPUTED -> 1  // derived on-device from raw strap streams
-                FusionSource.APPLE_HEALTH -> 2   // phone aggregate
-                FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
             }
@@ -81,10 +78,7 @@ object MetricArbitrationPolicy {
             // Redundancy metric: the strap/ring measures it; the phone rarely carries it.
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
-                FusionSource.XIAOMI_BAND -> 0
                 FusionSource.NOOP_COMPUTED -> 1
-                FusionSource.APPLE_HEALTH -> 2
-                FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
             }
@@ -92,9 +86,6 @@ object MetricArbitrationPolicy {
         MetricKind.STEPS ->
             // The device that ACTUALLY COUNTS steps wins; the strap only ESTIMATES from motion.
             when (source) {
-                FusionSource.XIAOMI_BAND -> 0    // wrist pedometer — counts directly
-                FusionSource.APPLE_HEALTH -> 0   // phone pedometer — counts directly
-                FusionSource.HEALTH_CONNECT -> 0
                 FusionSource.WHOOP_IMPORT -> 3   // strap step estimate is a last resort
                 FusionSource.NOOP_COMPUTED -> 3  // NOOP step estimate from motion
                 FusionSource.NUTRITION_CSV -> 3
@@ -106,9 +97,6 @@ object MetricArbitrationPolicy {
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
                 FusionSource.NOOP_COMPUTED -> 1
-                FusionSource.XIAOMI_BAND -> 1    // a band with its own staging, below WHOOP's
-                FusionSource.APPLE_HEALTH -> 2   // phone sleep buckets
-                FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
             }
@@ -116,11 +104,8 @@ object MetricArbitrationPolicy {
         MetricKind.CALORIES ->
             // Active energy is an estimate everywhere; phone aggregate slightly over a strap estimate.
             when (source) {
-                FusionSource.APPLE_HEALTH -> 2
-                FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.WHOOP_IMPORT -> 3
                 FusionSource.NOOP_COMPUTED -> 3
-                FusionSource.XIAOMI_BAND -> 3
                 FusionSource.NUTRITION_CSV -> 3
                 FusionSource.LOCAL_CACHE -> 3
             }
@@ -129,10 +114,7 @@ object MetricArbitrationPolicy {
             // Unmapped keys (nutrition/mood/passthrough): tier by source kind only.
             when (source) {
                 FusionSource.WHOOP_IMPORT -> 0
-                FusionSource.XIAOMI_BAND -> 0
                 FusionSource.NOOP_COMPUTED -> 1
-                FusionSource.APPLE_HEALTH -> 2
-                FusionSource.HEALTH_CONNECT -> 2
                 FusionSource.NUTRITION_CSV -> 0  // its own single-source metric
                 FusionSource.LOCAL_CACHE -> 3
             }
@@ -147,11 +129,8 @@ object MetricArbitrationPolicy {
     fun sourcePriority(source: FusionSource): Int = when (source) {
         FusionSource.WHOOP_IMPORT -> 0
         FusionSource.NOOP_COMPUTED -> 1
-        FusionSource.APPLE_HEALTH -> 2
-        FusionSource.HEALTH_CONNECT -> 3
-        FusionSource.XIAOMI_BAND -> 4
-        FusionSource.NUTRITION_CSV -> 5
-        FusionSource.LOCAL_CACHE -> 6
+        FusionSource.NUTRITION_CSV -> 2
+        FusionSource.LOCAL_CACHE -> 3
     }
 
     /**
@@ -161,23 +140,12 @@ object MetricArbitrationPolicy {
      */
     fun reason(metric: MetricKind, source: FusionSource): String {
         if (metric == MetricKind.STEPS &&
-            (source == FusionSource.XIAOMI_BAND || source == FusionSource.APPLE_HEALTH ||
-                source == FusionSource.HEALTH_CONNECT)
-        ) {
-            return "counts directly"
-        }
-        if (metric == MetricKind.STEPS &&
             (source == FusionSource.WHOOP_IMPORT || source == FusionSource.NOOP_COMPUTED)
         ) {
             return "step estimate"
         }
         if (metric == MetricKind.SLEEP && source == FusionSource.WHOOP_IMPORT) return "best stager"
         if (metric == MetricKind.SLEEP && source == FusionSource.NOOP_COMPUTED) return "computed stages"
-        if (metric == MetricKind.SLEEP &&
-            (source == FusionSource.APPLE_HEALTH || source == FusionSource.HEALTH_CONNECT)
-        ) {
-            return "phone sleep buckets"
-        }
         if (metric == MetricKind.SKIN_TEMP) return "worn sensor"
 
         return when (tier(metric, source)) {

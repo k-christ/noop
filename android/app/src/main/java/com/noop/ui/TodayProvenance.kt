@@ -29,9 +29,6 @@ internal sealed interface DisplayText {
 internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (owner) {
     FusionSource.NOOP_COMPUTED -> DisplayText.Resource(R.string.today_source_on_device)
     FusionSource.WHOOP_IMPORT -> DisplayText.Resource(R.string.today_source_whoop)
-    FusionSource.APPLE_HEALTH -> DisplayText.Resource(R.string.today_source_apple_health)
-    FusionSource.HEALTH_CONNECT -> DisplayText.Resource(R.string.today_source_health_connect)
-    FusionSource.XIAOMI_BAND -> DisplayText.Resource(R.string.today_source_mi_band)
     FusionSource.NUTRITION_CSV -> DisplayText.Resource(R.string.today_source_nutrition)
     FusionSource.LOCAL_CACHE -> DisplayText.Resource(R.string.today_source_cached)
     null -> null

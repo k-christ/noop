@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "0695cc7a9e146856548ab718620e9b88",
+    "identityHash": "09bb56c04765875f41abcfc9cfb0b823",
     "entities": [
       {
         "tableName": "device",
@@ -1109,81 +1109,6 @@
         "foreignKeys": []
       },
       {
-        "tableName": "appleDaily",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deviceId` TEXT NOT NULL, `day` TEXT NOT NULL, `steps` INTEGER, `activeKcal` REAL, `basalKcal` REAL, `vo2max` REAL, `avgHr` INTEGER, `maxHr` INTEGER, `walkingHr` INTEGER, `weightKg` REAL, PRIMARY KEY(`deviceId`, `day`))",
-        "fields": [
-          {
-            "fieldPath": "deviceId",
-            "columnName": "deviceId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "day",
-            "columnName": "day",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "steps",
-            "columnName": "steps",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "activeKcal",
-            "columnName": "activeKcal",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "basalKcal",
-            "columnName": "basalKcal",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "vo2max",
-            "columnName": "vo2max",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "avgHr",
-            "columnName": "avgHr",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "maxHr",
-            "columnName": "maxHr",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "walkingHr",
-            "columnName": "walkingHr",
-            "affinity": "INTEGER",
-            "notNull": false
-          },
-          {
-            "fieldPath": "weightKg",
-            "columnName": "weightKg",
-            "affinity": "REAL",
-            "notNull": false
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "deviceId",
-            "day"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
         "tableName": "ppgHrSample",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deviceId` TEXT NOT NULL, `ts` INTEGER NOT NULL, `bpm` INTEGER NOT NULL, `conf` REAL NOT NULL, `synced` INTEGER NOT NULL, PRIMARY KEY(`deviceId`, `ts`))",
         "fields": [
@@ -1526,39 +1451,6 @@
             "fieldPath": "fields",
             "columnName": "fields",
             "affinity": "BLOB",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "deviceId",
-            "ts"
-          ]
-        },
-        "indices": [],
-        "foreignKeys": []
-      },
-      {
-        "tableName": "appleStepHour",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`deviceId` TEXT NOT NULL, `ts` INTEGER NOT NULL, `steps` INTEGER NOT NULL, PRIMARY KEY(`deviceId`, `ts`))",
-        "fields": [
-          {
-            "fieldPath": "deviceId",
-            "columnName": "deviceId",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "ts",
-            "columnName": "ts",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "steps",
-            "columnName": "steps",
-            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -2029,7 +1921,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0695cc7a9e146856548ab718620e9b88')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '09bb56c04765875f41abcfc9cfb0b823')"
     ]
   }
 }

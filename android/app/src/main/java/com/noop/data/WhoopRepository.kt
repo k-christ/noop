@@ -421,25 +421,6 @@ internal class StepDataRevisionIndex {
 }
 
 /**
- * A compact snapshot of how much history each source holds, for the Data Sources "Freshness
- * Pipeline" card (PR#196). Counts only , no per-day rows leave the read. Port of macOS
- * RepositoryFreshness.
- */
-data class DataFreshness(
-    val importedDays: Int = 0,
-    val computedDays: Int = 0,
-    val appleDays: Int = 0,
-    val importedSleeps: Int = 0,
-    val computedSleeps: Int = 0,
-    val earliestDay: String? = null,
-    val latestDay: String? = null,
-) {
-    companion object {
-        val EMPTY = DataFreshness()
-    }
-}
-
-/**
  * #547 one-time heal predicates, kept PURE (no DB) so they are unit-testable on the JVM. A bad strap
  * clock/flash (pikapik) wrote rows with implausible timestamps BEFORE the ingest gate existed; the heal
  * purges them on upgrade so a normal rescore recomputes the real days cleanly.
@@ -1212,7 +1193,6 @@ class WhoopRepository(
     suspend fun persistWorkoutBackfills(rows: List<WorkoutRow>) {
         if (rows.isNotEmpty()) dao.upsertWorkouts(rows)
     }
-    suspend fun upsertAppleDaily(rows: List<AppleDaily>) = dao.upsertAppleDaily(rows)
 
     // MARK: - Live Sessions (silent guardian, v22). The runner banks the row at start (endTs null) and
     // again at end (totals); the summary reads the recent rows for its guarded-count / streak line.
@@ -1908,14 +1888,6 @@ class WhoopRepository(
     suspend fun replaceJournalRange(deviceId: String, from: String, to: String, rows: List<JournalEntry>) =
         dao.replaceJournalRange(deviceId, from, to, rows)
 
-    /** Apple-Health daily aggregates for the inclusive day range [from, to] (YYYY-MM-DD), oldest first. */
-    suspend fun appleDaily(deviceId: String, from: String, to: String): List<AppleDaily> =
-        dao.appleDaily(deviceId, from, to)
-
-    /** Scalar COUNT twin of [appleDaily] for count badges. */
-    suspend fun appleDailyCount(deviceId: String, from: String, to: String): Int =
-        dao.appleDailyCount(deviceId, from, to)
-
     /** All cached daily metrics for a device, oldest first. Feeds com.noop.analytics.IllnessWatch. */
     suspend fun days(deviceId: String): List<DailyMetric> = dao.days(deviceId)
 
@@ -1928,41 +1900,7 @@ class WhoopRepository(
     suspend fun latestHrSampleTsUnion(activeStrapId: String): Long? =
         importedSourceIds(activeStrapId).mapNotNull { dao.latestHrSampleTs(it) }.maxOrNull()
 
-    /** Every distinct source id with at least one cached daily row. Feeds the Health Connect
-     *  backfill's strap-coverage gate (see HealthConnectImporter.isStrapNativeSourceId). */
     suspend fun dailyMetricDeviceIds(): List<String> = dao.dailyMetricDeviceIds()
-
-    /**
-     * #112 follow-up heal: delete the Health-Connect-shaped "my-whoop" shadow rows an older import
-     * wrote over strap-covered days, back when the backfill's covered-days gate only knew the
-     * canonical "my-whoop"/"my-whoop-noop" pair and missed active-strap ("whoop-<mac>") ids.
-     *
-     *  - Sleep sessions: un-edited, signal-less windows (no efficiency/HR/HRV/motion — the HC shape)
-     *    that overlap ANY computed ("-noop") session.
-     *  - Daily rows: HC-shaped rows (no efficiency/stages/recovery/strain/steps) on a day a computed
-     *    source also covers.
-     *
-     * The discriminators never match a WHOOP CSV / wearable-export import (those carry efficiency /
-     * stage minutes) or user-edited rows, so real data survives. Idempotent — a re-run matches
-     * nothing. Returns the TOTAL rows deleted (for the heal log).
-     */
-    suspend fun purgeHcShadowedStrapDays(): Int =
-        dao.purgeHcShadowedSleepSessions() + dao.purgeHcShadowedDailyMetrics()
-
-    /**
-     * One-time #34 refile: move legacy Health Connect data out of the shared "apple-health" bucket into
-     * its own "health-connect" source, so it stops being shown as Apple Health. HC workouts are tagged
-     * `source = "health-connect"` so they move unconditionally; the daily aggregates only move when there
-     * is no Apple Health EXPORT (no apple-health metricSeries), since only the export writes metricSeries.
-     * Idempotent + safe (runs before this import writes any HC data, so no PK conflict).
-     */
-    suspend fun refileLegacyHealthConnect() {
-        dao.reassignWorkoutsBySource(from = "apple-health", to = "health-connect", source = "health-connect")
-        if (dao.metricSeriesCount("apple-health") == 0) {
-            dao.reassignAppleDaily(from = "apple-health", to = "health-connect")
-            upsertDevice("health-connect", name = "Health Connect")
-        }
-    }
 
     // MARK: - Merged reads (imported source wins per day; computed "-noop" gap-fills)
     //
@@ -2009,11 +1947,9 @@ class WhoopRepository(
         // The merged daily read-set the dashboard renders over: union of distinct days across the three
         // daily sources. Mirrors the Swift renderDays union.
         val computed = runCatching { dao.days(computedDeviceId(strapDeviceId)) }.getOrDefault(emptyList())
-        val apple = runCatching { dao.days(APPLE_HEALTH_SOURCE) }.getOrDefault(emptyList())
         val renderDays = HashSet<String>()
         for (m in imported) renderDays.add(m.day)
         for (m in computed) renderDays.add(m.day)
-        for (m in apple) renderDays.add(m.day)
         return com.noop.analytics.DataVolume(
             dbRows = dbRows,
             importedDays = imported.size,
@@ -2069,15 +2005,11 @@ class WhoopRepository(
     suspend fun daysMerged(deviceId: String): List<DailyMetric> {
         val imported = unionByDay(importedSourceIds(deviceId).map { dao.days(it) })
         val computed = unionByDay(computedSourceIds(deviceId).map { dao.days(it) })
-        val activityFile = dao.days(ACTIVITY_FILE_SOURCE)
         // H5 (#509): days the user hand-edited the sleep of (the edit lives under the computed source); on
         // those days the computed sleep fields win over a re-imported night. Pool the edited sessions across
         // every computed source in the union so a re-add doesn't lose an earlier-id edit's precedence.
         val editedSessions = computedSourceIds(deviceId).flatMap { dao.editedSleepSessions(it) }
-        return mergeActivityFileSteps(
-            mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(editedSessions)),
-            activityFile,
-        )
+        return mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(editedSessions))
     }
 
     /**
@@ -2106,13 +2038,9 @@ class WhoopRepository(
         combine(
             unionDaysFlow(importedSourceIds(deviceId).map { dao.daysFlow(it) }),
             unionDaysFlow(computedSourceIds(deviceId).map { dao.daysFlow(it) }),
-            dao.daysFlow(ACTIVITY_FILE_SOURCE),
             editedSleepSessionsFlow(deviceId),
-        ) { imported, computed, activityFile, edited ->
-            mergeActivityFileSteps(
-                mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited)),
-                activityFile,
-            )
+        ) { imported, computed, edited ->
+            mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited))
         }
 
     /**
@@ -2134,15 +2062,11 @@ class WhoopRepository(
         combine(
             unionDaysFlow(importedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
             unionDaysFlow(computedSourceIds(deviceId).map { dao.recentDaysFlow(it, RECENT_DAYS_CAP) }),
-            dao.recentDaysFlow(ACTIVITY_FILE_SOURCE, RECENT_DAYS_CAP),
             editedSleepSessionsFlow(deviceId),
-        ) { imported, computed, activityFile, edited ->
+        ) { imported, computed, edited ->
             // recentDaysFlow returns newest-first (DESC LIMIT); mergeDaily re-sorts ascending by day, so the
             // emitted order matches daysMergedFlow exactly.
-            mergeActivityFileSteps(
-                mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited)),
-                activityFile,
-            )
+            mergeDaily(imported = imported, computed = computed, userEditedDays = userEditedDays(edited))
         }
 
     /** Pooled user-edited sleep sessions across every computed source in the active∪canonical union, so a
@@ -2378,46 +2302,6 @@ class WhoopRepository(
     private fun bufferDayAfter(day: String): String =
         runCatching { java.time.LocalDate.parse(day).plusDays(1).toString() }.getOrDefault(day)
 
-    /**
-     * A compact snapshot of how much history each source holds, for the Data Sources "Freshness
-     * Pipeline" card (PR#196). Counts only , no per-day rows. Port of macOS RepositoryFreshness +
-     * Repository.computeFreshness. Covers a wide window (the macOS 4000-day default).
-     */
-    suspend fun freshness(strapDeviceId: String = "my-whoop"): DataFreshness {
-        val to = freshnessDayKey(1)
-        val from = freshnessDayKey(-4000)
-        val imported = dao.dailyMetricsRange(strapDeviceId, from, to)
-        val computed = dao.dailyMetricsRange(computedDeviceId(strapDeviceId), from, to)
-        val apple = dao.dailyMetricsRange(APPLE_HEALTH_SOURCE, from, to)
-        val now = System.currentTimeMillis() / 1000L
-        val lo = now - 4000L * 86_400L
-        val hi = now + 86_400L
-        val importedSleeps = dao.sleepSessions(strapDeviceId, lo, hi, DEFAULT_LIMIT)
-        val computedSleeps = dao.sleepSessions(computedDeviceId(strapDeviceId), lo, hi, DEFAULT_LIMIT)
-        val days = (imported + computed + apple).map { it.day }
-        return DataFreshness(
-            importedDays = imported.size,
-            computedDays = computed.size,
-            appleDays = apple.size,
-            importedSleeps = importedSleeps.size,
-            computedSleeps = computedSleeps.size,
-            earliestDay = days.minOrNull(),
-            latestDay = days.maxOrNull(),
-        )
-    }
-
-    /** "yyyy-MM-dd" for today offset by [deltaDays], fixed UTC (freshness window bounds). */
-    private fun freshnessDayKey(deltaDays: Int): String {
-        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
-        cal.add(java.util.Calendar.DAY_OF_YEAR, deltaDays)
-        return String.format(
-            java.util.Locale.US, "%04d-%02d-%02d",
-            cal.get(java.util.Calendar.YEAR),
-            cal.get(java.util.Calendar.MONTH) + 1,
-            cal.get(java.util.Calendar.DAY_OF_MONTH),
-        )
-    }
-
     // MARK: - Flows
 
     /** Reactive daily metrics (oldest first) for a device. */
@@ -2598,11 +2482,8 @@ class WhoopRepository(
          *  Fitness Age / Vitality windows, so no current surface loses data. */
         const val RECENT_DAYS_CAP = 800
 
-        /** Canonical source ids the resolver cross-references. The strap's real id is passed in. */
+        /** Canonical source id the resolver cross-references. The strap's real id is passed in. */
         const val WHOOP_SOURCE = "my-whoop"
-        const val APPLE_HEALTH_SOURCE = "apple-health"
-        const val HEALTH_CONNECT_SOURCE = "health-connect"
-        const val ACTIVITY_FILE_SOURCE = "activity-file"
 
         /**
          * The IMPORTED daily-source ids to read for an [activeDeviceId]: the UNION of the active strap id
@@ -2739,11 +2620,8 @@ class WhoopRepository(
         /**
          * Candidate (source, key) pairs to try for [key], in precedence order, given the user's
          * [preferredSource]. The strap's real id is [strapDeviceId], so the computed sibling is
-         * "$strapDeviceId-noop". Port of macOS Repository.sourceCandidates:
-         *  • strap-preferred → [imported strap, computed strap, compatible Apple] (Apple only for
-         *    vitals with a declared 1:1 mapping);
-         *  • Apple-preferred → [Apple] (+ computed strap ONLY for steps/active_kcal, which the strap
-         *    estimates and Apple may not carry);
+         * "$strapDeviceId-noop".
+         *  • strap-preferred → [active strap, canonical import, computed strap];
          *  • any other source → itself only (nutrition/mood are single-source by design).
          */
         internal fun sourceCandidates(
@@ -2752,63 +2630,20 @@ class WhoopRepository(
             strapDeviceId: String,
         ): List<MetricSourceCandidate> {
             val computedSource = "$strapDeviceId-noop"
-            fun uniqued(cs: List<MetricSourceCandidate>): List<MetricSourceCandidate> {
-                val seen = LinkedHashSet<MetricSourceCandidate>()
-                for (c in cs) seen.add(c)
-                return seen.toList()
-            }
             if (preferredSource == WHOOP_SOURCE || preferredSource == strapDeviceId) {
                 // Active strap first (live/measured wins per day), then the CANONICAL "my-whoop" import,
-                // THEN the computed siblings, so history banked under the canonical id before a re-add
-                // still resolves (the #814/#1008 union model) AND imports outrank computed estimates — the
-                // documented `imported WHOOP > NOOP-computed` order. The computed sibling used to sit ahead
-                // of the canonical import, so after a device re-add (active != canonical) the new strap's
-                // computed estimates shadowed richer imported my-whoop history. uniqued() collapses these
-                // to one pair per source on a single-device install (active == canonical), so that path
-                // stays byte-identical. Apple is the final cross-source fallback. Mirrors Swift
-                // Repository.sourceCandidates (ryanbr/noop#241).
-                val candidates = mutableListOf(
+                // THEN the computed siblings. A re-added strap banks live data under its fresh id while
+                // imported history stays anchored on the canonical id, so both are read; imports outrank
+                // computed estimates. distinct() collapses these on a single-device install
+                // (active == canonical).
+                return listOf(
                     MetricSourceCandidate(strapDeviceId, key),
                     MetricSourceCandidate(WHOOP_SOURCE, key),
                     MetricSourceCandidate(computedSource, key),
                     MetricSourceCandidate("$WHOOP_SOURCE-noop", key),
-                )
-                appleCompatibleKey(key)?.let {
-                    candidates.add(MetricSourceCandidate(APPLE_HEALTH_SOURCE, it))
-                }
-                return uniqued(candidates)
-            }
-            if (preferredSource == APPLE_HEALTH_SOURCE) {
-                val candidates = mutableListOf(MetricSourceCandidate(APPLE_HEALTH_SOURCE, key))
-                // Health Connect is an Apple-equivalent body-metric source on Android , a real Apple
-                // EXPORT still wins per day (it's first), HC fills the rest. This is what makes a
-                // Health-Connect-only weight history visible in Compare (#443); HC now emits a "weight"
-                // metricSeries under this source from HealthConnectImporter.
-                candidates.add(MetricSourceCandidate(HEALTH_CONNECT_SOURCE, key))
-                if (noopComputedCanFillAppleMetric(key)) {
-                    candidates.add(MetricSourceCandidate(computedSource, key))
-                }
-                return uniqued(candidates)
+                ).distinct()
             }
             return listOf(MetricSourceCandidate(preferredSource, key))
-        }
-
-        /** The Apple-Health series key carrying the SAME quantity as a WHOOP key; null = no fallback. */
-        internal fun appleCompatibleKey(key: String): String? = when (key) {
-            "rhr" -> "resting_hr"
-            "hrv", "spo2", "resp_rate", "avg_hr", "max_hr", "in_bed_min", "active_kcal" -> key
-            "sleep_total_min" -> "asleep_min"
-            "sleep_deep_min" -> "deep_min"
-            "sleep_rem_min" -> "rem_min"
-            "sleep_light_min" -> "core_min"
-            else -> null
-        }
-
-        /** Whether the NOOP-computed strap source may fill an Apple-preferred metric. Only the two
-         *  daily totals the strap genuinely estimates (steps, calories) , never a derived score. */
-        private fun noopComputedCanFillAppleMetric(key: String): Boolean = when (key) {
-            "steps", "active_kcal" -> true
-            else -> false
         }
 
         /**
@@ -3140,26 +2975,6 @@ class WhoopRepository(
                     )
                 } else {
                     merged
-                }
-            }
-            return byDay.values.sortedBy { it.day }
-        }
-
-        internal fun mergeActivityFileSteps(
-            base: List<DailyMetric>,
-            activityFile: List<DailyMetric>,
-        ): List<DailyMetric> {
-            if (activityFile.isEmpty()) return base
-            val byDay = LinkedHashMap<String, DailyMetric>()
-            for (row in base) byDay[row.day] = row
-            for (row in activityFile) {
-                val steps = row.steps ?: continue
-                if (steps <= 0) continue
-                val existing = byDay[row.day]
-                byDay[row.day] = if (existing == null) row else if (existing.steps == null) {
-                    existing.copy(steps = steps)
-                } else {
-                    existing
                 }
             }
             return byDay.values.sortedBy { it.day }

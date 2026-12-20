@@ -12,22 +12,18 @@ import org.junit.Test
  * The readings table under a series-backed vital detail (task #8). Pins the pure projection
  * [vitalReadingRows] the VitalDetailScreen table renders: rows and the "N readings" header derive from the
  * SAME windowed list (so their counts can't disagree), rows are NEWEST-FIRST, each raw source id resolves
- * through the shared [provenanceDisplayLabel] (strap → "Whoop", Health Connect → "Health Connect", Apple
- * Health → "Apple Health", the "-noop" sibling → "On-device"), and each value reuses the model's own
- * formatter + unit. Blood Oxygen (SpO2) is the acceptance case.
+ * through the shared [provenanceDisplayLabel] (strap → "Whoop", the "-noop" sibling → "On-device"), and
+ * each value reuses the model's own formatter + unit. Blood Oxygen (SpO2) is the acceptance case.
  */
 class VitalReadingsTableTest {
 
     private val strap = WhoopRepository.WHOOP_SOURCE            // "my-whoop"
-    private val healthConnect = WhoopRepository.HEALTH_CONNECT_SOURCE  // "health-connect"
-    private val appleHealth = WhoopRepository.APPLE_HEALTH_SOURCE      // "apple-health"
 
-    // Blood Oxygen: %-formatted, ascending readings from three different sources — a strap reading, a
-    // Health Connect import (e.g. a Galaxy Watch), and an Apple Health import.
+    // Blood Oxygen: %-formatted, ascending readings from the strap and its computed sibling.
     private val spo2Readings = listOf(
         VitalReading("2026-01-01", 96.0, strap),
-        VitalReading("2026-01-02", 95.0, healthConnect),
-        VitalReading("2026-01-03", 97.0, appleHealth),
+        VitalReading("2026-01-02", 95.0, "$strap-noop"),
+        VitalReading("2026-01-03", 97.0, strap),
     )
     private val spo2Format: (Double) -> String = { String.format(Locale.US, "%.0f", it) }
 
@@ -53,11 +49,11 @@ class VitalReadingsTableTest {
 
     @Test fun sourceLabelsResolvePerSample() {
         val rows = vitalReadingRows(spo2Readings, "%", strap, spo2Format)
-        // Newest-first, so: Apple Health (03), Health Connect (02), Whoop strap (01).
+        // Newest-first, so: Whoop strap (03), On-device (02), Whoop strap (01).
         assertEquals(
             listOf(
-                DisplayText.Resource(R.string.today_source_apple_health),
-                DisplayText.Resource(R.string.today_source_health_connect),
+                DisplayText.Resource(R.string.today_source_whoop),
+                DisplayText.Resource(R.string.today_source_on_device),
                 DisplayText.Resource(R.string.today_source_whoop),
             ),
             rows.map { it.source },

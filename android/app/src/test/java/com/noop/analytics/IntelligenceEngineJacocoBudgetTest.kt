@@ -94,8 +94,6 @@ class IntelligenceEngineJacocoBudgetTest {
             ),
             "Vitality compute" to Regex("""\bVitalityEngine\s*\.\s*compute\s*\("""),
             "Vitality upsert" to Regex("""\brepo\s*\.\s*upsertMetricSeries\s*\(\s*listOf\s*\("""),
-            "Apple Health read" to Regex("""\brepo\s*\.\s*appleDaily\s*\(\s*WhoopRepository\s*\.\s*APPLE_HEALTH_SOURCE\b"""),
-            "Health Connect read" to Regex("""\brepo\s*\.\s*appleDaily\s*\(\s*WhoopRepository\s*\.\s*HEALTH_CONNECT_SOURCE\b"""),
             "gravity samples" to Regex("""\brepo\s*\.\s*gravitySamplesForDevice\s*\("""),
             // The motion-cache readout sits between the gravity reads it reports on and the fit that consumes
             // them, so it names the pass that just happened rather than one still running.
@@ -159,15 +157,13 @@ class IntelligenceEngineJacocoBudgetTest {
         )
 
         assertEquals("diag", events.first())
-        assertEquals("apple:apple-health", events[1])
-        assertEquals("apple:health-connect", events[2])
         // Cold cache: every day is folded, so every day pays BOTH the witness and the read it guards.
         assertEquals(60, events.count { it == "gravityFp" })
         assertEquals(60, events.count { it == "gravity" })
         // Each day asks for the witness BEFORE the read it might skip; a read that came first would make
         // the cache pointless while still passing a count.
-        assertEquals("gravityFp", events[3])
-        assertEquals("gravity", events[4])
+        assertEquals("gravityFp", events[1])
+        assertEquals("gravity", events[2])
         // Three diagnostics now: the fitness gate first, the motion-cache readout once the reads are done,
         // and the phase line last of all.
         assertEquals(3, events.count { it == "diag" })
@@ -181,9 +177,9 @@ class IntelligenceEngineJacocoBudgetTest {
             events.subList(calibration + 1, events.size - 1).all { it == "trace" })
         assertTrue("manual calibration must emit a trace", events.size > calibration + 2)
 
-        val sentinel = IllegalStateException("apple read failed")
+        val sentinel = IllegalStateException("gravity witness read failed")
         val failureEvents = arrayListOf<String>()
-        val failingRepo = recordingRepository(failureEvents, appleFailure = sentinel)
+        val failingRepo = recordingRepository(failureEvents, gravityWitnessFailure = sentinel)
         try {
             invokeExtractedBlock(
                 repo = failingRepo,
@@ -195,7 +191,7 @@ class IntelligenceEngineJacocoBudgetTest {
         } catch (failure: InvocationTargetException) {
             assertSame(sentinel, failure.cause)
         }
-        assertEquals(listOf("diag", "apple:apple-health"), failureEvents)
+        assertEquals(listOf("diag"), failureEvents)
     }
 
     /**
@@ -233,18 +229,13 @@ class IntelligenceEngineJacocoBudgetTest {
 
     private fun recordingRepository(
         events: MutableList<String>,
-        appleFailure: RuntimeException? = null,
+        gravityWitnessFailure: RuntimeException? = null,
     ): WhoopRepository {
         val dao = Proxy.newProxyInstance(
             WhoopDao::class.java.classLoader,
             arrayOf(WhoopDao::class.java),
         ) { _, method, arguments ->
             when (method.name) {
-                "appleDaily" -> {
-                    events.add("apple:${arguments!![0]}")
-                    if (appleFailure != null) throw appleFailure
-                    emptyList<Any>()
-                }
                 "gravitySamples" -> {
                     events.add("gravity")
                     emptyList<Any>()
@@ -252,6 +243,7 @@ class IntelligenceEngineJacocoBudgetTest {
                 // The motion cache's witness: one aggregate returning both the count and the newest
                 // timestamp, so the sequence below says exactly which reads the helper makes, in order.
                 "gravityWitnessInWindow" -> {
+                    if (gravityWitnessFailure != null) throw gravityWitnessFailure
                     events.add("gravityFp")
                     GravityWitness(0, 0L)
                 }

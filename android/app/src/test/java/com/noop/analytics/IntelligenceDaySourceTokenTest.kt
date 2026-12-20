@@ -8,9 +8,8 @@ import org.junit.Test
  * "sleep day=… totalSleepMin=… matched=… source=<token>" into the shareable strap log so the next
  * report ships PROOF of what was computed per day — the project's log-failures-not-successes blind
  * spot, and the data to settle "Rest repeats across days". The token resolves from the imported
- * day-key sets with the SAME precedence the dashboard merge uses (WHOOP import > Apple > computed).
- * Pure + set-based; the SAME `daySourceToken` analyzeRecent ships. Mirrors Swift DaySource.classify
- * (.logToken) so the two platforms log identical tokens.
+ * day-key set with the SAME precedence the dashboard merge uses (WHOOP import > computed).
+ * Pure + set-based; the SAME `daySourceToken` analyzeRecent ships.
  */
 class IntelligenceDaySourceTokenTest {
 
@@ -19,26 +18,13 @@ class IntelligenceDaySourceTokenTest {
     @Test
     fun computed_whenNoImportCoversTheDay() {
         assertEquals("computed",
-            IntelligenceEngine.daySourceToken(day, emptySet(), emptySet()))
+            IntelligenceEngine.daySourceToken(day, emptySet()))
     }
 
     @Test
     fun importedWhoop_whenWhoopExportCoversTheDay() {
         assertEquals("imported:whoop",
-            IntelligenceEngine.daySourceToken(day, setOf(day), emptySet()))
-    }
-
-    @Test
-    fun importedApple_whenOnlyAppleCoversTheDay() {
-        assertEquals("imported:apple",
-            IntelligenceEngine.daySourceToken(day, emptySet(), setOf(day)))
-    }
-
-    @Test
-    fun whoopBeatsApple_whenBothCoverTheSameDay() {
-        // Must agree with the merge's source priority + the macOS classify (whoop wins over apple).
-        assertEquals("imported:whoop",
-            IntelligenceEngine.daySourceToken(day, setOf(day), setOf(day)))
+            IntelligenceEngine.daySourceToken(day, setOf(day)))
     }
 
     @Test
@@ -46,8 +32,8 @@ class IntelligenceDaySourceTokenTest {
         // A set covering a DIFFERENT day leaves this day computed — the token is resolved per day,
         // which is the whole point of the honesty fix (an import elsewhere must not relabel this day).
         val imported = setOf("2026-06-10")
-        assertEquals("computed", IntelligenceEngine.daySourceToken("2026-06-12", imported, emptySet()))
-        assertEquals("imported:whoop", IntelligenceEngine.daySourceToken("2026-06-10", imported, emptySet()))
+        assertEquals("computed", IntelligenceEngine.daySourceToken("2026-06-12", imported))
+        assertEquals("imported:whoop", IntelligenceEngine.daySourceToken("2026-06-10", imported))
     }
 
     @Test
@@ -59,7 +45,7 @@ class IntelligenceDaySourceTokenTest {
         val tsm = Math.round(totalSleepMin).toString()
         val stages = IntelligenceEngine.sleepStagesLogToken(120.4, 77.2, 226.0)
         val line = "sleep day=$day totalSleepMin=$tsm stages=$stages eff=0.91 matched=2 " +
-            "source=${IntelligenceEngine.daySourceToken(day, setOf(day), emptySet())}"
+            "source=${IntelligenceEngine.daySourceToken(day, setOf(day))}"
         assertEquals(
             "sleep day=2026-06-12 totalSleepMin=424 stages=120+77+226=424 eff=0.91 matched=2 source=imported:whoop",
             line,
