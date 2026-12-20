@@ -8,8 +8,6 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -76,8 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.noop.ble.WhoopModel
 import com.noop.data.ImportSummary
-import com.noop.ingest.AppleHealthImporter
-import com.noop.ingest.HealthConnectImporter
 import com.noop.ingest.WhoopCsvImporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -795,13 +791,9 @@ private fun ImportStep(viewModel: AppViewModel) {
     // so a persisted busy=true would strand the buttons disabled with nothing running.
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
-    var hcReadCategories by remember {
-        mutableStateOf(HealthConnectImporter.selectedCategories(context))
-    }
     val importingText = uiString(R.string.onboarding_importing)
     val importLabel = uiString(R.string.onboarding_import_label)
     val importFailed = uiString(R.string.onboarding_failed)
-    val healthConnectDenied = uiString(R.string.onboarding_health_connect_denied)
 
     fun runImport(block: suspend () -> ImportSummary) {
         busy = true
@@ -822,51 +814,6 @@ private fun ImportStep(viewModel: AppViewModel) {
     val whoopImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> if (uri != null) runImport { WhoopCsvImporter.importZip(context, uri, viewModel.repo) } }
-
-    val appleImportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) runImport { AppleHealthImporter.importExport(context, uri, viewModel.repo) } }
-
-    val hcPermissionLauncher = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract(),
-    ) { granted ->
-        val selectedPermissions = HealthConnectImporter.permissionsFor(hcReadCategories)
-        if (granted.any { it in selectedPermissions }) {
-            runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm) }
-        } else {
-            val message = healthConnectDenied
-            status = message
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    val healthConnectAvailable = remember {
-        HealthConnectImporter.sdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
-    }
-
-    fun startHealthConnect() {
-        scope.launch {
-            val granted = runCatching {
-                HealthConnectImporter.client(context).permissionController.getGrantedPermissions()
-            }.getOrDefault(emptySet())
-            // #645: a user who predates the selector has nothing stored. Recover their real scope from
-            // what Android already grants BEFORE the checkboxes are read back, or a first visit would
-            // show Recovery-only and saving it would lock in the narrowing.
-            HealthConnectImporter.migrateSelectionFromGrants(context, granted)
-            hcReadCategories = HealthConnectImporter.selectedCategories(context)
-            val selectedPermissions = HealthConnectImporter.permissionsFor(hcReadCategories)
-            if (granted.any { it in selectedPermissions } &&
-                !HealthConnectImporter.hasUnaskedPermissions(context, hcReadCategories)
-            ) {
-                runImport { HealthConnectImporter.import(context, viewModel.repo, ProfileStore.from(context).heightCm) }
-            } else {
-                // Marked before launching so the request is made ONCE per permission set: a user who
-                // declines is not asked again on every visit (#949).
-                HealthConnectImporter.markPermissionsAsked(context, hcReadCategories)
-                hcPermissionLauncher.launch(selectedPermissions)
-            }
-        }
-    }
 
     StepShell(
         title = uiString(R.string.l10n_onboarding_screen_bring_your_history_5b8775c9),
@@ -892,36 +839,9 @@ private fun ImportStep(viewModel: AppViewModel) {
                         icon = Icons.Filled.FileUpload,
                         enabled = !busy,
                     ) { whoopImportLauncher.launch(arrayOf("*/*")) }
-                    OnboardingActionButton(
-                        label = uiString(R.string.l10n_onboarding_screen_import_from_health_connect_35d55e21),
-                        icon = Icons.Filled.MonitorHeart,
-                        enabled = !busy && healthConnectAvailable,
-                    ) { startHealthConnect() }
-                    if (healthConnectAvailable) {
-                        HealthConnectCategorySelector(
-                            selected = hcReadCategories,
-                            onSelectionChange = { categories ->
-                                hcReadCategories = categories
-                                HealthConnectImporter.setSelectedCategories(context, categories)
-                            },
-                        )
-                    }
-                    OnboardingActionButton(
-                        label = uiString(R.string.l10n_onboarding_screen_import_apple_health_export_077b5624),
-                        icon = Icons.Filled.FavoriteBorder,
-                        enabled = !busy,
-                    ) { appleImportLauncher.launch(arrayOf("*/*")) }
                 }
             }
 
-            if (!healthConnectAvailable) {
-                Text(
-                    uiString(R.string.l10n_onboarding_screen_health_connect_is_not_available_on_0336b16d),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    textAlign = TextAlign.Center,
-                )
-            }
             status?.let {
                 Text(
                     it,

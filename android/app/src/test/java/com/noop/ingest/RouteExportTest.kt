@@ -1,31 +1,14 @@
 package com.noop.ingest
 
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import org.xmlpull.v1.XmlPullParser
 
 /**
- * RouteExport (GPX/FIT) is validated by ROUND-TRIP through [ActivityFileImporter]: a route + metadata is
- * exported, then re-parsed, and the decoded track/summary must match. This pins the encoders against the
- * app's own decoders (the same decoders that read real Strava/Garmin files), so a byte-layout regression
- * in either format is caught off-device. The Swift twin (`RouteExporterTests`) asserts the same shape.
+ * RouteExport (GPX/FIT) encoder tests: the GPX document shape, the FIT header/CRC and coordinate
+ * rounding, and the pure helpers. Byte-layout regressions are caught off-device.
  */
 class RouteExportTest {
-
-    // The GPX path parses via ActivityFileImporter's pull-parser seam; android.util.Xml is a throwing
-    // stub off-device, so swap in kXML2 exactly like ActivityFileImporterTest.
-    @Before fun installRealParser() {
-        ActivityFileImporter.newPullParser = {
-            Class.forName("org.kxml2.io.KXmlParser").getDeclaredConstructor().newInstance() as XmlPullParser
-        }
-    }
-
-    @After fun resetParser() { ActivityFileImporter.newPullParser = { android.util.Xml.newPullParser() } }
 
     private val route = listOf(
         RouteExport.Point(37.334900, -122.009000),
@@ -36,42 +19,23 @@ class RouteExportTest {
     private val startTs = 1_723_000_000L
     private val endTs = 1_723_001_800L // +30 min
 
-    @Test fun gpxRoundTripsThroughTheImporter() {
-        val bytes = RouteExport.buildGpx(route, startTs, endTs, "running")
-            .toByteArray(Charsets.UTF_8)
-        assertEquals(ActivityFileImporter.Format.GPX, ActivityFileImporter.detectFormat(bytes))
-        val a = ActivityFileImporter.parse(bytes, "route.gpx").activity
-        assertNotNull(a)
-        assertEquals(route.size, a!!.route.size)
-        for (i in route.indices) {
-            assertEquals(route[i].lat, a.route[i].lat, 1e-5)
-            assertEquals(route[i].lon, a.route[i].lon, 1e-5)
+    @Test fun gpxCarriesEveryPointAsATrackpoint() {
+        val gpx = String(
+            RouteExport.buildGpx(route, startTs, endTs, "running").toByteArray(Charsets.UTF_8),
+        )
+        assertEquals(route.size, Regex("<trkpt ").findAll(gpx).count())
+        assertTrue(gpx.contains("<trkseg>"))
+        for (p in route) {
+            val lat = String.format(java.util.Locale.US, "%.6f", p.lat)
+            val lon = String.format(java.util.Locale.US, "%.6f", p.lon)
+            assertTrue(gpx.contains("lat=\"$lat\" lon=\"$lon\""))
         }
-        // Interpolated per-point times span the whole window, so start/end round-trip exactly.
-        assertEquals(startTs, a.startTs)
-        assertEquals(endTs, a.endTs)
     }
 
-    @Test fun fitRoundTripsThroughTheImporter() {
-        val bytes = RouteExport.buildFit(
-            route, startTs, endTs, "cycling",
-            distanceM = 1234.5, energyKcal = 210.0, avgHr = 142, maxHr = 171,
-        )
-        assertEquals(ActivityFileImporter.Format.FIT, ActivityFileImporter.detectFormat(bytes))
-        val a = ActivityFileImporter.parse(bytes, "route.fit").activity
-        assertNotNull(a)
-        assertEquals(route.size, a!!.route.size)
-        for (i in route.indices) {
-            assertEquals(route[i].lat, a.route[i].lat, 1e-5)
-            assertEquals(route[i].lon, a.route[i].lon, 1e-5)
-        }
-        assertEquals("Cycling", a.sport)
-        assertEquals(1234.5, a.distanceM!!, 0.5)
-        assertEquals(210.0, a.energyKcal!!, 0.5)
-        assertEquals(142, a.avgHr)
-        assertEquals(171, a.maxHr)
-        assertEquals(startTs, a.startTs)
-        assertEquals(endTs, a.endTs)
+    @Test fun emptyGpxIsStillWellFormed() {
+        val gpx = String(RouteExport.buildGpx(emptyList(), startTs, endTs, "run").toByteArray(Charsets.UTF_8))
+        assertTrue(gpx.contains("<trkseg>"))
+        assertTrue(gpx.trimEnd().endsWith("</gpx>"))
     }
 
     @Test fun fitHasValidHeaderAndCrc() {
@@ -109,28 +73,6 @@ class RouteExportTest {
         assertEquals(listOf(-2, -1, 1, 2), outputs.map { it.first })
         assertEquals(expectedPositionBytes, outputs.map { it.second })
         assertEquals(expectedCrcBytes, outputs.map { it.third })
-    }
-
-    @Test fun singlePointAndEmptyDegradeGracefully() {
-        // One point: still a valid file, one trackpoint at startTs.
-        val one = RouteExport.buildFit(listOf(route.first()), startTs, endTs, "walk")
-        val a = ActivityFileImporter.parse(one, "x.fit").activity
-        assertNotNull(a)
-        assertEquals(1, a!!.route.size)
-        // Empty GPX is still well-formed (no trackpoints); the importer rejects it without throwing.
-        val gpx = RouteExport.buildGpx(emptyList(), startTs, endTs, "run").toByteArray(Charsets.UTF_8)
-        assertTrue(String(gpx).contains("<trkseg>"))
-    }
-
-    @Test fun fitWithoutHrDoesNotFabricateHr() {
-        // Regression: the FIT "no HR" case must decode to NULL HR. validHr accepts 1..300, so a 0xFF
-        // sentinel would be misread as a real HR of 255 — the fields must be OMITTED, not sentinelled.
-        val bytes = RouteExport.buildFit(route, startTs, endTs, "walk") // no HR, no calories
-        val a = ActivityFileImporter.parse(bytes, "x.fit").activity
-        assertNotNull(a)
-        assertNull(a!!.avgHr)
-        assertNull(a.maxHr)
-        assertNull(a.energyKcal)
     }
 
     @Test fun interpolatedTimesSpanTheWindow() {

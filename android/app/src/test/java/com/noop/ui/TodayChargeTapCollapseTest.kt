@@ -28,52 +28,16 @@ class TodayChargeTapCollapseTest {
     }
 
     @Test
-    fun syncedFromSummary_listsOnlySourcesWithData() {
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_whoop), DisplayText.Resource(R.string.today_source_apple_watch)),
-            syncedFromSummary(hasWhoop = true, hasApple = true, hasXiaomi = false),
-        )
+    fun syncedFromSummary_listsWhoopWhenItHasData() {
         assertEquals(
             listOf(DisplayText.Resource(R.string.today_source_whoop)),
-            syncedFromSummary(hasWhoop = true, hasApple = false, hasXiaomi = false),
-        )
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_whoop), DisplayText.Resource(R.string.today_source_apple_watch), DisplayText.Resource(R.string.today_source_mi_band)),
-            syncedFromSummary(hasWhoop = true, hasApple = true, hasXiaomi = true),
-        )
-    }
-
-    @Test
-    fun syncedFromSummary_appleHealthReadsAsAppleWatch() {
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_apple_watch)),
-            syncedFromSummary(hasWhoop = false, hasApple = true, hasXiaomi = false),
-        )
-    }
-
-    @Test
-    fun syncedFromSummary_healthConnectReadsAsHealthConnect() {
-        // #176: a Health-Connect-only user must NOT see "Synced from: Apple Watch".
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_health_connect)),
-            syncedFromSummary(hasWhoop = false, hasApple = false, hasHealthConnect = true, hasXiaomi = false),
-        )
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_whoop), DisplayText.Resource(R.string.today_source_health_connect)),
-            syncedFromSummary(hasWhoop = true, hasApple = false, hasHealthConnect = true, hasXiaomi = false),
-        )
-        assertEquals(
-            listOf(DisplayText.Resource(R.string.today_source_whoop), DisplayText.Resource(R.string.today_source_apple_watch), DisplayText.Resource(R.string.today_source_health_connect)),
-            syncedFromSummary(hasWhoop = true, hasApple = true, hasHealthConnect = true, hasXiaomi = false),
+            syncedFromSummary(hasWhoop = true),
         )
     }
 
     @Test
     fun syncedFromSummary_noSourcesIsHonest() {
-        assertEquals(
-            emptyList<DisplayText>(),
-            syncedFromSummary(hasWhoop = false, hasApple = false, hasXiaomi = false),
-        )
+        assertEquals(emptyList<DisplayText>(), syncedFromSummary(hasWhoop = false))
     }
 
     @Test

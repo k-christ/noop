@@ -183,7 +183,6 @@ import com.noop.data.HrBucket
 import com.noop.data.SleepSession
 import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
-import com.noop.ingest.HealthConnectImporter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -679,15 +678,8 @@ fun TodayScreen(
     var caloriesByDay by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     LaunchedEffect(days) {
         caloriesByDay = runCatching {
-            val onDevice = viewModel.repo.resolvedSeries("active_kcal", "my-whoop", "0000-00-00", "9999-99-99",
+            viewModel.repo.resolvedSeries("active_kcal", "my-whoop", "0000-00-00", "9999-99-99",
                 strapDeviceId = viewModel.activeStrapId).points.associate { it.day to it.value }
-            val imported = LinkedHashMap<String, Double>()
-            for (r in viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31") +
-                viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31")) {
-                r.activeKcal?.takeIf { it > 0 }?.let { imported.putIfAbsent(r.day, it) }
-            }
-            (onDevice.keys + imported.keys)
-                .mapNotNull { day -> (imported[day] ?: onDevice[day])?.let { day to it } }.toMap()
         }.getOrDefault(emptyMap())
     }
 
@@ -856,46 +848,12 @@ fun TodayScreen(
         )
     }
 
-    // The newest Apple Health / Health Connect body weight, loaded off the main thread. Null until the
-    // load runs or when neither source carries a weight, the Weight tile then falls back to the profile.
-    // With "Use weight from Health Connect" ON it reads Health Connect only, the source the profile holds.
-    var weightKg by remember { mutableStateOf<Double?>(null) }
-    val weightFromHealthConnect = ProfileStore.from(context).useHealthConnectWeight
-    LaunchedEffect(days, weightFromHealthConnect) {
-        weightKg = latestWeightKg(
-            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
-            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
-            healthConnectOnly = weightFromHealthConnect,
-        )
-    }
-
-    // Steps for the selected day from imported Apple Health / Health Connect data, the Today Steps
-    // tile's fallback when the strap itself didn't bank an on-device count. A WHOOP 4.0 DOES count
-    // steps (in the official WHOOP app), but NOOP can't yet read them off the strap over Bluetooth, so
-    // on a 4.0 the tile shows your imported steps instead of "No Data". Reloads as the day selector
-    // moves. On-device WHOOP 5/MG steps still take precedence. (#150)
-    var importedStepsForDay by remember { mutableStateOf<Int?>(null) }
     var stepsAverage30 by remember { mutableStateOf<Pair<Double?, Int>>(null to 0) }
-    LaunchedEffect(days, selectedDayKey, enabledDashboardCards, importedStepsForDay) {
+    LaunchedEffect(days, selectedDayKey, enabledDashboardCards) {
         stepsAverage30 = if (DashboardCard.STEPS_AVERAGE_30 in enabledDashboardCards) {
             val readings = buildSeriesVitalDetail(viewModel, "steps_est")?.readings.orEmpty()
             rollingStepsAverage(readings, java.time.LocalDate.parse(selectedDayKey))
         } else null to 0
-    }
-    LaunchedEffect(days, selectedDayKey) {
-        // Today's steps keep moving after the manual one-shot HC import, so the stored row goes
-        // stale within minutes, top it up with ONE live StepsRecord read before the stored-row
-        // read below. Best-effort: any HC hiccup just falls through to whatever is stored. (#150)
-        if (selectedDayOffset == 0) {
-            try {
-                HealthConnectImporter.refreshTodaySteps(context, viewModel.repo)
-            } catch (_: Exception) { /* best-effort */ }
-        }
-        importedStepsForDay = stepsForDay(
-            viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31"),
-            viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31"),
-            selectedDayKey,
-        )
     }
 
     // On-device steps ESTIMATE for the selected day (key "steps_est", computed "-noop" source). The
@@ -1263,13 +1221,6 @@ fun TodayScreen(
         // re-pair the fresh recordings live under "whoop-<id>", and a pinned read undercounted them
         // in the Whoop pill exactly like the feed dropped them from "Latest Workouts".
         val whoopWorkouts = viewModel.repo.workoutsUnion(viewModel.deviceId, 0L, now)
-        // Apple Health and Health Connect are separate sources (since #34), keep them separate in the
-        // provenance footer too, so Health Connect data isn't mislabelled under the "Apple Health" pill
-        // (issue #53). The recent-workouts list below still unions all sources for a combined feed.
-        val appleWorkouts = viewModel.repo.workouts("apple-health", 0L, now)
-        val hcWorkouts = viewModel.repo.workouts("health-connect", 0L, now)
-        val appleDaysCount = viewModel.repo.appleDaily("apple-health", "0000-01-01", "9999-12-31").size
-        val hcDaysCount = viewModel.repo.appleDaily("health-connect", "0000-01-01", "9999-12-31").size
         footer = TodayFooterState(
             // fillWorkoutHrFromStrap: imported sessions carry no HR, derive it from strap samples (#77).
             // #510: strap-native rows now read HR under their OWN recording strap (inside the fill), so a 2nd
@@ -1285,10 +1236,6 @@ fun TodayScreen(
             ),
             whoopDays = days.size,
             whoopWorkouts = whoopWorkouts.size,
-            appleDays = appleDaysCount,
-            appleWorkouts = appleWorkouts.size,
-            hcDays = hcDaysCount,
-            hcWorkouts = hcWorkouts.size,
         )
         // Cache the result + record the signature so a later re-mount with unchanged data restores the footer
         // and short-circuits the heavy reload above.
@@ -1804,9 +1751,7 @@ fun TodayScreen(
                                     unitSystem = unitSystem,
                                     effortScale = effortScale,
                                     effortForDay = effortForDay,   // #1001: same figure as the hero ring
-                                    latestWeightKg = weightKg,
                                     profileWeightKg = profileWeightKg,
-                                    importedStepsForDay = importedStepsForDay,
                                     estimatedStepsForDay = stepsEstForDay,
                                     caloriesForDay = caloriesByDay[selectedDayKey],
                                     caloriesSpark = caloriesSpark,                    // #616: imported-first trend
@@ -1877,7 +1822,6 @@ fun TodayScreen(
                             fitnessAge = fitnessAgeToday,
                             vo2max = vo2maxToday,
                             vitality = vitalityToday,
-                            importedStepsForDay = importedStepsForDay,
                             estimatedStepsForDay = stepsEstForDay,
                             caloriesForDay = caloriesByDay[selectedDayKey],
                             hydrationTotalMl = hydrationTotalMl,
@@ -4136,7 +4080,6 @@ private fun YourCardsSection(
     fitnessAge: Double?,
     vo2max: Double?,
     vitality: Double?,
-    importedStepsForDay: Int?,
     estimatedStepsForDay: Int?,
     caloriesForDay: Double?,
     hydrationTotalMl: Double,
@@ -4185,7 +4128,6 @@ private fun YourCardsSection(
                         fitnessAge = fitnessAge,
                         vo2max = vo2max,
                         vitality = vitality,
-                        importedStepsForDay = importedStepsForDay,
                         estimatedStepsForDay = estimatedStepsForDay,
                         caloriesForDay = caloriesForDay,
                         hydrationTotalMl = hydrationTotalMl,
@@ -4204,7 +4146,6 @@ private fun YourCardsSection(
                         fitnessAge = fitnessAge,
                         vo2max = vo2max,
                         vitality = vitality,
-                        importedStepsForDay = importedStepsForDay,
                         estimatedStepsForDay = estimatedStepsForDay,
                     ),
                     tint = dashboardCardTint(card),
@@ -4339,7 +4280,6 @@ private fun dashboardCardFraction(
     fitnessAge: Double?,
     vo2max: Double?,
     vitality: Double?,
-    importedStepsForDay: Int?,
     estimatedStepsForDay: Int?,
 ): Double? {
     fun over(v: Double?, ceiling: Double): Double? = v?.let { (it / ceiling).coerceIn(0.0, 1.0) }
@@ -4356,10 +4296,7 @@ private fun dashboardCardFraction(
         // vital regardless of age and printed one CSV import's 15.6 as today's rate for a fortnight
         // (#1331). Byte-twin of the Swift `lastRespDay` card.
         DashboardCard.RESPIRATORY -> over(day?.respRateBpm ?: respDay?.respRateBpm, 24.0)
-        DashboardCard.STEPS -> {
-            val steps = (day?.steps ?: importedStepsForDay ?: estimatedStepsForDay)?.toDouble()
-            over(steps, 10000.0)
-        }
+        DashboardCard.STEPS -> over((day?.steps ?: estimatedStepsForDay)?.toDouble(), 10000.0)
         DashboardCard.SLEEP -> over(vd?.totalSleepMin, 480.0)
         DashboardCard.STEPS_AVERAGE_30 -> over(stepsAverage30, 10000.0)
         DashboardCard.COUPLED -> 0.6
@@ -4397,7 +4334,6 @@ private fun dashboardCardValue(
     fitnessAge: Double?,
     vo2max: Double?,
     vitality: Double?,
-    importedStepsForDay: Int?,
     estimatedStepsForDay: Int?,
     caloriesForDay: Double?,
     hydrationTotalMl: Double,
@@ -4460,7 +4396,6 @@ private fun dashboardCardValue(
         DashboardCard.SLEEP -> sleepValue(vd)
         DashboardCard.STEPS -> {
             val real = day?.steps?.let { intStringGrouped(it.toDouble()) }
-                ?: importedStepsForDay?.let { intStringGrouped(it.toDouble()) }
             val est = estimatedStepsForDay?.let { intStringGrouped(it.toDouble()) }
             real ?: est ?: NO_DATA
         }
@@ -5883,9 +5818,7 @@ private fun MetricGrid(
     // like caloriesForDay/importedStepsForDay because, like those, it is not simply the DailyMetric column
     // — reading `d.strain` here is what left this tile behind the hero ring on an active morning.
     effortForDay: Double? = null,
-    latestWeightKg: Double? = null,
     profileWeightKg: Double = 75.0,
-    importedStepsForDay: Int? = null,
     estimatedStepsForDay: Int? = null,
     // #616: the selected day's calorie value resolved imported-first (imported Apple/Health-Connect
     // activeKcal ?: NOOP's on-device estimate), so the Calories tile matches the card + detail instead of
@@ -5932,7 +5865,7 @@ private fun MetricGrid(
     // Exception for the actionable blank WHOOP 4.0 state: it opens the canonical calibration screen.
     onOpenStepsCalibration: () -> Unit = {},
 ) {
-    val realStepsForDay = d?.steps ?: importedStepsForDay
+    val realStepsForDay = d?.steps
     val stepsOpenCalibration = stepsTileShouldOpenCalibration(
         realSteps = realStepsForDay,
         estimatedSteps = estimatedStepsForDay,
@@ -6067,7 +6000,7 @@ private fun MetricGrid(
             )
         },
         KeyMetric.WEIGHT to run {
-            val weight = weightTile(latestWeightKg, profileWeightKg, unitSystem)
+            val weight = weightTile(profileWeightKg, unitSystem)
             KeyTileData(
                 label = uiString(R.string.l10n_today_screen_weight_69c0b815),
                 value = weight.value,
@@ -6376,11 +6309,7 @@ private suspend fun WhoopRepository.workoutsAllSources(
     from: Long,
     to: Long,
 ): List<WorkoutRow> =
-    WorkoutEditing.dedupCrossSource(
-        workoutsUnion(activeDeviceId, from, to) +
-            workouts("apple-health", from, to) +
-            workouts("health-connect", from, to)
-    )
+    WorkoutEditing.dedupCrossSource(workoutsUnion(activeDeviceId, from, to))
 
 // MARK: - Heart-rate trend (today's continuous HR off the strap's own ~1Hz history)
 //
@@ -7306,8 +7235,6 @@ private fun TodaySourcesSection(
     SectionHeader(uiString(R.string.today_data_sources), overline = uiString(R.string.today_provenance))
     Spacer(Modifier.height(Metrics.gap))
     val whoopPresent = (footer.whoopDays ?: 0) > 0 || strapBatteryPct != null
-    val applePresent = (footer.appleDays ?: 0) > 0 || (footer.appleWorkouts ?: 0) > 0
-    val hcPresent = (footer.hcDays ?: 0) > 0 || (footer.hcWorkouts ?: 0) > 0
     if (!expanded) {
         // Collapsed: one tappable "Synced from: ..." line. Each source is named for what it is —
         // Health Connect must NOT fold under "Apple Watch" (issue #176: Health-Connect-only users
@@ -7326,7 +7253,7 @@ private fun TodaySourcesSection(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    syncedFromSummary(hasWhoop = whoopPresent, hasApple = applePresent, hasHealthConnect = hcPresent, hasXiaomi = false)
+                    syncedFromSummary(hasWhoop = whoopPresent)
                         .let { names ->
                             if (names.isEmpty()) uiString(R.string.today_no_sources_yet)
                             else uiString(R.string.today_synced_from, names.localizedSourceList())
@@ -7374,30 +7301,6 @@ private fun TodaySourcesSection(
                 detail = countDetail(footer.whoopDays, footer.whoopWorkouts),
                 batteryPct = strapBatteryPct,
                 batteryEstimate = strapBatteryEstimate,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Palette.hairline),
-            )
-            SourceRow(
-                badge = uiString(R.string.today_source_apple_health),
-                tint = Palette.metricCyan,
-                present = applePresent,
-                detail = countDetail(footer.appleDays, footer.appleWorkouts),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Palette.hairline),
-            )
-            SourceRow(
-                badge = uiString(R.string.today_source_health_connect),
-                tint = Palette.metricPurple,
-                present = hcPresent,
-                detail = countDetail(footer.hcDays, footer.hcWorkouts),
             )
         }
     }

@@ -10,17 +10,12 @@ import com.noop.data.WhoopRepository
 import com.noop.data.Vo2MaxEstimator
 
 /**
- * The Today provenance label for the day's REAL merge winner, extends the existing By-Day badge
- * vocabulary consistently. NOOP-computed reads "On-device" (the spec's wording for the By-Day badge,
- * versus the FusedRecord screen's terser "NOOP"), an imported strap day reads "Whoop", and a phone
- * aggregate reads "Apple Health" / "Health Connect". Null when no source owns the day (nothing to
- * stamp). Mirrors the Swift `provenanceBadgeLabel`.
+ * The Today provenance label for the day's REAL merge winner. NOOP-computed reads "On-device", an
+ * imported strap day reads "Whoop". Null when no source owns the day (nothing to stamp).
  */
 internal fun dayOwnerSource(deviceId: String?): FusionSource? = when {
     deviceId == null -> null
     deviceId.endsWith("-noop") -> FusionSource.NOOP_COMPUTED
-    deviceId == WhoopRepository.APPLE_HEALTH_SOURCE -> FusionSource.APPLE_HEALTH
-    deviceId == WhoopRepository.HEALTH_CONNECT_SOURCE -> FusionSource.HEALTH_CONNECT
     // The merged Today rows carry the imported strap deviceId ("my-whoop") on days a real WHOOP import
     // covers, and the "-noop" sibling otherwise; any other strap deviceId is still an imported strap day.
     else -> FusionSource.WHOOP_IMPORT
@@ -44,15 +39,14 @@ internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (ow
 
 /**
  * PURE mapper (unit-tested), a RAW resolver source id (as returned by [WhoopRepository.resolvedSeries]'s
- * winning point, e.g. "my-whoop", "my-whoop-noop", "apple-health") onto the spec's provenance labels,
- * given the strap's real [deviceId]. ANY NOOP-computed strap sibling (a "-noop"-suffixed id, not just the
+ * winning point, e.g. "my-whoop", "my-whoop-noop") onto the spec's provenance labels, given the strap's
+ * real [deviceId]. ANY NOOP-computed strap sibling (a "-noop"-suffixed id, not just the
  * active strap's) reads "On-device" - matching by suffix rather than "$deviceId-noop" so a computed row
  * from a non-active strap can't fall through to [FusionSource.NOOP_COMPUTED]'s raw "NOOP" displayName
  * (the internal id must never surface); the imported strap source ([deviceId], normally "my-whoop") reads
- * "Whoop"; the Apple-Health source reads "Apple Health". Any other real source (Health Connect, Mi Band,
- * nutrition) keeps its [FusionSource.displayName], still the genuine merge winner, never a blanket claim.
- * Mirrors the Swift `provenanceDisplayLabel` EXACTLY. This is the PER-METRIC mapper the Today rings use;
- * the day-level [dayOwnerSource]/[provenanceBadgeLabel] pair stays for the legacy By-Day vocabulary.
+ * "Whoop". Any other real source keeps its [FusionSource.displayName], still the genuine merge winner,
+ * never a blanket claim. This is the PER-METRIC mapper the Today rings use; the day-level
+ * [dayOwnerSource]/[provenanceBadgeLabel] pair stays for the legacy By-Day vocabulary.
  */
 internal fun provenanceDisplayLabel(
     rawSource: String,
@@ -71,7 +65,6 @@ internal fun provenanceDisplayLabel(
     }
     if (rawSource.endsWith("-noop")) return DisplayText.Resource(R.string.today_source_on_device)
     if (rawSource == deviceId || rawSource == WhoopRepository.WHOOP_SOURCE) return DisplayText.Resource(R.string.today_source_whoop)
-    if (rawSource == WhoopRepository.APPLE_HEALTH_SOURCE) return DisplayText.Resource(R.string.today_source_apple_health)
     // Fall back to the FusionSource display name for any other known source; else the raw id verbatim.
     return FusionSource.entries.firstOrNull { it.id == rawSource }
         ?.let { source -> provenanceBadgeLabel(source) }
@@ -85,41 +78,20 @@ internal fun vo2MaxAttributionLabelRes(estimator: Vo2MaxEstimator?): Int = when 
     null -> R.string.vo2max_method_unknown
 }
 
-/** Today uses the audience-facing sensor name for Apple Health scores, matching the Swift Today lane. */
-internal fun todayProvenanceChipLabel(
-    rawSource: String,
-    deviceId: String = WhoopRepository.WHOOP_SOURCE,
-): DisplayText = if (rawSource == WhoopRepository.APPLE_HEALTH_SOURCE) {
-    DisplayText.Resource(R.string.today_source_apple_watch)
-} else {
-    provenanceDisplayLabel(rawSource, deviceId)
-}
-
 /** The sensor/import provider whose inputs produced a Today score. */
 internal data class ScoreInputProvider(val sourceId: String, val brand: String? = null)
 
 /** Provider-facing hero wording. Registered brands cover live devices; stable import ids cover imports. */
 internal fun todayScoreProviderLabel(provider: ScoreInputProvider): DisplayText {
     val source = provider.sourceId.lowercase()
-    return when (source) {
-        WhoopRepository.APPLE_HEALTH_SOURCE -> DisplayText.Resource(R.string.today_source_apple_watch)
-        WhoopRepository.HEALTH_CONNECT_SOURCE -> DisplayText.Resource(R.string.today_source_health_connect)
-        "oura-import", "oura-api" -> DisplayText.Resource(R.string.today_source_oura)
-        "fitbit-import" -> DisplayText.Resource(R.string.today_source_fitbit)
-        "garmin-import" -> DisplayText.Resource(R.string.today_source_garmin)
-        "xiaomi-band" -> DisplayText.Resource(R.string.today_source_mi_band)
-        WhoopRepository.ACTIVITY_FILE_SOURCE -> DisplayText.Resource(R.string.today_source_workout_files)
-        else -> {
-            val brand = provider.brand?.trim().orEmpty()
-            when {
-                brand.equals(FusionSource.WHOOP_IMPORT.displayName, ignoreCase = true) -> DisplayText.Resource(R.string.today_source_whoop)
-                brand.isNotEmpty() -> DisplayText.Dynamic(brand)
-                source == WhoopRepository.WHOOP_SOURCE -> DisplayText.Resource(R.string.today_source_whoop)
-                else -> FusionSource.entries.firstOrNull { it.id == provider.sourceId }
-                    ?.let { provenanceBadgeLabel(it) }
-                    ?: DisplayText.Dynamic(provider.sourceId)
-            }
-        }
+    val brand = provider.brand?.trim().orEmpty()
+    return when {
+        brand.equals(FusionSource.WHOOP_IMPORT.displayName, ignoreCase = true) -> DisplayText.Resource(R.string.today_source_whoop)
+        brand.isNotEmpty() -> DisplayText.Dynamic(brand)
+        source == WhoopRepository.WHOOP_SOURCE -> DisplayText.Resource(R.string.today_source_whoop)
+        else -> FusionSource.entries.firstOrNull { it.id == provider.sourceId }
+            ?.let { provenanceBadgeLabel(it) }
+            ?: DisplayText.Dynamic(provider.sourceId)
     }
 }
 
@@ -188,8 +160,6 @@ internal fun todayPullToSyncEnabled(
  *  footer + the Swift `provenanceTint` so the same source reads the same colour on Today. */
 internal fun provenanceLabelTint(label: DisplayText): Color = when ((label as? DisplayText.Resource)?.id) {
     R.string.today_source_whoop -> Palette.accent
-    R.string.today_source_apple_health -> Palette.metricCyan
-    R.string.today_source_health_connect -> Palette.metricPurple
     else -> Palette.statusPositive
 }
 
@@ -209,18 +179,8 @@ internal fun readinessWord(level: ReadinessEngine.Level): Int? = when (level) {
 }
 
 /**
- * S5: the collapsed Data Sources footer summary, "Synced from: WHOOP, Apple Watch", listing only sources
- * with data (Apple Health reads as "Apple Watch", the device the audience knows), or "No sources yet".
- * PURE + unit-tested. Twin of the Swift TodayView.syncedFromSummary, plus the Android-only
- * hasHealthConnect source - Health Connect is named for what it is, never folded under "Apple Watch"
- * (issue #176).
+ * S5: the collapsed Data Sources footer summary, "Synced from: WHOOP", listing only sources with data,
+ * or "No sources yet". PURE + unit-tested.
  */
-internal fun syncedFromSummary(hasWhoop: Boolean, hasApple: Boolean, hasHealthConnect: Boolean = false, hasXiaomi: Boolean): List<DisplayText> {
-    val names = buildList {
-        if (hasWhoop) add(DisplayText.Resource(R.string.today_source_whoop))
-        if (hasApple) add(DisplayText.Resource(R.string.today_source_apple_watch))
-        if (hasHealthConnect) add(DisplayText.Resource(R.string.today_source_health_connect))
-        if (hasXiaomi) add(DisplayText.Resource(R.string.today_source_mi_band))
-    }
-    return names
-}
+internal fun syncedFromSummary(hasWhoop: Boolean): List<DisplayText> =
+    buildList { if (hasWhoop) add(DisplayText.Resource(R.string.today_source_whoop)) }

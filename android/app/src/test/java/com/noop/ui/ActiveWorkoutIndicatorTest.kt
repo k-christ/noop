@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class ActiveWorkoutIndicatorTest {
 
-    private fun sport(name: String) = Sport(exerciseType = 0, name = name, isDistanceSport = false)
+    private fun sport(name: String) = Sport(name = name, isDistanceSport = false)
 
     private fun workout(startMs: Long, sportName: String) =
         AppViewModel.ActiveWorkout(startMs = startMs, sport = sport(sportName), gpsEnabled = false)

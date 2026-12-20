@@ -369,12 +369,6 @@ class TodayExplainabilityTest {
     }
 
     @Test
-    fun dayOwner_appleAndHealthConnect_keptSeparate() {
-        assertEquals(res(R.string.today_source_apple_health), provenanceBadgeLabel(dayOwnerSource("apple-health")))
-        assertEquals(res(R.string.today_source_health_connect), provenanceBadgeLabel(dayOwnerSource("health-connect")))
-    }
-
-    @Test
     fun dayOwner_nullDeviceId_givesNoBadge() {
         assertNull(dayOwnerSource(null))
         assertNull(provenanceBadgeLabel(null))
@@ -384,7 +378,6 @@ class TodayExplainabilityTest {
     fun provenanceLabel_isNeverBlanketOnDevice_forImports() {
         // Honesty: an imported source must NOT be relabelled "On-device".
         assertEquals(res(R.string.today_source_whoop), provenanceBadgeLabel(FusionSource.WHOOP_IMPORT))
-        assertEquals(res(R.string.today_source_apple_health), provenanceBadgeLabel(FusionSource.APPLE_HEALTH))
     }
 
     // ── COMPONENT 4 — PER-METRIC provenance (provenanceDisplayLabel) ─────────────────────────────────────
@@ -413,21 +406,14 @@ class TodayExplainabilityTest {
         // THE CONTRACT (Component 4): an imported metric winning field-by-field on an otherwise-computed
         // day must read its REAL source, never a blanket "On-device". So when the resolver returns the
         // import source for, say, "recovery" while the day's other fields are computed, the Charge badge
-        // reads "Whoop" — and an Apple-Health-won metric reads "Apple Health" — not the day's deviceId.
+        // reads "Whoop" — not the day's deviceId.
         assertEquals(res(R.string.today_source_whoop), provenanceDisplayLabel("my-whoop"))
-        assertEquals(res(R.string.today_source_apple_health), provenanceDisplayLabel("apple-health"))
     }
 
     @Test
-    fun perMetric_appleHealth_readsAppleHealth() {
-        assertEquals(res(R.string.today_source_apple_health), provenanceDisplayLabel("apple-health"))
-    }
-
-    @Test
-    fun perMetric_otherKnownSource_keepsFusionDisplayName() {
+    fun perMetric_nutritionSource_keepsFusionDisplayName() {
         // Any other real source keeps its FusionSource.displayName (the genuine winner), never blanketed.
-        assertEquals(res(R.string.today_source_health_connect), provenanceDisplayLabel("health-connect"))
-        assertEquals(res(R.string.today_source_mi_band), provenanceDisplayLabel("xiaomi-band"))
+        assertEquals(res(R.string.today_source_nutrition), provenanceDisplayLabel("nutrition-csv"))
     }
 
     @Test
@@ -457,12 +443,7 @@ class TodayExplainabilityTest {
     @Test
     fun todayScoreProviderLabel_coversImportedAndRegisteredProviders() {
         assertEquals(res(R.string.today_source_whoop), todayScoreProviderLabel(ScoreInputProvider("my-whoop", "WHOOP")))
-        assertEquals(res(R.string.today_source_apple_watch), todayScoreProviderLabel(ScoreInputProvider("apple-health")))
-        assertEquals(res(R.string.today_source_health_connect), todayScoreProviderLabel(ScoreInputProvider("health-connect")))
-        assertEquals(res(R.string.today_source_oura), todayScoreProviderLabel(ScoreInputProvider("oura-import")))
-        assertEquals(res(R.string.today_source_fitbit), todayScoreProviderLabel(ScoreInputProvider("fitbit-import")))
-        assertEquals(res(R.string.today_source_garmin), todayScoreProviderLabel(ScoreInputProvider("garmin-import")))
-        assertEquals(res(R.string.today_source_mi_band), todayScoreProviderLabel(ScoreInputProvider("xiaomi-band")))
+        assertEquals(res(R.string.today_source_nutrition), todayScoreProviderLabel(ScoreInputProvider("nutrition-csv")))
     }
 
     @Test
@@ -474,12 +455,12 @@ class TodayExplainabilityTest {
     @Test
     fun liquidHeroSourceLabel_deduplicatesOneProvider() {
         assertEquals(
-            listOf(DisplayText.Dynamic("Polar")),
+            listOf(DisplayText.Dynamic("Acme")),
             heroSourceLabel(
                 listOf(
-                    ScoreInputProvider("polar-1", "Polar"),
-                    ScoreInputProvider("polar-1", "Polar"),
-                    ScoreInputProvider("polar-1", "Polar"),
+                    ScoreInputProvider("acme-1", "Acme"),
+                    ScoreInputProvider("acme-1", "Acme"),
+                    ScoreInputProvider("acme-1", "Acme"),
                 ),
             ),
         )
@@ -488,20 +469,15 @@ class TodayExplainabilityTest {
     @Test
     fun liquidHeroSourceLabel_capsMixedProvidersAtTwoInScoreOrder() {
         assertEquals(
-            listOf(res(R.string.today_source_whoop), res(R.string.today_source_oura)),
+            listOf(res(R.string.today_source_whoop), res(R.string.today_source_nutrition)),
             heroSourceLabel(
                 listOf(
                     ScoreInputProvider("my-whoop", "WHOOP"),
-                    ScoreInputProvider("oura-import"),
-                    ScoreInputProvider("health-connect"),
+                    ScoreInputProvider("nutrition-csv"),
+                    ScoreInputProvider("sensor-42"),
                 ),
             ),
         )
-    }
-
-    @Test
-    fun liquidHeroSourceLabel_usesAudienceFacingAppleWatchName() {
-        assertEquals(listOf(res(R.string.today_source_apple_watch)), heroSourceLabel(listOf(ScoreInputProvider("apple-health"))))
     }
 
     @Test
@@ -524,9 +500,9 @@ class TodayExplainabilityTest {
     @Test
     fun liquidHeroSourceLabel_keepsCurrentDayRecoveryAheadOfCarriedFallback() {
         assertEquals(
-            listOf(res(R.string.today_source_oura)),
+            listOf(res(R.string.today_source_nutrition)),
             scoreHeroSourceLabel(
-                providerByMetric = mapOf("recovery" to ScoreInputProvider("oura-import")),
+                providerByMetric = mapOf("recovery" to ScoreInputProvider("nutrition-csv")),
                 carriedRecoveryProvider = ScoreInputProvider("my-whoop", "WHOOP"),
                 usesCarriedRecovery = true,
             ),

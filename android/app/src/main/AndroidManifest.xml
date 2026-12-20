@@ -3,10 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      NOOP is offline by default. It talks to the strap over BLE and stores everything
-      locally (Room). INTERNET supports only explicit opt-ins: the bring-your-own-key
-      AI Coach and Experimental one-way push to a user-owned endpoint. No account,
-      NOOP server, telemetry, or network dependency is introduced by this permission.
+      Offline by default. The app talks to the strap over BLE and stores everything locally
+      (Room). INTERNET exists only for the explicit "Check for updates" request to the project's
+      public releases API, which the user can switch off. No account, server, telemetry, or
+      network dependency is introduced by this permission.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -88,53 +88,8 @@
         android:name="android.hardware.bluetooth_le"
         android:required="true" />
 
-    <!-- Health Connect (optional): read-only access to the user's own health data so it can
-         be imported on-device. Nothing is uploaded. Granted at runtime, revocable any time. -->
-    <uses-permission android:name="android.permission.health.READ_STEPS" />
-    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
-    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
-    <uses-permission android:name="android.permission.health.READ_SLEEP" />
-    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
-    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
-    <!-- Health Connect writeback (optional, opt-in, default OFF): lets NOOP contribute its
-         on-device computed nightly metrics so other apps can read them. Only what NOOP itself
-         computed from the strap is written — imported data is never echoed back. -->
-    <uses-permission android:name="android.permission.health.WRITE_RESTING_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE_VARIABILITY" />
-    <uses-permission android:name="android.permission.health.WRITE_OXYGEN_SATURATION" />
-    <uses-permission android:name="android.permission.health.WRITE_RESPIRATORY_RATE" />
-    <!-- HR samples and sleep writeback (#528, opt-in, default OFF). Steps + active-calories are
-         deliberately NOT written back (they'd double-count the phone/watch's authoritative totals — see
-         HealthConnectWriter.kt; iOS #249 aligns), so their WRITE permissions are intentionally NOT
-         declared here — the writer's WRITE_RECORDS set never requests them (#659). -->
-    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
-    <uses-permission android:name="android.permission.health.WRITE_SLEEP" />
-    <!-- Exercise-session + distance writeback (GPS workouts, opt-in). MUST be declared or Health
-         Connect silently drops the runtime request and live workouts never write back (#412). -->
-    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
-    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
-    <uses-permission android:name="android.permission.health.READ_VO2_MAX" />
-    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
-    <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
-    <uses-permission android:name="android.permission.health.READ_LEAN_BODY_MASS" />
-    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
-    <!-- #1205: GPS route data attached to an exercise session. This permission CANNOT be granted via
-         the standard Health Connect permission dialog — it is granted in Settings or via the
-         ExerciseRouteRequestContract dialog. Declaring it here lets a user who has granted it in
-         Settings import routes alongside their workouts; without it, the route is gracefully skipped
-         and the workout still imports with its distance/HR. Read-only; NOOP never writes routes. -->
-    <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />
-    <!-- Water logged in other apps (#949), so drinks tracked by a dedicated hydration app or a smart
-         bottle don't have to be entered twice. Read-only; NOOP never writes water back. MUST be
-         declared or Health Connect silently drops the runtime request (same trap as #412 above). -->
-    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
-
     <!-- Resolve the Health Connect provider on Android 14+ (platform) and earlier (app). -->
     <queries>
-        <package android:name="com.google.android.apps.healthdata" />
         <!-- So the connection helper can detect the official WHOOP app and deep-link to its
              info screen (a strap only pairs with one app at a time). Android 11+ visibility. -->
         <package android:name="com.whoop.android" />
@@ -157,7 +112,6 @@
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.NOOP"
@@ -175,18 +129,7 @@
             android:name="com.noop.ui.MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.NOOP">
-            <!-- Health Connect permissions-rationale route for Android 13 and below (#226). The standalone
-                 Health Connect APK on API ≤33 DISCOVERS + lists compatible apps by this intent-filter, so
-                 the action name must be the legacy `androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE`.
-                 The previous `androidx.health.connect.action.SHOW_PERMISSIONS_RATIONALE` is neither the
-                 API-33 nor API-34 form, so an Android-13 HC APK never enumerated NOOP — it was absent from
-                 Health Connect's "App permissions" entirely and permissions couldn't be granted. Android 14+
-                 (HC in the platform) uses the `ViewPermissionUsageActivity` alias below instead. -->
-            <intent-filter>
-                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
-            </intent-filter>
-        </activity>
+            android:theme="@style/Theme.NOOP" />
 
         <!--
           Launcher icon aliases. Exactly one is ever enabled (see SettingsScreen "App Icon"):
@@ -220,18 +163,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <!-- Health Connect permissions-rationale route (Android 14+, platform Health Connect). -->
-        <activity-alias
-            android:name="ViewPermissionUsageActivity"
-            android:exported="true"
-            android:targetActivity="com.noop.ui.MainActivity"
-            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
-                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
 

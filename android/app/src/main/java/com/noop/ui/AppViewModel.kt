@@ -36,17 +36,12 @@ import com.noop.ble.LiveState
 import com.noop.ble.PuffinExperiment
 import com.noop.ble.WhoopConnectionService
 import com.noop.ble.WhoopModel
-import androidx.health.connect.client.HealthConnectClient
 import com.noop.data.DailyMetric
 import com.noop.data.CycleTrackingStore
 import com.noop.data.HrSample
 import com.noop.data.WhoopRepository
 import com.noop.data.WorkoutRow
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.HealthConnectImporter
 import com.noop.ble.WhoopBleClient
-import com.noop.ingest.HealthConnectWriter
-import com.noop.ingest.LiftingImporter
 import com.noop.notif.IllnessAlertNotifier
 import com.noop.notif.ScheduledReportNotifier
 import com.noop.notif.StrainTargetNotifier
@@ -84,10 +79,6 @@ import kotlin.math.roundToInt
  * daily metrics. Mirrors the macOS AppModel responsibilities (LiveState bridge,
  * `bpm` smoothing, health-alert string) without any networking.
  */
-/** Last Health Connect writeback outcome for the Data Sources UI (#660). [code] is a PII-safe
- *  category (see [NoopPrefs.HC_WB_OK] etc.); "" = never attempted. */
-data class HcWritebackStatus(val code: String, val atMs: Long, val written: Int)
-
 /**
  * The pure half of the body-clock binning (#852): hourly HR buckets + a timezone offset -> a per-hour
  * activity profile and the number of distinct local days it spans.
@@ -1189,14 +1180,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // #1816: clear the motion sink after the pass completes (success or failure) so a stale
                 // callback is never left behind. The next pass sets its own before calling analyzeRecent.
                 IntelligenceEngine.stepsHasMotionSink = null
-                // Opt-in writeback: push the freshly computed nights into Health Connect so other
-                // apps see them. Idempotent (clientRecordId per metric+day), so re-running every
-                // cycle just upserts. Never let an HC hiccup (perm revoked mid-flight, provider
-                // update) break the analysis loop.
-                if (_hcWriteback.value) {
-                    runCatching { HealthConnectWriter.write(appContext, repository, deviceId) }
-                    refreshHcWritebackStatus()   // #660: reflect the outcome the writer just persisted
-                }
                 // 15-min backstop cadence, but wake EARLY on an app-resume kick (#386 self-heal) so a
                 // night the overnight tick was killed before scoring catches up the moment the user opens
                 // NOOP. The next iteration's fingerprint gate makes an unnecessary wake a cheap no-op.
@@ -1650,12 +1633,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // after the row and HR are persisted so its sessions, stats and first-workout empty state
             // update without leaving and re-entering the screen.
             if (saved) loadWorkouts()
-            if (_hcWriteback.value) {
-                runCatching { HealthConnectWriter.writeExercise(appContext, row, w.sport.exerciseType) }
-                // #528: export the just-captured HR series now (workout row already upserted above, so
-                // the export's window logic keeps these samples at full 1 Hz rather than ~1/30 s).
-                writebackHealthConnectNow()
-            }
         }
     }
 
@@ -1877,19 +1854,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // #28: read across the strap-id + "my-whoop" union (like HR/sleep), so a re-added/newly-paired
             // strap whose workouts live under "my-whoop" isn't shown an empty Workouts screen.
             val whoop = repository.workoutsUnion(deviceId, 0L, now)
-            val apple = repository.workouts("apple-health", 0L, now) +
-                repository.workouts("health-connect", 0L, now)
             val detected = repository.detectedWorkoutsUnion(deviceId, 0L, now)
-            // Imported lifting sessions (Hevy / Liftosaur) carry a volume-load note but no HR — they're
-            // a strength-volume estimate, not cardio. Kept OUT of the strap HR-fill below so we never
-            // fabricate a heart rate the lift never measured.
-            val lifting = repository.workouts(LiftingImporter.SOURCE_ID, 0L, now)
-            // #29: imported activity FILES (FIT / GPX / TCX) live under their own "activity-file" source, so
-            // without reading it a successful file import never appears in the Workouts list (Data Sources
-            // counts it, the load didn't). They're cardio (often GPS + HR), so they go through the strap
-            // HR-fill below like the imported Apple sessions — a GPX with no HR borrows the strap's, while a
-            // FIT that already carries HR is untouched (fill only fills nulls).
-            val activityFiles = repository.workouts(ActivityFileImporter.SOURCE_ID, 0L, now)
             val markers = repository.dismissedDetectedUnion(deviceId)
             // Fill imported sessions' missing HR from strap samples (#77), same as before; detected /
             // manual rows already carry their own HR so they pass through unchanged. #961: also backfill a
@@ -1904,7 +1869,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // have. The fill's own doc promises "display == graph == zones == effort by construction";
             // this is the line that has to pass the same id for that to hold.
             val filled = repository.fillWorkoutHrFromStrap(
-                (whoop + apple + detected + activityFiles),
+                (whoop + detected),
                 strapDeviceId = deviceId,
                 strainMaxHR = profileStore.hrMax.toDouble(),
                 strainSex = profileStore.sex,
@@ -1913,7 +1878,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // #687: collapse the SAME activity tracked live under the strap AND imported from Health
             // Connect / Apple Health into one richer entry — they sit under different sources so without
             // this they show as two sessions. Dedup runs on the dismissed-filtered set, before the sort.
-            val filteredRows = WorkoutEditing.filterDismissed(filled + lifting, markers)
+            val filteredRows = WorkoutEditing.filterDismissed(filled, markers)
             // Workouts & GPS test mode: when on, run the dedup twin which returns the BYTE-IDENTICAL kept list
             // plus a trace line per collapsed cross-source pair, tagged .workouts. Zero-cost when off (the gate
             // is one SharedPreferences bool read), and the kept list equals dedupCrossSource exactly, so the
@@ -2077,12 +2042,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // only when the start MOVED would leave a stale distance record when a same-start edit clears or
             // drops the distance (writeExercise upserts the session but writes no distance record to
             // overwrite it), or a moved-start record orphaned.
-            if (_hcWriteback.value) {
-                runCatching {
-                    replacing?.let { HealthConnectWriter.deleteExercise(appContext, it.startTs) }
-                    HealthConnectWriter.writeExercise(appContext, row, WorkoutSport.exerciseTypeForName(row.sport))
-                }
-            }
         }
     }
 
@@ -2110,9 +2069,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // #1195 follow-up: a workout removed in NOOP is removed from Health Connect too, so a session
             // we wrote (manual or live) doesn't linger there after the user deletes it here. Opt-in, keyed
             // on the same "noop-workout-*" client id; a no-op for a workout we never wrote.
-            if (_hcWriteback.value) {
-                runCatching { HealthConnectWriter.deleteExercise(appContext, row.startTs) }
-            }
         }
     }
 
@@ -2362,36 +2318,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (enabled) broadcaster.start() else broadcaster.stop()
     }
 
-    // --- Health Connect periodic auto-sync (Samsung Health → Health Connect → NOOP) ---
-    private val _hcAutoSync = MutableStateFlow(NoopPrefs.hcAutoSync(appContext))
-    val hcAutoSync: StateFlow<Boolean> = _hcAutoSync.asStateFlow()
-    private val _hcSyncHours = MutableStateFlow(NoopPrefs.hcSyncHours(appContext))
-    val hcSyncHours: StateFlow<Int> = _hcSyncHours.asStateFlow()
-    private val _hcLastSync = MutableStateFlow(NoopPrefs.hcLastSync(appContext))
-    val hcLastSync: StateFlow<Long> = _hcLastSync.asStateFlow()
-    private val _hcWriteback = MutableStateFlow(NoopPrefs.hcWriteback(appContext))
-    val hcWriteback: StateFlow<Boolean> = _hcWriteback.asStateFlow()
-
-    // Last writeback outcome (#660). Read from prefs (the writer persists it — including on the
-    // background BLE path, which never touches this VM), so Data Sources shows a failing share
-    // instead of a healthy-looking toggle. [refreshHcWritebackStatus] re-reads after each attempt.
-    private val _hcWritebackStatus = MutableStateFlow(readHcWritebackStatus())
-    val hcWritebackStatus: StateFlow<HcWritebackStatus> = _hcWritebackStatus.asStateFlow()
-    private fun readHcWritebackStatus() = HcWritebackStatus(
-        code = NoopPrefs.hcWritebackStatus(appContext),
-        atMs = NoopPrefs.hcWritebackAt(appContext),
-        written = NoopPrefs.hcWritebackWritten(appContext),
-    )
-    /** Re-read the persisted writeback outcome (a background BLE-path write updates prefs, not this VM). */
-    fun refreshHcWritebackStatus() { _hcWritebackStatus.value = readHcWritebackStatus() }
-
     init {
-        // On app open, catch up the Health Connect sync if it's overdue. This on-open import is the
-        // ONLY auto-sync path: we deliberately skip a true-background worker — it needs a sensitive
-        // background-health permission and is unreliable on Android 14+, and opening the app regularly
-        // is enough for a personal health app.
-        syncHealthConnectIfStale()
-
         // If a GPS workout is still tracking in the background (the screen was off and this VM was
         // recreated on reopen), rebuild its active-workout card from the process-level session. Placed
         // in THIS init — not the first one above — because it reads _activeWorkout, which is declared
@@ -2401,74 +2328,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // snapshot so an OS kill mid-session can still be ended + saved (#529). Order matters: a live GPS
         // session wins; the non-GPS path only fills in when [_activeWorkout] is still null.
         rehydrateActiveNonGpsWorkout()
-    }
-
-    /** Flip auto-sync. Persists and, on enable, kicks an immediate import; thereafter it catches up on
-     *  app open via [syncHealthConnectIfStale]. */
-    fun setHcAutoSync(enabled: Boolean) {
-        _hcAutoSync.value = enabled
-        NoopPrefs.setHcAutoSync(appContext, enabled)
-        if (enabled) syncHealthConnectIfStale(force = true)
-    }
-
-    /** Change the sync interval (hours). Takes effect on the next on-open catch-up sync. */
-    fun setHcSyncHours(hours: Int) {
-        _hcSyncHours.value = hours
-        NoopPrefs.setHcSyncHours(appContext, hours)
-    }
-
-    /** Flip Health Connect writeback (computed metrics → HC). Persists; the UI requests the write
-     *  permissions and kicks the first write via [writebackHealthConnectNow]. While on, every 15-min
-     *  recompute re-writes (idempotent — clientRecordId upserts). Default OFF. */
-    fun setHcWriteback(enabled: Boolean) {
-        _hcWriteback.value = enabled
-        NoopPrefs.setHcWriteback(appContext, enabled)
-    }
-
-    /** One immediate writeback (permissions assumed granted — the UI gates on that). */
-    fun writebackHealthConnectNow() {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching { HealthConnectWriter.write(appContext, repository, deviceId) }
-            }
-            refreshHcWritebackStatus()   // #660: surface the just-recorded outcome in Data Sources
-        }
-    }
-
-    /**
-     * Foreground catch-up import: when auto-sync is on and the last sync is older than the chosen
-     * interval (or [force]), pull from Health Connect now. Health Connect background reads are
-     * restricted, so opening the app is the guaranteed sync point. No-ops silently if Health Connect
-     * is unavailable or its read permissions aren't granted (the UI requests them when enabling).
-     */
-    fun syncHealthConnectIfStale(force: Boolean = false) {
-        if (!_hcAutoSync.value) return
-        val intervalMs = _hcSyncHours.value.toLong() * 60 * 60 * 1000
-        val last = _hcLastSync.value
-        val now = System.currentTimeMillis()
-        if (!force && last != 0L && now - last < intervalMs) return
-        viewModelScope.launch {
-            val ran = withContext(Dispatchers.IO) {
-                if (HealthConnectImporter.sdkStatus(appContext) != HealthConnectClient.SDK_AVAILABLE) {
-                    return@withContext false
-                }
-                val granted = runCatching {
-                    HealthConnectImporter.client(appContext).permissionController.getGrantedPermissions()
-                }.getOrDefault(emptySet())
-                val selectedPermissions = HealthConnectImporter.permissionsFor(
-                    HealthConnectImporter.selectedCategories(appContext),
-                )
-                // Partial permissions are fine (#150): auto-import as long as at least one type is granted.
-                if (granted.none { it in selectedPermissions }) return@withContext false
-                // Pass the profile height so the importer can derive BMI (Health Connect has no BMI record).
-                runCatching { HealthConnectImporter.import(appContext, repository, profileStore.heightCm) }.isSuccess
-            }
-            if (ran) {
-                val t = System.currentTimeMillis()
-                NoopPrefs.setHcLastSync(appContext, t)
-                _hcLastSync.value = t
-            }
-        }
     }
 
     /** How many screens currently want the live HR stream (Live, Health Monitor, …). The stream stays

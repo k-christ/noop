@@ -79,7 +79,6 @@ import com.noop.analytics.SedentaryDetector
 import com.noop.analytics.StressOnsetDetector
 import com.noop.analytics.WorkoutDetector
 import com.noop.data.NapStore
-import com.noop.ingest.HealthConnectWriter
 import com.noop.notif.InactivityNotifier
 import com.noop.ui.BiofeedbackPrefs
 import com.noop.ui.HrvWindow
@@ -3299,13 +3298,6 @@ class WhoopBleClient(
                 }
                 // #1816: clear the motion sink after the post-backfill pass completes.
                 IntelligenceEngine.stepsHasMotionSink = null
-                // Keep the opt-in Health Connect writeback fresh in background-only operation too.
-                if (NoopPrefs.hcWriteback(context)) {
-                    // #660: log the count AND any PII-safe failure categories (the writer also persists
-                    // the outcome to prefs, so Data Sources surfaces a failing background share).
-                    runCatching { HealthConnectWriter.write(context, repository, deviceId) }
-                        .onSuccess { r -> log("HC writeback: ${r.written} record(s)" + if (r.ok) "" else " (failed: ${r.failures.joinToString()})") }
-                }
             } finally {
                 val retryAlreadyQueued = analyzeAfterBackfillPending.getAndSet(false)
                 if (!retryAlreadyQueued) _state.update { it.copy(analyzingHistory = false) }

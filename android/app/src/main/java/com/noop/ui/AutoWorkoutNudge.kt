@@ -36,8 +36,6 @@ import com.noop.analytics.AutoWorkoutDetector
 import com.noop.analytics.AutoWorkoutDetectorTrace
 import com.noop.data.DailyMetric
 import com.noop.data.WorkoutRow
-import com.noop.ingest.ActivityFileImporter
-import com.noop.ingest.LiftingImporter
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -81,13 +79,7 @@ private const val AUTO_DETECT_DAYS_BACK = 2L
 internal fun mergeAutoDetectSavedRows(
     whoopRows: List<WorkoutRow>,
     computedRows: List<WorkoutRow>,
-    appleRows: List<WorkoutRow>,
-    healthConnectRows: List<WorkoutRow>,
-    liftingRows: List<WorkoutRow>,
-    activityFileRows: List<WorkoutRow>,
-): List<WorkoutRow> = WorkoutEditing.dedupCrossSource(
-    whoopRows + computedRows + appleRows + healthConnectRows + liftingRows + activityFileRows,
-)
+): List<WorkoutRow> = WorkoutEditing.dedupCrossSource(whoopRows + computedRows)
 
 /** Shadow ground truth is the already-deduped saved set, excluding legacy detector output. */
 internal fun autoDetectLabelledSpans(savedRows: List<WorkoutRow>): List<Pair<Long, Long>> =
@@ -282,10 +274,6 @@ private suspend fun autoDetectCandidate(
     val savedRows = mergeAutoDetectSavedRows(
         whoopRows = repo.workoutsUnion(viewModel.deviceId, fromSec, nowSec),
         computedRows = repo.detectedWorkoutsUnion(viewModel.deviceId, fromSec, nowSec),
-        appleRows = repo.workouts("apple-health", fromSec, nowSec),
-        healthConnectRows = repo.workouts("health-connect", fromSec, nowSec),
-        liftingRows = repo.workouts(LiftingImporter.SOURCE_ID, fromSec, nowSec),
-        activityFileRows = repo.workouts(ActivityFileImporter.SOURCE_ID, fromSec, nowSec),
     )
     val saved = savedRows.map { it.startTs to it.endTs }
 
