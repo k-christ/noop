@@ -43,7 +43,6 @@ import com.noop.R
 import com.noop.ble.WhoopModel
 import com.noop.data.DemoSeeder
 import com.noop.data.WhoopRepository
-import com.noop.push.SelfHostedPushScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.awaitClose
@@ -117,22 +116,6 @@ class MainActivity : ComponentActivity() {
         // (WorkManager is KEEP, so this is a no-op when already scheduled, and cancels itself when the
         // feature is off). Wrapped because a WorkManager hiccup must never block launch.
         runCatching { DebugExportScheduler.reschedule(applicationContext) }
-
-        // Backup & Sync (#791): self-heal the daily auto-backup schedule (no-op when off / no folder),
-        // and run a DEFERRED on-launch catch-up backup. Must-fix #4: the catch-up is gated on the toggle
-        // being ON, runs fully off the main thread on Dispatchers.IO, and is launched AFTER the
-        // launch-critical setup so a 100MB+ whole-DB zip can never block app startup. Cheap (two prefs
-        // reads) when the feature is off, which is the default.
-        runCatching { BackupSync.reschedule(applicationContext) }
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { BackupSync.catchUpIfDue(applicationContext) }
-        }
-
-        // Experimental self-hosted push: launch only queues a catch-up when fully configured and
-        // enabled. The Activity never reads health rows, credentials, or performs network I/O.
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { SelfHostedPushScheduler.enqueueLaunchCatchUp(applicationContext) }
-        }
 
         // Load the Light/Dark/System + chart-colour preferences before first composition so the theme
         // and chart ramps are correct from the very first frame (no flash).

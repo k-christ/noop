@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import com.noop.data.DataBackup
 import com.noop.data.DeviceStatus
 import com.noop.data.ImportSummary
 import com.noop.data.Metric
@@ -85,12 +84,8 @@ import kotlinx.coroutines.withContext
  * onto the locked Android component system (ScreenScaffold / NoopCard / StatePill /
  * Overline / NoopType / Palette).
  *
- * The macOS screen is built around "bring your history in once, then it's yours": three
- * source cards (WHOOP Export, Apple Health, Live BLE) plus on-device file import. On
- * Android the on-device store is a single Room/SQLite file, and the real, working
- * migration path is whole-store export/import via [DataBackup] (a SAF document the user
- * picks). So this screen keeps the macOS structure but maps each card to what Android
- * actually has:
+ * The macOS screen is built around "bring your history in once, then it's yours". On Android
+ * this screen maps each card to what the app actually has:
  *
  *   - WHOOP data    — live counts of the cached "my-whoop" history, plus a working import
  *                     of a WHOOP .zip/.csv export (app.whoop.com → Data Management) via
@@ -105,8 +100,6 @@ import kotlinx.coroutines.withContext
  *                     [com.noop.ingest.NutritionCsvImporter], stored as metricSeries rows
  *                     under source "nutrition-csv".
  *   - WHOOP Strap   — the live BLE bond/stream status, straight from the LiveState flow.
- *   - Backup        — Export / Import the whole on-device database through [DataBackup],
- *                     wired to ActivityResult document launchers.
  */
 @Composable
 fun DataSourcesScreen(vm: AppViewModel) {

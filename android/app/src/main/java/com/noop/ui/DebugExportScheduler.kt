@@ -121,10 +121,10 @@ class DebugExportSettings(private val prefs: SharedPreferences) {
     /**
      * Retention (#642): how many scheduled-export GENERATIONS to keep on disk — a day's strap-log +
      * raw-capture pair counts as one — before [LogExport.writeScheduledExport] prunes older ones.
-     * Mirrors [BackupSyncPrefs.keepCount] byte-for-byte (same clamp, same shape). Default keeps a
-     * month of daily drops: these are small text/JSONL files, not a whole-DB snapshot, so a longer
-     * default than [BackupSync.DEFAULT_KEEP] is reasonable — unlike a backup, an unbounded pile of
-     * these was the privacy concern in the first place, so SOME default cap always applies.
+     * The clamp and shape are shared with the backup-free export settings. Default keeps a month of
+     * daily drops: these are small text/JSONL files, not a whole-DB snapshot, so a longer default is
+     * reasonable — an unbounded pile of these was the privacy concern in the first place, so SOME
+     * default cap always applies.
      */
     var keepCount: Int
         get() = prefs.getInt(KEY_KEEP, DEFAULT_KEEP).coerceIn(1, 100)

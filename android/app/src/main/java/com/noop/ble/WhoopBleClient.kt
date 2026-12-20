@@ -530,8 +530,6 @@ class WhoopBleClient(
      * call site unchanged.
      */
     private val gattOpsFactory: (BluetoothGatt) -> GattOps = ::RealGattOps,
-    /** Fire-and-forget notification after a true HISTORY_COMPLETE only. The sink must only enqueue. */
-    private val successfulOffloadSink: () -> Unit = {},
 ) {
 
     companion object {
@@ -581,14 +579,11 @@ class WhoopBleClient(
          *  and 40,386 rows.
          *
          *  Rows, not frames: a stalled session still receives frames, and rows is what the summary line
-         *  beside this one reports, so the two cannot disagree. Same test [shouldNotifySuccessfulOffload]
-         *  already applies. Empty for any other reason, so HISTORY_COMPLETE and the disconnect paths are
-         *  byte-identical to before. Twin of the Swift `BLEManager.sessionEndedOutcome`. */
+         *  beside this one reports, so the two cannot disagree. Empty for any other reason, so
+         *  HISTORY_COMPLETE and the disconnect paths are byte-identical to before. Twin of the Swift
+         *  `BLEManager.sessionEndedOutcome`. */
         internal fun sessionEndedOutcome(reason: String, bankedRows: Boolean): String =
             if (reason != "timeout") "" else if (bankedRows) " outcome=drained" else " outcome=nothing-banked"
-
-        internal fun shouldNotifySuccessfulOffload(reason: String, bankedRows: Boolean): Boolean =
-            reason == "HISTORY_COMPLETE" || (reason == "timeout" && bankedRows)
         /**
          * Cap on the in-app strap-log ring buffer (for the "Share strap log" diagnostics export).
          * Raised from the old ~1h (2,000 lines) to retain a rolling ~24h of activity (#510 —
@@ -11404,11 +11399,6 @@ class WhoopBleClient(
         backfillDrain.clear()
         closeWhoop5BackfillCapture(flushSummary = true)
         log("Backfill: session ended — reason=$reason" + sessionEndedOutcome(reason, persistedSensorRows))
-        // Downstream export also treats a WHOOP 4 idle timeout with persisted rows as successful: that
-        // firmware routinely finishes productive offloads without emitting HISTORY_COMPLETE.
-        if (shouldNotifySuccessfulOffload(reason, persistedSensorRows)) {
-            runCatching { successfulOffloadSink() }
-        }
         // Existing inactivity/stress/nap hooks retain their stricter HISTORY_COMPLETE semantics.
         if (reason == "HISTORY_COMPLETE") {
             maybeBuzzInactivity()

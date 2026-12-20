@@ -14,7 +14,6 @@ import com.noop.data.WhoopDatabase
 import com.noop.data.WhoopRepository
 import com.noop.ui.NoopPrefs
 import com.noop.ui.AppLanguagePrefs
-import com.noop.push.SelfHostedPushScheduler
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -131,9 +130,6 @@ class NoopApplication : Application() {
             applicationContext,
             repository = repository,
             deviceId = startupId,
-            successfulOffloadSink = {
-                SelfHostedPushScheduler.enqueueAfterSuccessfulOffload(applicationContext)
-            },
         ).apply {
             // #1881: the same fact seeds the connect gate, closing the launch race where the radio can
             // reach the WHOOP flow before SourceCoordinator has wired up and asserted it.

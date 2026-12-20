@@ -168,8 +168,8 @@ object LogExport {
             }
 
             // Retention (#642): scheduled exports accumulate silently with no UI in the loop (unlike an
-            // interactive share, nobody is looking when this runs), so prune every write — mirrors
-            // BackupSync.backupNow calling prune() right after it writes.
+            // interactive share, nobody is looking when this runs), so prune every write — the
+            // scheduler writes a file and then prunes in the same pass.
             pruneScheduledExports(context, DebugExportSettings.from(context).keepCount)
 
             out.toList()
@@ -202,9 +202,9 @@ object LogExport {
 
     /**
      * Scheduled-export STAMPS (not filenames) to prune to keep only the [keep] newest generations — a
-     * day's log+raw pair shares a stamp and counts once. Mirrors [BackupSync.snapshotsToPrune]. The
-     * fixed-width, zero-padded `yyyyMMdd-HHmmss` stamp sorts correctly as a plain string (no date
-     * parsing needed). Empty when already within budget.
+     * day's log+raw pair shares a stamp and counts once. The keep-count shape is shared with the
+     * scheduled export settings. The fixed-width, zero-padded `yyyyMMdd-HHmmss` stamp sorts correctly
+     * as a plain string (no date parsing needed). Empty when already within budget.
      */
     fun scheduledExportStampsToPrune(names: List<String>, keep: Int): Set<String> {
         val stamps = names.mapNotNull(::scheduledExportStamp).distinct().sortedDescending()

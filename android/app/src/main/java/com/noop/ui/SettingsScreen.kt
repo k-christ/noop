@@ -60,7 +60,6 @@ import androidx.compose.material.icons.filled.SaveAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Vibration
@@ -137,7 +136,6 @@ import com.noop.ble.WhoopBleClient
 import com.noop.protocol.Whoop5Config
 import com.noop.protocol.EcgRawDataGateReport
 import com.noop.ble.WhoopModel
-import com.noop.data.DataBackup
 import com.noop.ingest.RawSensorExport
 import com.noop.ingest.WhoopCsvExporter
 import com.noop.testcentre.TestCentre
@@ -153,10 +151,10 @@ import com.noop.analytics.ClockFormatPreference
 // MARK: - Settings (ported from Strand/Screens/SettingsView.swift)
 //
 // Profile (the numbers that power HR zones / calories / recovery baselines), a
-// Backup & restore section wiring DataBackup export/import through the Storage
-// Access Framework, and an About section with version + attribution + a Support
-// link. Re-skinned to the locked NOOP component system: every surface is a
-// NoopCard, every status uses StatePill, the two-column form feel is preserved.
+// WHOOP CSV export section through the Storage Access Framework, and an About
+// section with version + attribution + a Support link. Re-skinned to the locked
+// NOOP component system: every surface is a NoopCard, every status uses StatePill,
+// the two-column form feel is preserved.
 //
 // macOS parity notes:
 //  - macOS persisted the profile in a ProfileStore (ObservableObject on disk). The
@@ -167,9 +165,7 @@ import com.noop.analytics.ClockFormatPreference
 //    is a tabular value flanked by round −/+ buttons (same intent, same ranges).
 //  - The strap "Re-scan / Disconnect" controls map to the ViewModel's connect() /
 //    disconnect() pass-throughs.
-//  - Backup export/import run through SAF (CreateDocument / OpenDocument); the macOS
-//    alert is mirrored by a Toast. DataBackup.exportTo already checkpoints the WAL,
-//    so no separate repo checkpoint call is needed.
+//  - CSV export runs through SAF (CreateDocument); the macOS alert is mirrored by a Toast.
 
 // MARK: - Profile store (SharedPreferences-backed; the macOS ProfileStore equivalent)
 
@@ -194,10 +190,9 @@ class ProfileStore(private val prefs: SharedPreferences) {
 
     /**
      * Date of birth as epoch millis — the canonical source of truth for [age] (#146). The getter
-     * lazily migrates a pre-#146 stored age (or a restored legacy `age`, see [applyBackup]) into an
-     * anchored DOB the first time it's read, then persists it so the derivation is stable. The setter
-     * mirrors the derived Int age under the legacy [KEY_AGE] so the `.noopbak` backup whitelist keeps
-     * exporting an age with no change to the cross-platform contract.
+     * lazily migrates a pre-#146 stored age into an anchored DOB the first time it's read, then
+     * persists it so the derivation is stable. The setter mirrors the derived Int age under the
+     * legacy [KEY_AGE].
      */
     var dateOfBirthMillis: Long
         get() {
@@ -213,8 +208,8 @@ class ProfileStore(private val prefs: SharedPreferences) {
             .putInt(KEY_AGE, yearsFromDob(v).coerceIn(AGE_MIN, AGE_MAX))
             .apply()
 
-    /** Set age by anchoring a date of birth `years` before today (the +/- stepper and backup restore
-     *  both go through here, so age always flows from a DOB). Clamped to [AGE_MIN]..[AGE_MAX]. */
+    /** Set age by anchoring a date of birth `years` before today (the +/- stepper goes through here,
+     *  so age always flows from a DOB). Clamped to [AGE_MIN]..[AGE_MAX]. */
     fun setAge(years: Int) { dateOfBirthMillis = dobForAge(years.coerceIn(AGE_MIN, AGE_MAX)) }
 
     /** "male" | "female" | "nonbinary" — matches the macOS tag values. */
@@ -233,6 +228,7 @@ class ProfileStore(private val prefs: SharedPreferences) {
      * in the `.noopbak` whitelist, like the other install-specific toggles: a restored device needs its
      * own Health Connect grant before this means anything, and there is no Swift twin to keep equal.
      */
+    // (Backup/restore has been removed from this fork; the flag remains device-local.)
     var useHealthConnectWeight: Boolean
         get() = prefs.getBoolean(KEY_USE_HC_WEIGHT, false)
         set(v) = prefs.edit().putBoolean(KEY_USE_HC_WEIGHT, v).apply()
@@ -391,57 +387,11 @@ class ProfileStore(private val prefs: SharedPreferences) {
         hrZoneThresholds = current
     }
 
-    // ── Backup settings snapshot/apply (#1000) ──────────────────────────────────────────────────
-    // The profile half of a `.noopbak`'s `settings.json`. Canonical key strings mirror
-    // `BackupSettingsCodec.WHITELIST` (and the Apple `BackupSettings.whitelist`) exactly — note
-    // canonical `profile.hrMax` maps onto this store's `hr_max_override` pref. Lives on ProfileStore
-    // because only it knows its private pref keys; `contains` checks keep never-set fields OUT of the
-    // snapshot so restoring on another device doesn't stamp defaults over that device's real values.
-
-    /** The user-SET profile fields, keyed canonically, for the backup exporter. */
-    fun backupSnapshot(): Map<String, Any> {
-        val out = LinkedHashMap<String, Any>()
-        // #146: age is now derived from a DOB; export the current derived Int under the legacy
-        // `profile.age` key (the whitelist carries an Int, not a Date). A never-touched profile
-        // (neither key set) still stays out of the snapshot.
-        if (prefs.contains(KEY_DOB) || prefs.contains(KEY_AGE)) out["profile.age"] = age
-        if (prefs.contains(KEY_SEX)) out["profile.sex"] = sex
-        if (prefs.contains(KEY_WEIGHT)) out["profile.weightKg"] = weightKg
-        if (prefs.contains(KEY_HEIGHT)) out["profile.heightCm"] = heightCm
-        if (prefs.contains(KEY_WAIST)) out["profile.waistCm"] = waistCm
-        if (prefs.contains(KEY_HRMAX)) out["profile.hrMax"] = hrMaxOverride
-        if (prefs.contains(KEY_HR_ZONE_THRESHOLDS)) {
-            hrZoneThresholds?.let { out["profile.hrZoneThresholds"] = it.joinToString(",") }
-        }
-        return out
-    }
-
-    /**
-     * Apply a restored backup's profile fields (canonical keys, already whitelist-filtered by
-     * `BackupSettingsCodec.decode`). Missing keys leave the current values alone; every write goes
-     * through the property setters, so the usual range clamps apply.
-     */
-    fun applyBackup(values: Map<String, Any>) {
-        // #146: a restore carries only an Int age. Route it through setAge so the restored age
-        // re-anchors this device's DOB (clearing any stale local DOB) and then advances on its own —
-        // the deterministic twin of the Apple side clearing `profile.dateOfBirth` on apply.
-        (values["profile.age"] as? Number)?.let { setAge(it.toInt()) }
-        (values["profile.sex"] as? String)?.let { sex = it }
-        (values["profile.weightKg"] as? Number)?.let { weightKg = it.toDouble() }
-        (values["profile.heightCm"] as? Number)?.let { heightCm = it.toDouble() }
-        (values["profile.waistCm"] as? Number)?.let { waistCm = it.toDouble() }
-        (values["profile.hrMax"] as? Number)?.let { hrMaxOverride = it.toInt() }
-        (values["profile.hrZoneThresholds"] as? String)?.let {
-            hrZoneThresholds = it.split(",").mapNotNull(String::toIntOrNull)
-        }
-    }
-
     companion object {
         internal const val PREFS = "noop_profile"
         /** Date of birth as epoch millis — the #146 source of truth for [age]. */
         private const val KEY_DOB = "date_of_birth"
-        /** Pre-#146 age key, now kept mirrored from the DOB so the `.noopbak` whitelist (Int age)
-         *  keeps round-tripping unchanged. */
+        /** Pre-#146 age key, kept mirrored from the DOB so older installs can still migrate. */
         private const val KEY_AGE = "age"
         private const val KEY_SEX = "sex"
         private const val KEY_WEIGHT = "weight_kg"
@@ -532,8 +482,6 @@ class ProfileStore(private val prefs: SharedPreferences) {
 fun SettingsScreen(
     vm: AppViewModel,
     onOpenTestCentre: () -> Unit = {},
-    onOpenBackupSync: () -> Unit = {},
-    onOpenSelfHostedPush: () -> Unit = {},
     onOpenStepsCalibration: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -582,22 +530,12 @@ fun SettingsScreen(
         onDispose { profilePrefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    var backupBusy by remember { mutableStateOf(false) }
-    /**
-     * #1807: a restore refused ONLY for size, held with the uri that produced it so confirming can
-     * retry the SAME file. Android keeps a usable uri across the dialog, so unlike Apple there is no
-     * need to send the user back through the picker.
-     */
-    var oversizeRestore by remember { mutableStateOf<Pair<android.net.Uri, String>?>(null) }
-    // #1014 family: a failed import/export ends on a multi-sentence message whose LAST clause is the
-    // part the reader can act on. A Toast truncated it, so what survived was the SQLite banner and
-    // nothing else. Held here and shown in a dialog instead.
-    var backupFailure by remember { mutableStateOf<String?>(null) }
+    var csvExportBusy by remember { mutableStateOf(false) }
 
     // #646/#651: LogExport's zip build + file read now run on Dispatchers.IO instead of blocking the
     // caller, so these buttons no longer freeze the UI — but nothing else stopped a second tap mid-export
     // either. A big raw capture is exactly when someone taps twice, firing two zips / two chooser
-    // intents. Same disable-while-busy + spinner shape as backupBusy above, one flag per button.
+    // intents. Same disable-while-busy + spinner shape as csvExportBusy above, one flag per button.
     // Each clears in a `finally`, not after the call: they only cleared correctly before because every
     // LogExport entry point happens to wrap its body in runCatching. The guard should not depend on a
     // callee's error handling - a throw would strand the button disabled behind a spinner that never
@@ -792,57 +730,23 @@ fun SettingsScreen(
     // CardAppearance; saved on release.
     var cardOpacity by remember { mutableStateOf(NoopPrefs.cardOpacityPercent(context) / 100f) }
 
-    // SAF launchers — CreateDocument for export, OpenDocument for import.
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/zip"),
-    ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { DataBackup.exportTo(context, uri) }
-            }
-            backupBusy = false
-            result.fold(
-                onSuccess = { outcome ->
-                    // #1807: the file is written and valid either way. When the database is past the
-                    // ceiling the RESTORE path enforces, say so NOW — the alternative is finding out
-                    // during a restore, which is the one moment the original is gone. The second
-                    // sentence is the refusal's own wording, reused so this adds no untranslated copy.
-                    val note = if (outcome.overRestoreCeiling) {
-                        "Backup exported. The backup archive is too large to restore safely — " +
-                            "restoring it will ask you to confirm."
-                    } else {
-                        "Backup exported. Copy this file to your new phone and use Import there to restore everything."
-                    }
-                    Toast.makeText(context, note, Toast.LENGTH_LONG).show()
-                },
-                onFailure = { e ->
-                    // The EXPORT-side integrity refusal lands here (#1014): a corrupt store is caught
-                    // before it is archived, and the message names the CSV route that still works. That
-                    // is a next step, so it needs the dialog for the same reason the import failures do.
-                    backupFailure = "Backup problem: ${e.message}"
-                },
-            )
-        }
-    }
-
-    // CSV export — the 4-CSV WHOOP-format zip NOOP's own importers re-import (Android + Mac).
+    // CSV export — the 4-CSV WHOOP-format zip NOOP's own importer re-imports.
     val csvExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
+        if (uri == null) { csvExportBusy = false; return@rememberLauncherForActivityResult }
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 // #458: thread the registry's ACTIVE strap id — the exporter's old "my-whoop" default
                 // exported an empty zip on live-BLE installs (the engine banks under "<strapId>-noop").
                 runCatching { WhoopCsvExporter.exportZip(context, uri, vm.repo, vm.activeStrapId) }
             }
-            backupBusy = false
+            csvExportBusy = false
             result.fold(
                 onSuccess = { msg ->
                     Toast.makeText(
                         context,
-                        "$msg Re-import it via Data sources → WHOOP import, on Android or Mac.",
+                        "$msg Re-import it via Data sources → WHOOP import.",
                         Toast.LENGTH_LONG,
                     ).show()
                 },
@@ -850,31 +754,6 @@ fun SettingsScreen(
                     Toast.makeText(context, "CSV export problem: ${e.message}", Toast.LENGTH_LONG).show()
                 },
             )
-        }
-    }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) { backupBusy = false; return@rememberLauncherForActivityResult }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                DataBackup.importFrom(context, uri)
-            }
-            backupBusy = false
-            when (result) {
-                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                    context,
-                    "Backup imported. Fully close and reopen NOOP for it to take effect.",
-                    Toast.LENGTH_LONG,
-                ).show()
-                is DataBackup.ImportResult.Failed -> backupFailure = result.message
-                // #1807: refused ONLY for size, which is recoverable — offer to go ahead rather than
-                // ending on a Toast the user can do nothing about. The cap is a decompression guard
-                // against a hostile archive; a backup they just picked out of their own files is not
-                // that threat, and refusing outright strands real history.
-                is DataBackup.ImportResult.TooLarge -> oversizeRestore = uri to result.message
-            }
         }
     }
 
@@ -1967,7 +1846,7 @@ fun SettingsScreen(
         // An optional custom photo drawn full-bleed behind EVERY tab (including More), in place of the
         // day-cycle sky (precedence: image > sky > flat canvas). Pick from Photos or Browse the files; the
         // image is downscaled + kept on this phone only (NOOP is offline, so it's never uploaded), and left
-        // out of the .noopbak backup like the avatar. Reads BackgroundImageStore snapshot state, so the
+        // Stored only on this phone, like the avatar. Reads BackgroundImageStore snapshot state, so the
         // controls + the live backdrop update the instant an image is set, removed, or re-scaled.
         SettingsCard(
             icon = Icons.Outlined.Image,
@@ -2666,19 +2545,6 @@ fun SettingsScreen(
             onToggle = { advancedOpen = !advancedOpen; SettingsDisclosurePrefs.write(NoopPrefs.of(context), advancedOpen) },
         ) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.screenRowSpacing)) {
-        SettingsCard(
-            icon = Icons.Filled.CloudSync,
-            title = uiString(R.string.nav_self_hosted_push),
-            blurb = uiString(R.string.push_settings_row_detail),
-        ) {
-            NoopButton(
-                text = uiString(R.string.nav_self_hosted_push),
-                leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Secondary,
-                fullWidth = true,
-                onClick = onOpenSelfHostedPush,
-            )
-        }
         // --- Experimental · WHOOP 5 / MG --- (hidden when the user is confidently on a 4.0, #22)
         // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
         // the compatibility transition, but never render a second copy in everyday Settings.
@@ -3492,58 +3358,6 @@ fun SettingsScreen(
             }
         }
 
-        backupFailure?.let { failure ->
-            BackupFailureDialog(message = failure, onDismiss = { backupFailure = null })
-        }
-
-        oversizeRestore?.let { (pendingUri, pendingMessage) ->
-            AlertDialog(
-                onDismissRequest = { oversizeRestore = null },
-                containerColor = Palette.surfaceOverlay,
-                // The message is the sentence the refusal already carried — reused rather than replaced,
-                // so surfacing the override adds no untranslated copy. Buttons reuse existing keys.
-                text = {
-                    Text(pendingMessage, style = NoopType.subhead, color = Palette.textSecondary)
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        oversizeRestore = null
-                        backupBusy = true
-                        scope.launch {
-                            val again = withContext(Dispatchers.IO) {
-                                DataBackup.importFrom(context, pendingUri, allowOversize = true)
-                            }
-                            backupBusy = false
-                            when (again) {
-                                is DataBackup.ImportResult.NeedsRestart -> Toast.makeText(
-                                    context,
-                                    "Backup imported. Fully close and reopen NOOP for it to take effect.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                // Same reason as the first attempt: these carry a next step, and a Toast
-                                // is where a next step goes to be truncated.
-                                is DataBackup.ImportResult.Failed -> backupFailure = again.message
-                                is DataBackup.ImportResult.TooLarge -> backupFailure = again.message
-                            }
-                        }
-                    }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_restore_3cbe6d6b),
-                            color = Palette.accent,
-                        )
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { oversizeRestore = null }) {
-                        Text(
-                            uiString(R.string.l10n_settings_screen_cancel_77dfd213),
-                            color = Palette.textSecondary,
-                        )
-                    }
-                },
-            )
-        }
-
         // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
         // says so — still an improvement on the old behaviour, where the same tap silently left them set
         // with no indication either way.
@@ -3635,102 +3449,25 @@ fun SettingsScreen(
 
         SettingsCard(
             icon = Icons.Filled.Storage,
-            title = uiString(R.string.l10n_settings_screen_backup_restore_a1616284),
-            blurb = "Move all your NOOP data to another phone. Export saves everything (history, sleeps, workouts, settings) to a single file you can copy across; import replaces this phone's data with a backup.",
+            title = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
+            blurb = "Export your WHOOP-format history as a zip of CSV files you can copy across or re-import via Data sources.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Three equal-width buttons share the row (each takes a third via weight) — mirrors the
-                // iOS Backup card's three fullWidth NoopButtonStyle buttons. The busy spinner sits BELOW
-                // the row (not inside it) so it never steals a button's share of the width.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_0a116345),
-                        kind = NoopButtonKind.Primary,
-                        enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            backupBusy = true
-                            exportLauncher.launch("noop-backup-${java.time.LocalDate.now()}.noopbak")
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_import_4834caf8),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            backupBusy = true
-                            importLauncher.launch(arrayOf("*/*"))
-                        },
-                    )
-
-                    NoopButton(
-                        text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-                        kind = NoopButtonKind.Secondary,
-                        enabled = !backupBusy,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            backupBusy = true
-                            csvExportLauncher.launch("noop-export-${java.time.LocalDate.now()}.zip")
-                        },
-                    )
-                }
-
-                if (backupBusy) {
-                    NoopBusyRow()
-                }
-
-                SettingsNoteRow(
-                    icon = Icons.Filled.Info,
-                    iconTint = Palette.textTertiary,
-                    text = uiString(R.string.l10n_settings_screen_importing_overwrites_everything_currently_on_this_297b76ae),
+                NoopButton(
+                    text = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
+                    kind = NoopButtonKind.Secondary,
+                    enabled = !csvExportBusy,
+                    fullWidth = true,
+                    onClick = {
+                        csvExportBusy = true
+                        csvExportLauncher.launch("noop-export-${java.time.LocalDate.now()}.zip")
+                    },
                 )
 
-                // #644: .noopbak is a plain ZIP, not an encrypted container — anyone who gets the file
-                // can open it in any archive tool. Surface that plainly, right next to the Export
-                // button, rather than let people assume the file itself is protected once it leaves
-                // the device (e.g. dropped into a cloud-synced folder).
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = Palette.statusWarning,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d),
-                        style = NoopType.caption,
-                        color = Palette.statusWarning,
-                    )
+                if (csvExportBusy) {
+                    NoopBusyRow()
                 }
             }
-        }
-
-        // --- Automatic backups ---
-        // Discoverability signpost: the daily-backup toggle, folder picker and keep-count live on the
-        // separate Backup & Sync screen; surface an entry here, right under the one-off Backup & restore,
-        // since that's where a user looks for "turn on automatic backups".
-        SettingsCard(
-            icon = Icons.Filled.CloudSync,
-            title = uiString(R.string.l10n_settings_screen_automatic_backups_8a772f3c),
-            blurb = "Have NOOP save a dated backup to a folder every day (around 1am) and keep the last several - so if data ever corrupts, restore the newest. Point the folder at Drive/Dropbox for off-device copies. Off until you switch it on.",
-        ) {
-            NoopButton(
-                text = uiString(R.string.l10n_settings_screen_set_up_automatic_backups_00b4780c),
-                leadingIcon = Icons.Filled.CloudSync,
-                kind = NoopButtonKind.Primary,
-                fullWidth = true,
-                onClick = onOpenBackupSync,
-            )
         }
 
         // --- About ---

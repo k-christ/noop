@@ -24,14 +24,8 @@ package com.noop.analytics
  * the sixty-day fold is paid once per install instead of once per launch: measured 32.9 s -> 3.3 s on a
  * worn 60-day library, which the cold pass otherwise repaid after every relaunch.
  *
- * It stays a DERIVED cache and nothing else reads it, so the whole failure surface is one re-fold: a payload
+ * It is a DERIVED cache and nothing else reads it, so the whole failure surface is one re-fold: a payload
  * that is missing, unreadable, or written by an older fold is discarded rather than repaired.
- *
- * It still does NOT cross the `.noopbak` boundary, and must not start: the key is deliberately absent from
- * [com.noop.data.BackupSettingsCodec.WHITELIST] and its Apple twin. A restore carries the settings and the
- * record store, and this describes neither - it describes gravity rows AS THEY WERE ON ONE DEVICE. Shipping
- * it to another device would be the one way to serve a fold whose key no longer witnesses anything, which is
- * the failure every other guard here exists to prevent. A restored device simply re-folds once.
  */
 object StepsMotionCache {
     /**

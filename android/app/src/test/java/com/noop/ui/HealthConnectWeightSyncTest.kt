@@ -57,16 +57,6 @@ class HealthConnectWeightSyncTest {
         assertEquals(72.4, profile.weightKg, 1e-4)
     }
 
-    @Test
-    fun theNewKeysStayOutOfTheBackup() {
-        val profile = ProfileStore(FakeSharedPreferences())
-        profile.useHealthConnectWeight = true
-        HealthConnectWeightSync.apply(profile, listOf(hcDay("2026-09-25", 72.4)))
-        val snapshot = profile.backupSnapshot()
-        assertEquals(72.4, snapshot["profile.weightKg"] as Double, 1e-4)
-        assertFalse(snapshot.keys.any { it.contains("health", ignoreCase = true) })
-    }
-
     // In-memory SharedPreferences reproducing the read/write contract ProfileStore relies on.
     private class FakeSharedPreferences : SharedPreferences {
         private val map = HashMap<String, Any?>()

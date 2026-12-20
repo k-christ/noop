@@ -7,8 +7,8 @@ import org.junit.Test
 
 /**
  * Pure retention logic behind the scheduled debug export's "Clear scheduled exports" / keep-count
- * pruning (#642). Mirror of [BackupSyncTest]'s prune tests — same shape (stamp extraction, keep-N,
- * oldest-first) applied to the `noop-straplog-<stamp>.txt`/`.bin` pair instead of a `.noopbak` snapshot.
+ * pruning (#642): stamp extraction, keep-N, oldest-first applied to the
+ * `noop-straplog-<stamp>.txt`/`.bin` pair.
  */
 class LogExportRetentionTest {
 

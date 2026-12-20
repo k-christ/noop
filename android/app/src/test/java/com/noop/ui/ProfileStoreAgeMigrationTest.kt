@@ -2,7 +2,6 @@ package com.noop.ui
 
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,7 +57,7 @@ class ProfileStoreAgeMigrationTest {
         val profile = ProfileStore(prefs)
         profile.setAge(50)
         assertEquals(50, profile.age)
-        assertEquals("legacy age key stays mirrored for the backup whitelist", 50, prefs.getInt("age", -1))
+        assertEquals("legacy age key stays mirrored for pre-#146 installs", 50, prefs.getInt("age", -1))
     }
 
     @Test
@@ -67,34 +66,6 @@ class ProfileStoreAgeMigrationTest {
         val profile = ProfileStore(prefs)
         profile.setAge(5);   assertEquals(13, profile.age)
         profile.setAge(200); assertEquals(100, profile.age)
-    }
-
-    @Test
-    fun backupRestore_reanchorsDobFromRestoredAge() {
-        // A device with its own DOB (age 36) restores a backup carrying age 45: the restored age wins
-        // and re-anchors the DOB, then advances on its own — the twin of the Apple apply clearing the
-        // stale DOB.
-        val prefs = FakeSharedPreferences()
-        prefs.edit().putLong("date_of_birth", ProfileStore.dobForAge(36)).putInt("age", 36).apply()
-        val profile = ProfileStore(prefs)
-        profile.applyBackup(mapOf("profile.age" to 45))
-        assertEquals(45, profile.age)
-    }
-
-    @Test
-    fun backupSnapshot_exportsDerivedAgeUnderLegacyKey() {
-        val prefs = FakeSharedPreferences()
-        val profile = ProfileStore(prefs)
-        profile.setAge(45)
-        assertEquals(45, (profile.backupSnapshot()["profile.age"] as? Int))
-    }
-
-    @Test
-    fun backupSnapshot_omitsAgeForAnUntouchedProfile() {
-        // Neither DOB nor legacy age set → age stays OUT of the snapshot so a restore doesn't stamp a
-        // default 30 over the target's real value.
-        val prefs = FakeSharedPreferences()
-        assertNull(ProfileStore(prefs).backupSnapshot()["profile.age"])
     }
 
     @Test

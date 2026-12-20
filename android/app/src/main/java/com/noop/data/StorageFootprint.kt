@@ -14,10 +14,10 @@ import kotlinx.coroutines.withContext
  * rather than assuming a fixed row width. The ECG table is the wider miss of the two: 1,572 bytes a row
  * against roughly 30 for a scalar stream.
  *
- * A hand-written class over [WhoopDatabase] rather than a method on [WhoopRepository], following
- * [com.noop.push.PushDao]: the repository takes a DAO and a transactor precisely so its writes stay
- * testable without a Room runtime, and raw per-table SQL needs the open helper. Keeping it out preserves
- * that boundary instead of quietly widening it for a diagnostic.
+ * A hand-written class over [WhoopDatabase] rather than a method on [WhoopRepository]: the repository
+ * takes a DAO and a transactor precisely so its writes stay testable without a Room runtime, and raw
+ * per-table SQL needs the open helper. Keeping it out preserves that boundary instead of quietly
+ * widening it for a diagnostic.
  */
 internal class StorageFootprint(private val db: WhoopDatabase) {
 
@@ -28,8 +28,7 @@ internal class StorageFootprint(private val db: WhoopDatabase) {
      * `typeof()` at runtime rather than the declared type, and byte length via `CAST(... AS BLOB)` rather
      * than `length()`: SQLite is dynamically typed, so a column declared INTEGER can hold text, and
      * `length()` on text counts CHARACTERS while the store spends bytes. The same shape
-     * `PushSnapshotPreflight.rowEstimateExpression` uses, without its JSON-expansion factors — this
-     * measures the database, not a snapshot of it.
+     * `rowSizeTerm` uses below — this measures the database, not a snapshot of it.
      *
      * Sampled over [sampleRows] rows and multiplied by the count, never scanned: a full sum over a
      * multi-gigabyte store is exactly the read this diagnostic exists to help someone avoid. The limit is

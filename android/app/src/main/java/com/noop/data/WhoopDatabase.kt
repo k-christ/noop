@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.noop.push.PushDao
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
@@ -71,13 +70,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 abstract class WhoopDatabase : RoomDatabase() {
     abstract fun whoopDao(): WhoopDao
 
-    /** Read-only, schema-neutral snapshots for the opt-in self-hosted push worker. */
-    fun pushDao(): PushDao = PushDao(this)
-
     companion object {
         const val DB_NAME = "noop_whoop.db"
-        /** Room schema version — MUST equal the `@Database(version = …)` above. Surfaced in the backup
-         *  manifest (#1410) so an export states its schema. Bump both together on a migration. */
+        /** Room schema version — MUST equal the `@Database(version = …)` above. */
         const val SCHEMA_VERSION = 42
 
         @Volatile
@@ -91,8 +86,7 @@ abstract class WhoopDatabase : RoomDatabase() {
 
         /**
          * Close and forget the singleton so all file handles on [DB_NAME] are released.
-         * The next [get] call rebuilds against whatever file is on disk, used by
-         * [DataBackup.importFrom] to swap the database file underneath the app.
+         * The next [get] call rebuilds against whatever file is on disk.
          */
         fun close() {
             synchronized(this) {

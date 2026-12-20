@@ -999,7 +999,7 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
     var enabled by remember { mutableStateOf(settings.enabled) }
     var minutes by remember { mutableStateOf(settings.timeMinutes) }
     // Retention (#642): how many scheduled-export generations to keep before the next write prunes
-    // older ones. Same shape as BackupSyncScreen's keep-count dropdown.
+    // older ones. Same keep-count dropdown shape used by the debug export screen.
     var keep by remember { mutableStateOf(settings.keepCount) }
     var keepMenu by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
@@ -1131,8 +1131,8 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
 }
 
 /** Retention choices for the scheduled-debug-export keep-count dropdown (#642). These are lightweight
- *  text/JSONL files, not a whole-DB snapshot, so the range skews longer than BackupSyncScreen's
- *  KEEP_OPTIONS. */
+ *  text/JSONL files, not a whole-DB snapshot, so the range skews longer than the snapshot keep
+ *  options. */
 private val EXPORT_KEEP_OPTIONS = listOf(3, 7, 14, 30, 60)
 
 /**
