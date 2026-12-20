@@ -2683,13 +2683,11 @@ class WhoopRepository(
 
         /**
          * #993: whether [d]'s sleep block is a BARE aggregate , a totalSleepMin with NO efficiency and
-         * NO stage minutes beside it. That is exactly the shape HealthConnectImporter backfills under
-         * "my-whoop" (only the aggregates HC carries; sleep detail columns all null), and on a phone
-         * whose OS banks a stage-less bedtime-SCHEDULE SleepSessionRecord the total is the SCHEDULE
-         * length (the reporter's constant 450 min), a target rather than measured sleep. Session-grade
-         * rows (WHOOP CSV / Xiaomi imports, every strap-computed night) always carry efficiency and/or
-         * stages, so they never match. Shared by [mergeDaily] and the cross-source resolver so the two
-         * read paths apply ONE definition of "not real scored sleep".
+         * NO stage minutes beside it. That is the shape of an aggregate import that carries only a
+         * total, and the total can be a bedtime SCHEDULE length rather than measured sleep.
+         * Session-grade rows (WHOOP CSV imports, every strap-computed night) always carry efficiency
+         * and/or stages, so they never match. Shared by [mergeDaily] and the cross-source resolver so
+         * the two read paths apply ONE definition of "not real scored sleep".
          */
         internal fun bareSleepAggregate(d: DailyMetric): Boolean =
             d.totalSleepMin != null && d.efficiency == null &&
@@ -2935,14 +2933,10 @@ class WhoopRepository(
                     spo2Ir = d.spo2Ir ?: c.spo2Ir,
                 )
                 // #993: a BARE imported sleep total must never override a night the strap actually
-                // scored. HealthConnectImporter backfills a "my-whoop" daily row carrying ONLY
-                // totalSleepMin (efficiency / deep / rem / light all null , see its DailyMetric
-                // construction), and on a phone whose OS banks a bedtime-SCHEDULE SleepSessionRecord
-                // (stage-less, so the importer falls back to the raw session span) that total is the
-                // SCHEDULE length , the reporter's Pixel wrote a constant 450 min (= the 23:00-06:30
-                // default), a TARGET, not measured sleep. The on-open HC auto-sync races the analyze
-                // pass (the fresh day has no computed row yet, so the importer's coveredDays guard
-                // misses it), and once the 450 landed, the imports-win coalesce above kept it forever:
+                // scored. An aggregate import can land a row carrying ONLY totalSleepMin (efficiency /
+                // deep / rem / light all null), and when that total is a bedtime-SCHEDULE length it is
+                // a TARGET, not measured sleep. Once it landed, the imports-win coalesce above kept it
+                // forever:
                 // every surface read 7h30, the SleepScreen need floor (450) then made debt 0 and
                 // hours-vs-need 100, while the session rows underneath stayed correct. The per-field
                 // coalesce could even emit an internally INCONSISTENT row (import's total beside the

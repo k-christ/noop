@@ -338,10 +338,9 @@ object AnalyticsEngine {
         // owner's own worn median. null → the family-aware conversion uses the global Whoop4SkinTemp.ANCHOR_RAW,
         // so every 5/MG + pure-function caller stays byte-identical (WHOOP5 ignores the anchor entirely).
         skinTempAnchorRaw: Double? = null,
-        // #1467: 0 (default) keeps every existing caller's skin-temp "worn" gate exact-timestamp,
-        // byte-identical. IntelligenceEngine passes a non-zero value for an owner whose HR and
-        // skin-temp streams aren't co-sampled at 1 Hz (an Oura ring) — see
-        // [AnalyticsEngine.DEFAULT_OURA_WORN_TOLERANCE_SEC].
+        // #1467: 0 (default) keeps every caller's skin-temp "worn" gate exact-timestamp. A non-zero
+        // value is only for an owner whose HR and skin-temp streams aren't co-sampled at 1 Hz; a WHOOP
+        // strap streams both at 1 Hz, so it always stays 0 here.
         skinTempWornToleranceSec: Long = 0,
         // WHOOP 4.0 raw SpO2 PPG ADC samples (red/IR) for the night window (#93). The nightly red/IR
         // means over detected sleep are banked on the DailyMetric as RAW ADC — honest "the sensor
@@ -1320,10 +1319,8 @@ object AnalyticsEngine {
         // Whoop4SkinTemp.ANCHOR_RAW, so 5/MG + pure-function callers are byte-identical.
         anchorRaw: Double? = null,
         minSamples: Int = MIN_SKIN_TEMP_SAMPLES_INLINE,
-        // #1467: 0 (default) = exact-timestamp "worn" match, byte-identical to every caller before this
-        // change. A device whose HR and skin-temp streams aren't co-sampled at 1 Hz (an Oura ring)
-        // needs > 0 — see [DEFAULT_OURA_WORN_TOLERANCE_SEC]'s doc for the ground truth behind the value.
-        // IntelligenceEngine threads it per the OWNER device, never globally, so WHOOP is untouched.
+        // #1467: 0 (default) = exact-timestamp "worn" match. A device whose HR and skin-temp streams
+        // aren't co-sampled at 1 Hz needs > 0; a WHOOP strap co-samples both, so the default applies.
         wornToleranceSec: Long = 0,
     ): SkinTempFunnelDiagnostic {
         val total = skinTemp.size

@@ -187,11 +187,7 @@ object IntelligenceEngine {
         suspend fun skinTempFamily(deviceId: String): DeviceFamily = DeviceFamily.WHOOP5
 
         /** #1467: the skin-temp "worn" gate's timestamp tolerance (seconds) for [deviceId] — 0 (exact
-         *  match, the default) for a WHOOP strap, whose HR and skin-temp are one co-sampled 1 Hz stream.
-         *  An Oura ring streams the two on independent clocks (dense HR, ~1/min skin-temp), so an exact-
-         *  second match only ever caught a fraction of real worn samples. [RegistryDayOwnerSource]
-         *  resolves a positively-identified Oura device to [AnalyticsEngine.DEFAULT_OURA_WORN_TOLERANCE_SEC].
-         *  Mirrors the Swift `IntelligenceEngine.skinTempWornToleranceSec(forOwner:devices:)`. */
+         *  match) for a WHOOP strap, whose HR and skin-temp are one co-sampled 1 Hz stream. */
         suspend fun skinTempWornToleranceSec(deviceId: String): Long = 0
 
         /** The registered WHOOP family for [deviceId] — WHOOP4 or WHOOP5 for a positively-identified strap,
@@ -1420,15 +1416,10 @@ object IntelligenceEngine {
             // floor (no matched sleep) logs nil and the line is skipped. Logging only , no scoring change.
             // Counts/bpm only; no timestamps or PII (the diag sink also scrubs). Byte-identical to Swift.
             for (l in rhrDiagLines(day, res.daily.restingHr, hr, res.sleepSessions)) dayDiag(l)
-            // #103/queue-11a: SpO₂ candidate nightly mean. Only computed when the display toggle is ON,
-            // and the transform is device-conditional (com.noop.data.DeviceBrandCatalog.isOura, same
-            // idiom OuraRespScale.isRingRateStream uses): a WHOOP owner averages the in-band (70–100)
-            // `spo2_candidate_82` V18Aux byte; an Oura owner averages the ring's own `0x6F` SpO2 (`spo2`,
-            // already fetched above for `nightlySpo2RawMeans`) through the ceiling@100 transform — see
-            // `AnalyticsEngine.nightlySpo2CeilingMean`'s doc for why ceiling@100 is queue 11a's starting
-            // choice. null on a WHOOP 4.0 (no v18 aux stream) with no candidate decode, an Oura night with
-            // no in-window plausible sample, or when the toggle is OFF. Persisted to metricSeries as
-            // "spo2_candidate" in pass 2, never to `spo2Pct`.
+            // #103/queue-11a: SpO₂ candidate nightly mean. Only computed when the display toggle is ON:
+            // average the in-band (70–100) `spo2_candidate_82` V18Aux byte. null on a WHOOP 4.0 (no v18
+            // aux stream) with no candidate decode, or when the toggle is OFF. Persisted to metricSeries
+            // as "spo2_candidate" in pass 2, never to `spo2Pct`.
             if (spo2CandidateDisplay) {
                 // Lifted into [spo2CandidateMean] rather than inlined: `analyzeRecentOnCpu` sits within ~100
                 // bytes of the JVM's 64 KB per-method ceiling, and this block plus the #1575 trace recorders

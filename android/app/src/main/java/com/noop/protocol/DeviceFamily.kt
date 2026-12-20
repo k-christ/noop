@@ -115,7 +115,7 @@ enum class DeviceFamily {
          * (e.g. "Oura", "Apple") — [DeviceFamily] has only [WHOOP4]/[WHOOP5], so it cannot represent
          * "not a WHOOP", and letting such a device fall through to [WHOOP5] is exactly the #171
          * mistake (a family question answered by a fall-through rather than by evidence). The row
-         * already carries the answer: `PairedDevice.brand` is set from `DeviceBrandCatalog`.
+         * already carries the answer in `PairedDevice.brand`.
          *
          * A null/empty brand or the legacy "WHOOP" label (written identically for 4.0 and 5/MG)
          * carries no non-WHOOP signal, so it defers to [forRegistryModel]. Callers that need a

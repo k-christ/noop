@@ -4,12 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Pins the Workouts "Src" column badge to the real stored origins. The bug (#53): Health Connect
- * workouts showed the "Apple" pill because the badge was a binary `isWhoop ? "Whoop" : "Apple"`.
- * These cases mirror exactly what the importers write:
- *   - WhoopCsvImporter      → deviceId/source "my-whoop"
- *   - AppleHealthImporter   → deviceId "apple-health", source "Apple Health"
- *   - HealthConnectImporter → deviceId/source "health-connect"
+ * Pins the Workouts "Src" column badge to the real stored origins. The bug (#53): a non-WHOOP workout
+ * showed the "Apple" pill because the badge was a binary `isWhoop ? "Whoop" : "Apple"`. In this fork the
+ * only device source is WHOOP, and anything unrecognised is honestly "Other" rather than a brand.
  */
 class WorkoutSourceLabelTest {
 
@@ -19,19 +16,12 @@ class WorkoutSourceLabelTest {
     }
 
     @Test
-    fun appleHealth_isLabelledApple() {
-        // deviceId "apple-health" with the human label "Apple Health" — must NOT fall through to HC.
-        assertEquals("Apple", workoutSourceLabel("apple-health", "Apple Health"))
+    fun reAddedStrapId_isStillWhoop() {
+        assertEquals("Whoop", workoutSourceLabel("whoop-C0FFEE", "my-whoop"))
     }
 
     @Test
-    fun healthConnect_isLabelledHC_notApple() {
-        // The regression under test: this used to come back "Apple".
-        assertEquals("HC", workoutSourceLabel("health-connect", "health-connect"))
-    }
-
-    @Test
-    fun unknownSource_fallsBackToApple() {
-        assertEquals("Apple", workoutSourceLabel("", ""))
+    fun unknownSource_fallsBackToOther() {
+        assertEquals("Other", workoutSourceLabel("", ""))
     }
 }

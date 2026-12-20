@@ -22,9 +22,8 @@ import java.time.LocalDate
 // buzz, and upserts the session's [LiveSessionRow] at start (endTs null) and again at end (totals).
 // Design contract: docs/superpowers/specs/2026-07-04-live-sessions-design.md.
 //
-// Every side effect comes in as a closure (read-bpm / buzz / persist / realtime-HR arming), the same
-// dependency style StandardHrSource uses (liveSink/persist), so the runner is constructible in a JVM
-// test with fakes and no Android framework. The engine stays the single source of coaching truth —
+// Every side effect comes in as a closure (read-bpm / buzz / persist / realtime-HR arming), so the
+// runner is constructible in a JVM test with fakes and no Android framework. The engine stays the single source of coaching truth —
 // the runner never invents a cue, never re-times one, and drops (never queues) a cue whose predecessor
 // is still buzzing out, so the wrist can never receive a stale or stacked signal.
 //

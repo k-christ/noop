@@ -979,13 +979,7 @@ interface WhoopDao : DeviceRegistryDao {
     @Query("SELECT * FROM dailyMetric WHERE deviceId = :deviceId ORDER BY day ASC")
     fun daysFlow(deviceId: String): Flow<List<DailyMetric>>
 
-    /**
-     * Every distinct source id with at least one cached daily row. The Health Connect backfill's
-     * covered-days gate filters these to the strap-native ids
-     * (HealthConnectImporter.isStrapNativeSourceId), so its #112 skip-set also covers an actively
-     * paired strap's "whoop-<mac>" / "whoop-<mac>-noop" rows — not just the canonical
-     * "my-whoop" / "my-whoop-noop" pair.
-     */
+    /** Every distinct source id with at least one cached daily row (diagnostics / owner resolution). */
     @Query("SELECT DISTINCT deviceId FROM dailyMetric")
     suspend fun dailyMetricDeviceIds(): List<String>
 

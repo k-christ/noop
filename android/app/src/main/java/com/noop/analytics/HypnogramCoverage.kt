@@ -8,18 +8,17 @@ import org.json.JSONArray
  * WHY THIS EXISTS. A session's stage timeline is supposed to TILE its span — `SleepStageTotals` says so
  * explicitly ("the segment stages noop stores ... TILE the window ... Σ stage minutes equals the clock
  * span"), and every consumer is written as though it does. One producer breaks that invariant: a
- * device-PROVIDED hypnogram assembled from records that arrived INCOMPLETE. The Oura path
- * ([com.noop.oura.OuraSleepSessionMapping]) merges only CONTIGUOUS codes, so a sleep-phase page that
- * never arrived leaves a hole in `stagesJSON` while `startTs`/`endTs` still span the whole night. The
- * result is a session that looks well-formed — non-empty, many segments, a plausible efficiency — but
- * describes a fraction of the night it claims.
+ * device-PROVIDED hypnogram assembled from records that arrived INCOMPLETE. Such a mapping merges only
+ * CONTIGUOUS codes, so a sleep-phase page that never arrived leaves a hole in `stagesJSON` while
+ * `startTs`/`endTs` still span the whole night. The result is a session that looks well-formed —
+ * non-empty, many segments, a plausible efficiency — but describes a fraction of the night it claims.
  *
- * Measured on 31 consecutive ring nights, 8 of them came in under 95% and one covered 23% of its own
- * span (601 min claimed, 140 min of segments). Downstream that night was stored as 70 minutes of sleep
- * against a paired strap's 494, and nothing flagged it: the merge's richness rule tests only that stages
- * are PRESENT, and Rest's two confidence guards are `gravitySparse` (inert here — Oura stores no gravity
- * at all, so `isGravitySparse` returns false for every ring night) and the #H9 restorative floor (needs
- * efficiency >= 0.85; the holed night read 0.50).
+ * Measured over 31 consecutive provided-hypnogram nights, 8 came in under 95% and one covered 23% of
+ * its own span (601 min claimed, 140 min of segments). Downstream that night was stored as 70 minutes
+ * of sleep against a paired strap's 494, and nothing flagged it: the merge's richness rule tests only
+ * that stages are PRESENT, and Rest's two confidence guards (gravity sparsity, inert for a device that
+ * stores no gravity, and the #H9 restorative floor needing efficiency >= 0.85, where the holed night
+ * read 0.50) both passed.
  *
  * So the missing quantity is not a new measurement — it is a RATIO of two numbers already stored.
  * Nothing here is persisted and no migration is needed: coverage is derived on read, which also means it

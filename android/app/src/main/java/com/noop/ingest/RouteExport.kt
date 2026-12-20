@@ -7,9 +7,8 @@ import kotlin.math.floor
 import kotlin.math.roundToLong
 
 /**
- * Export a recorded GPS workout route to a standard interchange file (GPX 1.1 or FIT), the sibling of
- * [ActivityFileImporter]. Pure JVM — no Android/Room/UI types — so it unit-tests off-device and stays the
- * byte-for-byte twin of the Swift `RouteExporter` in `Packages/StrandImport`.
+ * Export a recorded GPS workout route to a standard interchange file (GPX 1.1 or FIT) for Strava /
+ * Garmin Connect and similar tools. Pure JVM — no Android/Room/UI types — so it unit-tests off-device.
  *
  * FIDELITY NOTE: the stored route ([com.noop.analytics.RouteMath] polyline) is lat/lon ONLY — no per-point
  * timestamp, elevation, speed, or HR is persisted (see the workout's `routePolyline`). So an export carries
@@ -81,8 +80,7 @@ object RouteExport {
     }
 
     /** A minimal but well-formed FIT activity file: file_id, one record per point, lap, session,
-     *  activity, and the trailing CRC-16. Decodes back through [ActivityFileImporter]/FIT and imports into
-     *  Strava / Garmin Connect. */
+     *  activity, and the trailing CRC-16, ready to import into Strava / Garmin Connect. */
     fun buildFit(
         points: List<Point>,
         startTs: Long,

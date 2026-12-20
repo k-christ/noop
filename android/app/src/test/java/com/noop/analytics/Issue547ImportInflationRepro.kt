@@ -186,30 +186,30 @@ class Issue547ImportInflationRepro {
         println("Issue547ImportInflationRepro (3): analyzeDay matched=0 total=null despite a stored 721-in-bed apple-health dict session")
     }
 
-    // (4) The dashboard merge can only inject the CORRECT asleep (414) from Apple — never 721. ──────────
+    // (4) The dashboard merge can only inject the CORRECT asleep (414) from the import — never 721. ─────
     @Test
-    fun mergeDaily_appleRowInjectsAsleep414_neverInBed721() {
+    fun mergeDaily_importedRowInjectsAsleep414_neverInBed721() {
         val day = "2026-06-21"
-        // The Apple importer writes DailyMetric(totalSleepMin = asleepMin) under "apple-health" — the REAL
-        // asleep, 414 (AppleHealthImporter.kt: totalSleepMin = d.asleepMin). It NEVER writes the in-bed 721.
-        val appleDaily = DailyMetric(deviceId = "apple-health", day = day, totalSleepMin = asleepMin)
+        // The WHOOP CSV import writes DailyMetric(totalSleepMin = asleepMin) under "my-whoop" — the REAL
+        // asleep, 414. It NEVER writes the in-bed 721.
+        val importedDaily = DailyMetric(deviceId = "my-whoop", day = day, totalSleepMin = asleepMin)
         // A computed strap row that (per the #547 bad-clock theory) holds the inflated 721 in-bed total.
         val computedDaily = DailyMetric(deviceId = "my-whoop-noop", day = day, totalSleepMin = inBedMin)
 
         // mergeDaily coalesces imported-over-computed: total = imported.total ?: computed.total.
-        val merged = WhoopRepository.mergeDaily(imported = listOf(appleDaily), computed = listOf(computedDaily))
+        val merged = WhoopRepository.mergeDaily(imported = listOf(importedDaily), computed = listOf(computedDaily))
         assertEquals("one merged day", 1, merged.size)
         assertEquals(
-            "an Apple row CORRECTS the day to 414 (asleep) — the import is a fix, not the cause of 721",
+            "an imported row CORRECTS the day to 414 (asleep) — the import is a fix, not the cause of 721",
             asleepMin, merged.first().totalSleepMin!!, 0.001,
         )
         assertTrue(
-            "the only way 721 survives the merge is when Apple has NO asleep for the day — then the COMPUTED 721 shows through",
+            "the only way 721 survives the merge is when the import has NO asleep for the day — then the COMPUTED 721 shows through",
             WhoopRepository.mergeDaily(
-                imported = listOf(DailyMetric(deviceId = "apple-health", day = day, totalSleepMin = null)),
+                imported = listOf(DailyMetric(deviceId = "my-whoop", day = day, totalSleepMin = null)),
                 computed = listOf(computedDaily),
             ).first().totalSleepMin == inBedMin,
         )
-        println("Issue547ImportInflationRepro (4): Apple row merges to 414 (the fix); 721 only survives from the COMPUTED side")
+        println("Issue547ImportInflationRepro (4): imported row merges to 414 (the fix); 721 only survives from the COMPUTED side")
     }
 }

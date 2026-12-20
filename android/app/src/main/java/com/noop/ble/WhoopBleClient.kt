@@ -12647,9 +12647,8 @@ class WhoopBleClient(
 
     /**
      * Write a line into the SAME in-app strap-log ring buffer the user exports via [exportLogText],
-     * from an ISOLATED BLE source (e.g. [StandardHrSource]) that must never import or share state with
-     * this client. The coordinator injects this as a closure so generic-HR lifecycle lines land in the
-     * one log the user copies for a bug report. (Issue #421 — the generic-HR path used to be invisible.)
+     * from an isolated source that must never import or share state with this client. Injected as a
+     * closure so source lifecycle lines land in the one log the user copies for a bug report.
      */
     fun externalLog(s: String, domain: com.noop.testcentre.TestDomain? = null) { log(s, domain) }
 
@@ -12694,10 +12693,9 @@ class WhoopBleClient(
 //   • MAC: keep the first + LAST octet, mask the four unique middle octets. The regex captures exactly
 //     TWO groups — group 1 (first octet) and group 2 (last octet) — so the replacement must reference
 //     $1 and $2. (#421: this previously referenced `$3`, which doesn't exist, so the moment any RAW MAC
-//     was logged — e.g. a generic-HR strap's `device.address` in StandardHrSource.connectToDevice — the
-//     replace() threw IndexOutOfBoundsException("No group 3"), and the thrown exception aborted that
-//     strap's activation. The WHOOP path never hit it because it only ever logs "WHOOP <serial>", never
-//     a raw MAC, so the bug was invisible until a Polar H10 / other 0x180D strap was used.)
+//     was logged the replace() threw IndexOutOfBoundsException("No group 3") and aborted that strap's
+//     activation. The WHOOP path never hit it because it only ever logs "WHOOP <serial>", never a raw
+//     MAC.)
 //   • WHOOP serial: the device name carries it ("WHOOP 4C1594026"). This used to require a DIGIT straight
 //     after "WHOOP ", but real serials start with letters as often as digits - a field log had
 //     "WHOOP MGB0779473" sitting unredacted next to a masked "WHOOP 4C1594026". Any alnum run of 6+ that
@@ -12750,15 +12748,6 @@ private val PII_DEVICE_NAME_RE = Regex("[\\p{L}\\p{N}_.\\-]+(['\u2019]s\\s+(?i:w
 private val PII_ADOPTED_ID_NOOP_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
 private val PII_ADOPTED_ID_RE = Regex("whoop-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
-/**
- * #2092: an Oura device id (`oura-<serial>`) is the same #1303 gap as [PII_ADOPTED_ID_RE], for the OTHER
- * brand. Neither WHOOP rule above matches it, since the prefix isn't "whoop-". Exact same shape (3-char
- * prefix + "…", matching [com.noop.data.OuraSerialIdentity.logSafe]) and the same `-noop`-suffix
- * pair, since the computed-sibling suffix is brand-agnostic — an Oura device gets a `oura-<serial>-noop`
- * sibling the same way a WHOOP strap does.
- */
-private val PII_OURA_ADOPTED_ID_NOOP_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}(-noop)")
-private val PII_OURA_ADOPTED_ID_RE = Regex("oura-([A-Za-z0-9]{3})[A-Za-z0-9-]{3,}")
 
 /**
  * Builds the 9-byte WHOOP 4.0 SET_ALARM_TIME (cmd 66) payload.
@@ -13022,10 +13011,6 @@ internal fun redactStrapLogPii(s: String): String = try {
         // for an adopted id. The -noop form runs before the general one so the sibling suffix survives.
         .replace(PII_ADOPTED_ID_NOOP_RE, "whoop-$1…$2")
         .replace(PII_ADOPTED_ID_RE, "whoop-$1…")
-        // #2092: the Oura twin of the two rules above. Order vs. the WHOOP pair is not load-bearing - the
-        // two prefixes never overlap.
-        .replace(PII_OURA_ADOPTED_ID_NOOP_RE, "oura-$1…$2")
-        .replace(PII_OURA_ADOPTED_ID_RE, "oura-$1…")
         // Last: the name rule keys on literal text no earlier rule produces or consumes, so it neither
         // masks a substitution marker nor depends on one.
         .replace(PII_DEVICE_NAME_RE, "<name>$1")
