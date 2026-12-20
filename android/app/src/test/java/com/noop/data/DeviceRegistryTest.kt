@@ -116,7 +116,6 @@ class DeviceRegistryTest {
             deletedTables += "scoreInputProvenance" to deviceId
         }
         override suspend fun deleteSleepStatesFor(deviceId: String) { deletedTables += "sleepStateSample" to deviceId }
-        override suspend fun deleteLabMarkersFor(deviceId: String) { deletedTables += "labMarker" to deviceId }
         override suspend fun deleteLiveSessionsFor(deviceId: String) { deletedTables += "liveSession" to deviceId }
         override suspend fun deleteDismissedWorkoutsFor(deviceId: String) { deletedTables += "dismissedWorkout" to deviceId }
         override suspend fun deleteDismissedSleepsFor(deviceId: String) { deletedTables += "dismissedSleep" to deviceId }
@@ -156,7 +155,6 @@ class DeviceRegistryTest {
             for ((day, row) in owners) if (row.deviceId == from) owners[day] = row.copy(deviceId = to)
         }
         override suspend fun reKeySleepStates(from: String, to: String) {}
-        override suspend fun reKeyLabMarkers(from: String, to: String) {}
         override suspend fun reKeyLiveSessions(from: String, to: String) {}
         override suspend fun reKeyDismissedWorkouts(from: String, to: String) {}
         override suspend fun reKeyDismissedSleeps(from: String, to: String) {}
@@ -328,7 +326,7 @@ class DeviceRegistryTest {
             "event", "battery", "dailyMetric", "sleepSession",
             "journal", "workout", "appleDaily", "metricSeries", "dayOwnership",
             "scoreInputProvenance",
-            "sleepStateSample", "labMarker", "liveSession", "dismissedWorkout", "dismissedSleep",
+            "sleepStateSample", "liveSession", "dismissedWorkout", "dismissedSleep",
             // v38-apple-step-hour: hourly Apple-Health steps. No Android importer writes this table, but a
             // `.noopbak` restored from iOS carries its rows — and THIS path is "Remove Apple Health
             // imported data", so leaving them behind would be the plainest form of the defect.

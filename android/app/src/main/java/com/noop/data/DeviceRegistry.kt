@@ -139,7 +139,6 @@ class DeviceRegistry(
         dao.reKeyMetricSeries(from, to); dao.deleteMetricSeriesFor(from)
         dao.reKeyDayOwnership(from, to); dao.deleteDayOwnershipFor(from)
         dao.reKeySleepStates(from, to); dao.deleteSleepStatesFor(from)
-        dao.reKeyLabMarkers(from, to); dao.deleteLabMarkersFor(from)
         dao.reKeyLiveSessions(from, to); dao.deleteLiveSessionsFor(from)
         dao.reKeyDismissedWorkouts(from, to); dao.deleteDismissedWorkoutsFor(from)
         dao.reKeyDismissedSleeps(from, to); dao.deleteDismissedSleepsFor(from)
@@ -198,7 +197,7 @@ class DeviceRegistry(
      * The table set is EVERY device-keyed table of [WhoopDatabase]: hrSample, rrInterval, spo2Sample,
      * skinTempSample, respSample, gravitySample, stepSample, ppgHrSample, ppgWaveformSample,
      * ecgWaveformSample, event, battery, dailyMetric,
-     * sleepSession, journal, workout, appleDaily, metricSeries, dayOwnership, sleepStateSample, labMarker,
+     * sleepSession, journal, workout, appleDaily, metricSeries, dayOwnership, sleepStateSample,
      * liveSession, dismissedWorkout, dismissedSleep. DeviceRegistryTest.deleteDeviceDataCallsEveryDaoDeleteMethod
      * guards completeness (fails if a delete*For DAO method isn't wired in here).
      */
@@ -227,7 +226,6 @@ class DeviceRegistry(
             dao.deleteDayOwnershipFor(id)
             dao.deleteScoreInputProvenanceFor(id)
             dao.deleteSleepStatesFor(id)
-            dao.deleteLabMarkersFor(id)
             dao.deleteLiveSessionsFor(id)
             dao.deleteDismissedWorkoutsFor(id)
             dao.deleteDismissedSleepsFor(id)

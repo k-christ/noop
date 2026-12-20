@@ -93,7 +93,6 @@ class SourceCoordinatorAdoptionTest {
         override suspend fun deleteAppleStepHoursFor(deviceId: String) {}
         override suspend fun deleteMetricSeriesFor(deviceId: String) {}
         override suspend fun deleteSleepStatesFor(deviceId: String) {}
-        override suspend fun deleteLabMarkersFor(deviceId: String) {}
         override suspend fun deleteLiveSessionsFor(deviceId: String) {}
         override suspend fun deleteDismissedWorkoutsFor(deviceId: String) {}
         override suspend fun deleteDismissedSleepsFor(deviceId: String) {}
@@ -135,7 +134,6 @@ class SourceCoordinatorAdoptionTest {
             for ((day, row) in owners) if (row.deviceId == from) owners[day] = row.copy(deviceId = to)
         }
         override suspend fun reKeySleepStates(from: String, to: String) {}
-        override suspend fun reKeyLabMarkers(from: String, to: String) {}
         override suspend fun reKeyLiveSessions(from: String, to: String) {}
         override suspend fun reKeyDismissedWorkouts(from: String, to: String) {}
         override suspend fun reKeyDismissedSleeps(from: String, to: String) {}
