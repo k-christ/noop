@@ -5,7 +5,6 @@ import com.noop.data.EventRow
 import com.noop.data.GravitySample
 import com.noop.data.V18AuxRow
 import com.noop.data.HrSample
-import com.noop.data.OuraRespScale
 import com.noop.data.SkinTempSample
 import com.noop.data.Spo2Sample
 import com.noop.data.RespSample
@@ -288,34 +287,6 @@ object AnalyticsEngine {
     const val VENDOR_RESP_MIN_SPAN_S = 3_600L
 
     /**
-     * The night's respiratory rate (breaths/min) from a strap's OWN per-window rate rows, or null when
-     * the night has too little of it to summarise. Pure → unit-testable, and byte-twinned in Swift.
-     *
-     * This is NOT the RSA estimate `SleepStager.respRateFromRR` computes: these rows are a measurement
-     * the device made and NOOP decoded (the Oura ring's 0x6A `breath`, stored in milli-bpm), so the
-     * question is coverage, not method. The night's value is the MEDIAN of the rows that fall inside a
-     * matched in-bed session — the same statistic the ledger this decode was validated with used, and
-     * robust to the odd out-of-band record.
-     *
-     * Two guards, both about representativeness rather than trust:
-     *  * the in-session rows must SPAN at least [VENDOR_RESP_MIN_SPAN_S]. A record cadence is not a
-     *    reliable proxy for coverage (real nights hold both ~30 s and ~296 s spacing), so the gate is on
-     *    the time the rows actually cover: a 36-minute tail of a night is not that night's respiration,
-     *    and it would enter the personal baseline as though it were.
-     *  * the median must land inside `SleepStager.respPlausibleRangeBpm` (8–25), the SAME band the RSA
-     *    path is clamped to, so one corrupt record can never publish an impossible rate.
-     */
-    fun vendorRespRateBpm(rows: List<RespSample>, sessions: List<Pair<Long, Long>>): Double? {
-        if (rows.isEmpty() || sessions.isEmpty()) return null
-        val inSession = rows.filter { r -> sessions.any { r.ts >= it.first && r.ts <= it.second } }
-        val first = inSession.minOfOrNull { it.ts } ?: return null
-        val last = inSession.maxOfOrNull { it.ts } ?: return null
-        if (last - first < VENDOR_RESP_MIN_SPAN_S) return null
-        val median = HrvAnalyzer.median(inSession.map { OuraRespScale.breathsPerMin(it.raw) })
-        return if (median in SleepStager.respPlausibleRangeBpm) median else null
-    }
-
-    /**
      * Analyze one day's streams into a [DayResult].
      *
      * @param day the calendar day (UTC) this metric is for; a sleep session is
@@ -335,12 +306,6 @@ object AnalyticsEngine {
         hr: List<HrSample> = emptyList(),
         rr: List<RrInterval> = emptyList(),
         resp: List<RespSample> = emptyList(),
-        // The strap's OWN per-window respiratory RATE rows, when it measures one (the Oura ring's 0x6A
-        // `breath`, stored in milli-bpm — see [com.noop.data.OuraRespScale]). Kept separate from [resp]
-        // on purpose: [resp] is the WHOOP raw respiration ADC WAVEFORM the stager peak-detects, a
-        // different quantity that must never be pooled with a rate. Empty for every WHOOP night, which
-        // therefore scores exactly as before.
-        vendorResp: List<RespSample> = emptyList(),
         gravity: List<GravitySample> = emptyList(),
         steps: List<StepSample> = emptyList(),
         // Calendar-day-scoped overrides for the ADDITIVE daily totals (steps + activeKcalEst) AND
@@ -755,22 +720,11 @@ object AnalyticsEngine {
         // over [start, end]; the night's value = median of finite per-session
         // estimates; null only when no session yields a finite estimate.
         //
-        // A DEVICE-MEASURED rate wins over that estimate when the night has one. [vendorResp] carries a
-        // strap's own respiratory-rate rows — today the Oura ring's 0x6A `breath`, one value per sleep
-        // window, computed by the ring's firmware rather than derived here (see [vendorRespRateBpm]).
-        // Preferring it is not a close call: on a ring night the RSA estimate is built from BANKED R-R,
-        // where shuffling or reversing the night returns the same 13.3333 bpm — it carries no breathing
-        // information at all. A WHOOP night passes no [vendorResp], so it keeps the RSA path verbatim.
         val respRateDaily: Double? = run {
-            val vendor = vendorRespRateBpm(vendorResp, matched.map { it.start to it.end })
-            if (vendor != null) {
-                vendor
-            } else {
-                val perSession = matched
-                    .map { SleepStager.respRateFromRR(rr, it.start, it.end) }
-                    .filter { it.isFinite() }
-                if (perSession.isEmpty()) null else HrvAnalyzer.median(perSession)
-            }
+            val perSession = matched
+                .map { SleepStager.respRateFromRR(rr, it.start, it.end) }
+                .filter { it.isFinite() }
+            if (perSession.isEmpty()) null else HrvAnalyzer.median(perSession)
         }
 
         // sleepStart/sleepEnd available for callers wiring sleep_start/end columns.
@@ -1236,56 +1190,6 @@ object AnalyticsEngine {
     }
 
     /**
-     * The plausible range for a raw Oura `0x6F` SpO2 sample before the ceiling transform below excludes
-     * the mis-scaled `dc_raw`/perfusion-channel contamination (-1016 .. 11,709,098, OURA_PROTOCOL.md
-     * §6.5.0.1) by three orders of magnitude. Same bounds as the Swift
-     * `AnalyticsEngine.spo2SingleChannelPlausible` (kept in sync manually).
-     */
-    internal val SPO2_SINGLE_CHANNEL_PLAUSIBLE = 50..110
-
-    /**
-     * Nightly **ceiling@100** mean of the Oura ring's own decoded SpO2 (`Spo2Sample.red`, `0x6F`) over
-     * the detected in-bed [sessions], paired with the sample count it rests on — or null when no
-     * plausible sample fell inside any span. Oura twin of [nightlySpo2CandidateMean] above; queue 11a's
-     * starting transform.
-     *
-     * WHY CEILING@100, NOT RAW OR THE OFFSET+CLAMP FIT. `0x6F`'s raw wire mean carries a consistent
-     * positive bias — 20-48% of samples on a contamination-clean night read above the physical 100%
-     * ceiling (OURA_PROTOCOL.md §6.5.0.1) — so the raw mean is the ONE transform that has missed the Oura
-     * app's own displayed value on every full-tier paired night measured so far (1/3 as of 2026-08-22,
-     * see §6.5.0). `min(sample, 100)` applied PER-SAMPLE before averaging (a clamp on the aggregate mean
-     * is a different, wrong number) has round-matched the app's displayed value on all 3 of those nights.
-     * Not a validated calibration (n=3, only the rounded integer) — per the derived-biosignal rule
-     * (CLAUDE.md), this ships the same way `spo2_candidate_82` ships: diagnostic-only, gated behind the
-     * display toggle, never written to `spo2Pct`, never scored.
-     *
-     * Gated to [SPO2_SINGLE_CHANNEL_PLAUSIBLE] (50..110) BEFORE the ceiling is applied, so a contaminated
-     * row (down to -1016) cannot drag the mean down — the ceiling alone only guards the top of the range.
-     *
-     * The mean is ROUNDED (`roundToInt()`), not floored — same fix, same reasoning, as
-     * [nightlySpo2CandidateMean] just above (found 2026-08-24 comparing a live-persisted 08-23/24 row
-     * against the Oura app: the transform's precise mean, 97.97, round-matched the app's 98%, but the
-     * shipped `sum / kept` integer division floored it to 97, a spurious miss). Byte-parity twin of the
-     * Swift `nightlySpo2CeilingMean`.
-     */
-    internal fun nightlySpo2CeilingMean(
-        sessions: List<DetectedSleep>,
-        spo2: List<Spo2Sample>,
-    ): Pair<Int, Int>? {
-        if (sessions.isEmpty() || spo2.isEmpty()) return null
-        var sum = 0L
-        var kept = 0
-        for (s in spo2) {
-            if (s.red !in SPO2_SINGLE_CHANNEL_PLAUSIBLE) continue
-            if (sessions.none { s.ts in it.start..it.end }) continue
-            sum += minOf(s.red, 100)
-            kept += 1
-        }
-        if (kept == 0) return null
-        return Pair((sum.toDouble() / kept.toDouble()).roundToInt(), kept)
-    }
-
-    /**
      * #1169 SHADOW METRIC: the primary-session MEAN resting HR — window each detected sleep session's HR
      * samples to `[start, end)` and delegate to the #1174-defined [PrimarySessionRestingHR.meanHR] (that
      * definition is UNCHANGED). IntelligenceEngine stores the result beside the shipped nightly HR FLOOR
@@ -1400,19 +1304,6 @@ object AnalyticsEngine {
                 return s
             }
     }
-
-    /**
-     * #1467: how far apart (seconds) a valid HR sample may sit from a skin-temp sample and still mark
-     * it "worn", when the caller opts in via [wornToleranceSec] > 0. Ground-truthed against a 7-night
-     * Oura gap: exact-timestamp co-occurrence (tolerance 0) landed every one of those nights just under
-     * [MIN_SKIN_TEMP_SAMPLES_INLINE] (155-296 kept, floor 300) despite 269-675 raw skin-temp samples
-     * and 3,900-14,600 valid HR samples each night — the ring's HR and skin-temp channels are
-     * independently clocked, unlike a WHOOP strap's single co-sampled per-second stream, so only
-     * ~40-55% of timestamps coincide exactly by chance. A ±2 s window alone recovered every real
-     * (non-fragment) night comfortably past the floor (622-635 kept); this default carries margin. See
-     * worklog/BOARD.md queue 11b and worklog/analysis/2026-08-19-1745-oura-app-skintemp-groundtruth-check.txt.
-     */
-    const val DEFAULT_OURA_WORN_TOLERANCE_SEC = 5L
 
     /**
      * Read-only skin-temp funnel for one night (#752). Re-runs the SAME wear/window/range gates

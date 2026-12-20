@@ -72,8 +72,5 @@ class RegistryDayOwnerSource(private val registry: DeviceRegistry) : Intelligenc
     // registry lookup skinTempFamily uses; deliberately its own small helper rather than folding into
     // DeviceFamily, which has no Oura case (#1086) and a tolerance-in-seconds isn't a temperature-scale
     // concern. Mirrors the Swift IntelligenceEngine.skinTempWornToleranceSec(forOwner:devices:).
-    override suspend fun skinTempWornToleranceSec(deviceId: String): Long {
-        val d = registry.all().firstOrNull { it.id == deviceId }
-        return if (d?.brand == "Oura") AnalyticsEngine.DEFAULT_OURA_WORN_TOLERANCE_SEC else 0
-    }
+    override suspend fun skinTempWornToleranceSec(deviceId: String): Long = 0
 }

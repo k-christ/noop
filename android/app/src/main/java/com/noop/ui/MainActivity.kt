@@ -643,45 +643,6 @@ object NoopPrefs {
         of(context).edit().putBoolean(KEY_DEBUG_LOGGING, enabled).apply()
     }
 
-    /** Whether a connecting Polar strap logs the model NOOP identifies it as (+ its PMD/HRV capability
-     *  summary) to the strap log. Default off; the Test Centre only exposes it when a Polar strap is
-     *  paired. Diagnostic-only — nothing gates behaviour on it. Twin of iOS AppModel.polarDebugLoggingKey. */
-    const val KEY_POLAR_DEBUG_LOGGING = "noop.polarDebugLogging"
-
-    fun polarDebugLogging(context: Context): Boolean =
-        of(context).getBoolean(KEY_POLAR_DEBUG_LOGGING, false)
-
-    fun setPolarDebugLogging(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_POLAR_DEBUG_LOGGING, enabled).apply()
-    }
-
-    /** #1284 residual 3 (EXPERIMENTAL, default OFF): generation-side 0x49-onset keying for Oura sleep. When
-     *  on, an Oura hypnogram persist keys its startTs on the rounded 0x49 onset and a completeness guard
-     *  suppresses/replaces a duplicate re-serve BEFORE it is banked. A hardware-validation toggle; no effect
-     *  without an Oura ring. Twin of iOS AppModel.ouraOnsetKeyingKey. */
-    const val KEY_OURA_ONSET_KEYING = "noop.ouraOnsetKeying"
-
-    fun ouraOnsetKeying(context: Context): Boolean =
-        of(context).getBoolean(KEY_OURA_ONSET_KEYING, false)
-
-    fun setOuraOnsetKeying(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_OURA_ONSET_KEYING, enabled).apply()
-    }
-
-    /** Oura packed-notification A/B (EXPERIMENTAL, default OFF): send the official app's SetNotification mask
-     *  `1c 01 ff` at the next connect instead of NOOP's `3f`. The ring packs ~10 packets per notification for
-     *  the official app (9x the drain throughput) and NOOP's session never gets that shape; the mask is the
-     *  first candidate switch (OURA_PROTOCOL.md s2.3). Read once per connect, so turning it off restores `3f`
-     *  on the next session — nothing persists on the ring. Twin of iOS AppModel.ouraNotifyMaskFullKey. */
-    const val KEY_OURA_NOTIFY_MASK_FULL = "noop.ouraNotifyMaskFull"
-
-    fun ouraNotifyMaskFull(context: Context): Boolean =
-        of(context).getBoolean(KEY_OURA_NOTIFY_MASK_FULL, false)
-
-    fun setOuraNotifyMaskFull(context: Context, enabled: Boolean) {
-        of(context).edit().putBoolean(KEY_OURA_NOTIFY_MASK_FULL, enabled).apply()
-    }
-
     /** #1121: whether the opt-in "detailed capture" rolling strap-log file is on. Persisted so capture
      *  RESUMES after the process is killed (AppViewModel re-arms the BLE client from this on launch). */
     const val KEY_DETAILED_CAPTURE = "noop.detailedCapture"

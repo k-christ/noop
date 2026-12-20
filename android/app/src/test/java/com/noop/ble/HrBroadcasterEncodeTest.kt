@@ -2,17 +2,12 @@ package com.noop.ble
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 /**
  * Pins the pure 0x2A37 Heart Rate Measurement *encoder* used by [HrBroadcaster] when NOOP re-broadcasts
  * its live strap HR back out as a standard Bluetooth HR peripheral (so a treadmill / Zwift / Peloton can
- * read it). The encoder is the inverse of [StandardHeartRate.parse], so each case is round-tripped back
- * through the parser to prove the two agree byte-for-byte. No android.bluetooth is touched — [measurement]
- * is a pure function over the bpm.
- *
- * Faithful twin of StrandTests/HrBroadcasterEncodeTests.swift.
+ * read it). No android.bluetooth is touched — [measurement] is a pure function over the bpm.
  */
 class HrBroadcasterEncodeTest {
 
@@ -66,16 +61,4 @@ class HrBroadcasterEncodeTest {
         assertArrayEquals(bytes(0x01, 0xFF, 0xFF), HrBroadcaster.measurement(1_000_000))
     }
 
-    // MARK: - Round-trip against the parser (the encoder is the parser's exact inverse)
-
-    @Test
-    fun roundTripThroughParser() {
-        for (bpm in listOf(37, 55, 72, 100, 180, 254, 255, 256, 300)) {
-            val encoded = HrBroadcaster.measurement(bpm)
-            val parsed = StandardHeartRate.parse(encoded)
-            assertNotNull("encoded $bpm must re-parse", parsed)
-            assertEquals("encode→parse round trip must preserve $bpm", bpm, parsed!!.hr)
-            assertEquals("NOOP broadcasts a plain HR with no R-R", 0, parsed.rr.size)
-        }
-    }
 }

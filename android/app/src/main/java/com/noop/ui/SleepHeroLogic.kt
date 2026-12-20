@@ -120,9 +120,8 @@ internal fun heroPerformanceScore(
  * surfaced under a live Oura strap reads "Oura". Mirrors the macOS SleepView.heroSource.
  */
 internal fun restHeroSource(
-    imported: ImportedSleepSeries, wakeDay: String?, activeIsOura: Boolean = false,
+    imported: ImportedSleepSeries, wakeDay: String?,
 ): String = when {
     wakeDay != null && imported.performance[wakeDay] != null -> "Whoop"
-    activeIsOura -> "Oura"
     else -> "On-device"
 }

@@ -2,9 +2,7 @@ package com.noop.analytics
 
 import java.util.Locale
 import com.noop.data.DailyMetric
-import com.noop.data.DeviceBrandCatalog
 import com.noop.data.MetricSeriesRow
-import com.noop.data.OuraRespScale
 import com.noop.data.ScoreInputProvenanceRow
 import com.noop.data.SleepSession
 import com.noop.data.Vo2MaxEstimator
@@ -301,9 +299,6 @@ object IntelligenceEngine {
         from: Long,
         to: Long,
     ): Int? {
-        if (DeviceBrandCatalog.isOura(owner)) {
-            return AnalyticsEngine.nightlySpo2CeilingMean(sessions, spo2)?.first
-        }
         val auxSamples = repo.v18AuxSamples(owner, from, to, STREAM_LIMIT)
         if (auxSamples.isEmpty()) return null
         return AnalyticsEngine.nightlySpo2CandidateMean(sessions, auxSamples)?.first
@@ -1046,16 +1041,7 @@ object IntelligenceEngine {
             }
             val rr = readRrWindow(rrWindow, repo, owner, from, to,
                 activeWhoop5RR && owner == com.noop.data.WhoopRepository.WHOOP_SOURCE)
-            // ONE read, TWO consumers, and they must not be confused for each other. `forScoring` strips
-            // an Oura ring's rows from the STAGER's input: the stager reads this stream as a ~1 Hz raw ADC
-            // waveform and peak-detects it, and the ring's rows are a per-window RATE — the wrong shape,
-            // however good the rate. `forVendorRate` hands those same rows to analyzeDay as what they
-            // are: the device's OWN measured respiratory rate, which becomes the night's `respRateBpm`
-            // instead of the RSA estimate. A WHOOP owner gets the rows in the first list and nothing in
-            // the second, so its night is unchanged. Mirrors Swift.
-            val respRows = repo.respSamples(owner, from, to, STREAM_LIMIT)
-            val resp = OuraRespScale.forScoring(respRows, owner)
-            val vendorResp = OuraRespScale.forVendorRate(respRows, owner)
+            val resp = repo.respSamples(owner, from, to, STREAM_LIMIT)
             val grav = repo.gravitySamplesForDevice(owner, from, to, StreamReadCap.GRAVITY)
             val steps = repo.stepSamples(owner, from, to, STREAM_LIMIT)
             val skinReads = readDaySkinAndWristOff(
@@ -1182,7 +1168,6 @@ object IntelligenceEngine {
                 hr = hr,
                 rr = rr,
                 resp = resp,
-                vendorResp = vendorResp,
                 gravity = grav,
                 steps = steps,
                 dayHr = dayHr,

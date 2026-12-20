@@ -2269,50 +2269,6 @@ class WhoopBleClient(
     @Volatile
     private var scanningForList = false
 
-    /**
-     * Multi-source seam (Phase 1B): publish a live HR/R-R reading that came from a NON-WHOOP source
-     * (the isolated [StandardHrSource], driven by [SourceCoordinator]) into the SAME [state] flow the
-     * UI already observes, so a generic HR strap's live HR shows in the existing Live UI.
-     *
-     * This is a tiny ADDITIVE call site, not a change to any WHOOP logic: it is invoked ONLY while the
-     * coordinator has paused WHOOP's own BLE (a non-WHOOP strap is the active device), so it can never
-     * race the WHOOP scan/connect/parse/persist path. The WHOOP-active path never calls it. HR is range
-     * gated exactly like [parseStandardHr]; R-R rides [LiveState.withRRIntervals] (rolling buffer + fresh
-     * packet), matching how the WHOOP standard-HR notification surfaces live data. Mirrors the Swift
-     * StandardHRSource writing into the shared LiveState. Persistence is owned by the source's own
-     * `persist` closure — this method touches only the live readout.
-     */
-    fun publishExternalLiveHr(hr: Int, rr: List<Int>) {
-        if (rr.isNotEmpty()) _state.update { it.withRRIntervals(rr) }
-        if (hr in 30..220) {
-            // #56: a non-WHOOP source (the Oura ring, an FTMS machine, a generic HR strap) is actively
-            // streaming live HR. Set streamingLiveHR so the Live console reads it as a trusted stream
-            // instead of "connecting / not trusted" — this seam is invoked ONLY when WHOOP's own BLE is
-            // paused, so it never sets the flag for a WHOOP. `bonded` stays false (no encrypted bond), so
-            // the buzz/alarm/HRV feature gates keep keying off the WHOOP bond. Twin of iOS OuraLiveSource
-            // → LiveState.streamingLiveHR (PR #56).
-            // Skip the per-frame it.copy() once HR is steady AND both flags are already set — StateFlow drops
-            // the equal state anyway, so this only avoids the throwaway LiveState allocation. The guard still
-            // fires whenever ANY of the three isn't at its target, so the connected/streamingLiveHR
-            // transitions are never missed (matches the WHOOP live-HR paths).
-            val s = _state.value
-            if (s.heartRate != hr || !s.connected || !s.streamingLiveHR) {
-                _state.update { it.copy(heartRate = hr, connected = true, streamingLiveHR = true) }
-            }
-        }
-    }
-
-    /**
-     * Surface a non-WHOOP source's battery percent ([pct], 0–100) in the SAME live [state] the UI reads,
-     * so a generic strap / FTMS machine shows its charge where the WHOOP strap battery does. Additive twin
-     * of [publishExternalLiveHr]; called by [SourceCoordinator] ONLY while WHOOP's own BLE is paused (a
-     * non-WHOOP device is active), so it never races the WHOOP battery path. Out-of-range values are
-     * ignored. Mirrors the Swift StandardHRSource→LiveState.setBattery wiring.
-     */
-    fun publishExternalBattery(pct: Int) {
-        if (pct in 0..100) _state.update { it.copy(batteryPct = pct.toDouble()) }
-    }
-
     // MARK: Android Bluetooth handles.
     private val bluetoothManager: BluetoothManager? =
         context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager

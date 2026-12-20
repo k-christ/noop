@@ -336,13 +336,6 @@ fun TodayScreen(
     val chargeBaselines by viewModel.chargeBaselines.collectAsStateWithLifecycle()
     val activeDayCycle by viewModel.activeDayCycle.collectAsStateWithLifecycle()
     val spo2CandidateByDay by viewModel.spo2CandidateByDay.collectAsStateWithLifecycle()
-    // #2208: `connected` alone never said WHOSE charge liveSnap.batteryPct is. It goes true the moment any
-    // source streams, and the strap's percentage is never cleared, so under an active ring both halves of
-    // the old gate passed and Today drew the strap's charge. Same seam the Devices list already uses.
-    val activeIsWhoop by viewModel.activeIsWhoop.collectAsStateWithLifecycle()
-    // The ring's OWN charge while a ring source is live (null otherwise, #2075), so the header can draw the
-    // active ring's battery instead of nothing. Changes a few times a session, no per-tick churn.
-    val ouraBatteryPct by viewModel.ouraBatteryPct.collectAsStateWithLifecycle()
     val v5Signals by viewModel.v5Signals.collectAsStateWithLifecycle()
     val cycleEnabled by viewModel.cycleTrackingEnabled.collectAsStateWithLifecycle()
     val cycleHidden by viewModel.cycleAwarenessHidden.collectAsStateWithLifecycle()
@@ -1415,8 +1408,8 @@ fun TodayScreen(
                 humanDate = humanDate,
                 selectedDay = selectedDay,
                 battery = HeaderBatteryDisplay.resolve(
-                    activeIsWhoop = activeIsWhoop, connected = liveSnap.connected,
-                    strapPct = liveSnap.batteryPct, ringPct = ouraBatteryPct,
+                    connected = liveSnap.connected,
+                    strapPct = liveSnap.batteryPct,
                 ),
                 backfilling = liveSnap.backfilling,
                 syncChunksThisSession = liveSnap.syncChunksThisSession,
@@ -1943,16 +1936,11 @@ fun TodayScreen(
         item {
             TodaySourcesSection(
                 footer,
-                // NOT routed through LiveConsoleReadout.batteryPercent, which substitutes the RING's charge
-                // for a non-WHOOP active device. That is right for a readout that names the active device,
-                // and wrong here: this value lands in the SourceRow badged `today_source_whoop`, and it
-                // also feeds that row's `present` flag. Substituting would put the ring's number under a
-                // WHOOP label and assert a WHOOP source that is not there, which is worse than the stale
-                // reading being fixed. Nothing is the honest answer for a strap that is not active.
-                strapBatteryPct = if (liveSnap.connected && activeIsWhoop)
-                    liveSnap.batteryPct?.roundToInt() else null,
+                // Strap battery only while the link is up AND a real reading exists, a stale % from a
+                // dropped connection must not present as live (#159).
+                strapBatteryPct = if (liveSnap.connected) liveSnap.batteryPct?.roundToInt() else null,
                 // The runtime estimate is banked from strap SoC samples, so it is the strap's alone.
-                strapBatteryEstimate = if (liveSnap.connected && activeIsWhoop) batteryEstimateText else null,
+                strapBatteryEstimate = if (liveSnap.connected) batteryEstimateText else null,
                 expanded = sourcesExpanded,
                 onToggle = { sourcesExpanded = !sourcesExpanded },
             )
@@ -2688,11 +2676,10 @@ private fun LiquidTodayHeader(
             // own reading, and #2208's fix left it undrawn only because the control could not yet tell
             // whose number it held.
             when (battery) {
-                HeaderBatteryDisplay.State.NotActiveDevice -> Unit
                 HeaderBatteryDisplay.State.Offline, HeaderBatteryDisplay.State.Pending ->
                     LiquidBatteryRing(batteryPct = null, isRing = false, onClick = onOpenDevices)
                 is HeaderBatteryDisplay.State.Charge ->
-                    LiquidBatteryRing(batteryPct = battery.pct, isRing = battery.isRing, onClick = onOpenDevices)
+                    LiquidBatteryRing(batteryPct = battery.pct, isRing = false, onClick = onOpenDevices)
             }
         }
     }

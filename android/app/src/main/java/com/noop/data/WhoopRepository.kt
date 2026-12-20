@@ -1508,15 +1508,13 @@ class WhoopRepository(
         // `rawRrIntervalsForDevice` above deliberately does NOT collapse and still shows both copies.
         // That is the point of a raw export, and it is the evidence the duplication was diagnosed from,
         // so a diagnostic export and the app can legitimately disagree on beat counts.
-        OuraRedrainCollapse.withoutRedrainedRuns(
-            when {
-                isWhoop5RrSource(deviceId, unlabelledAliasOfWhoop5) ->
-                    dao.whoop5RrIntervals(deviceId, from, to, limit)
-                isWhoop4RrSource(deviceId) || dao.hasWhoop4HistoricalRrSource(deviceId) ->
-                    dao.whoop4RrIntervals(deviceId, from, to, limit)
-                else -> dao.rrIntervals(deviceId, from, to, limit)
-            }
-        )
+        when {
+            isWhoop5RrSource(deviceId, unlabelledAliasOfWhoop5) ->
+                dao.whoop5RrIntervals(deviceId, from, to, limit)
+            isWhoop4RrSource(deviceId) || dao.hasWhoop4HistoricalRrSource(deviceId) ->
+                dao.whoop4RrIntervals(deviceId, from, to, limit)
+            else -> dao.rrIntervals(deviceId, from, to, limit)
+        }
     }
 
     /** Whether the device registry CONFIRMS this owner is a WHOOP 4, so its type-47 history is scorable. */

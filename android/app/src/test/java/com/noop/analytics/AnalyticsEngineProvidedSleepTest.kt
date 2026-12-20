@@ -102,7 +102,6 @@ class AnalyticsEngineProvidedSleepTest {
             hr = emptyList(),
             rr = emptyList(),
             resp = emptyList(),
-            vendorResp = emptyList(),
             gravity = emptyList(),
             steps = emptyList(),
             dayHr = null,

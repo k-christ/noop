@@ -67,7 +67,6 @@ class Whoop5RRTest {
                 (standardBytes[it].toInt() and 255) or ((standardBytes[it + 1].toInt() and 255) shl 8)
             }
             assertEquals(pair.getInt("rr_count"), raw.size)
-            val standard = com.noop.ble.StandardHeartRate.parse(standardBytes)!!
             val nativeBytes = bytes("native_hex")
             val frame = Framing.parseFrame(nativeBytes, DeviceFamily.WHOOP5)
             assertTrue(frame.ok)
@@ -77,9 +76,6 @@ class Whoop5RRTest {
             assertEquals(raw, parsed["rr_raw_ticks"])
             // WHOOP 5 words are already milliseconds (identity).
             assertEquals(raw, parsed["rr_intervals"])
-            // Standard BLE parser still applies 1/1024 conversion — wrong for this strap.
-            assertNotEquals(raw, standard.rr)
-            assertEquals(raw, standard.rrRawTicks)
             val intervals = if (historical)
                 extractHistoricalStreams(listOf(nativeBytes), 0, 0, DeviceFamily.WHOOP5).rr.map { it.rrMs }
             else extractStreams(listOf(frame), 0, 0).rr.map { it.rrMs }
