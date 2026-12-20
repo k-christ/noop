@@ -831,7 +831,7 @@ vendor's aggregation or calibration algorithm. See the
 | `../android/app/src/main/java/com/noop/protocol/Whoop5EcgProbe.kt` | ECG turn-on report + the run-scoped result-code verdicts |
 | `../android/app/src/main/java/com/noop/ble/WhoopBleClient.kt` | BLE transport, bond, connect lifecycle, command sending and offload routing |
 | `../android/app/src/main/java/com/noop/ble/Backfiller.kt` | historical-offload state machine + safe-trim invariant |
-| `../android/app/src/main/java/com/noop/ble/StandardHeartRate.kt` | `0x2A37` HR/R-R parser |
+| `../android/app/src/main/java/com/noop/data/StandardHrMapping.kt` | `0x2A37` HR/R-R parser and mapping |
 
 ---
 

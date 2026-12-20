@@ -17,10 +17,9 @@ import androidx.room.PrimaryKey
  * reads or writes these tables today. That is a stated gap, not an oversight: the value of a gym log
  * book is entirely in how it feels to tap through between sets with the phone face-down, and screens
  * written without a device to try them on would compile and be bad to use. An Android user should
- * take that half. What is landed here is the half that CAN be proved correct without a device —
- * `SchemaOracleTest` compares Room's KSP-exported schema against the same `schema_oracle.json` the
- * GRDB suite checks, so a column, order, affinity, nullability, default, key or index that drifts
- * from Apple's fails this build.
+ * take that half. What is landed here is the half that CAN be proved correct without a device:
+ * Room's KSP-exported schema is byte-checked by `WhoopDatabaseUpgradeTest`, so a column, order,
+ * affinity, nullability, default, key or index change fails this build.
  *
  * FIELD ORDER IS THE CONTRACT. Room emits columns in declaration order, so each class below follows
  * its GRDB `create(table:)` exactly; a reordering here is a real schema divergence even though every

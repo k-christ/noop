@@ -58,11 +58,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LiftSetEntity::class,
     ],
     version = 42,
-    // #775: ON so Room's KSP processor writes the generated schema (every table's exact `CREATE TABLE`,
+    // ON so Room's KSP processor writes the generated schema (every table's exact `CREATE TABLE`,
     // columns in declaration order with affinity/NOT NULL/default, PK and indices) as JSON. That export
-    // is what lets a plain JVM test — no device, no Robolectric — read Android's REAL schema and compare
-    // it to the shared Room<->GRDB `schema_oracle.json`. Written to the build directory, not the repo
-    // (see `room.schemaLocation` in app/build.gradle.kts). Enabling the export changes NO runtime
+    // is what lets a plain JVM test — no device, no Robolectric — read the REAL schema and compare it
+    // against the committed copy (`WhoopDatabaseUpgradeTest`). Written to the build directory, not the
+    // repo (see `room.schemaLocation` in app/build.gradle.kts). Enabling the export changes NO runtime
     // behaviour: it emits a build artifact and nothing else. In particular it does NOT reinstate a
     // destructive migration fallback — the reasoning below stands unchanged.
     exportSchema = true,

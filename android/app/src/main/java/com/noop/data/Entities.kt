@@ -6,17 +6,12 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /*
- * Room entities mirroring the verified GRDB schema in
- * Packages/WhoopStore/Sources/WhoopStore/Database.swift (+ MetricsCache.swift).
+ * The Room entities are the single schema of record for this app.
  *
- * That mirroring is CHECKED, not just described: `SchemaOracleTest` compares the schema Room's processor
- * generates from these entities against the shared `schema_oracle.json`, and the Swift `SchemaOracleTests`
- * compares GRDB's `PRAGMA table_info` against the same file. Editing an entity here — adding a column,
- * reordering fields, changing a type or nullability — fails that test until the GRDB twin lands with it or
- * the difference is written into the fixture's `divergenceReasons`. The notes below are a reader's summary
- * of what the oracle enforces.
- *
- * Natural keys mirror the Swift `ON CONFLICT(...) DO NOTHING` upserts so insert dedupe behaves identically,
+ * Room's KSP processor exports the schema it generates from these entities, and
+ * `WhoopDatabaseUpgradeTest` byte-matches the committed export, so editing an entity here — adding a
+ * column, reordering fields, changing a type or nullability — is visible in review as an export diff
+ * rather than slipping through. Natural keys keep insert dedupe behaving identically across upserts,
  * with ONE deliberate exception noted inline:
  *   - hrSample        PK (deviceId, ts)
  *   - rrInterval      PK (deviceId, ts, rrMs, seq)  // v18: `seq` tiebreaks EQUAL same-second beats.
