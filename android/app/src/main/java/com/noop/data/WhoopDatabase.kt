@@ -53,7 +53,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EcgWaveformSampleEntity::class,
         V18AuxSampleEntity::class,
         AppleStepHour::class,
-        CoachMessageRow::class,
         LiftExerciseRow::class,
         LiftProgramRow::class,
         LiftProgramItemRow::class,
