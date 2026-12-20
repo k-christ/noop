@@ -95,7 +95,7 @@ jobs:
       # debug key when no keystore.properties is present.
       # -PstagingRelease gives the release APK a .staging app id so it installs beside the official app.
       - name: Build debug + staging-release APKs
-        run: ./gradlew assembleFullDebug assembleFullRelease -PstagingRelease
+        run: ./gradlew assembleDebug assembleRelease -PstagingRelease
       - name: Version the filenames + attach
         env:
           GH_TOKEN: ${{ github.token }}

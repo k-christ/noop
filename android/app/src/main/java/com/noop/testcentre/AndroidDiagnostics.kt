@@ -32,7 +32,7 @@ object AndroidDiagnostics {
      * which is how a field lands in one export and not the others.
      */
     val appIdentityLine: String
-        get() = "App:     ${BuildConfig.VERSION_NAME} (${BuildConfig.TIER}) " +
+        get() = "App:     ${BuildConfig.VERSION_NAME} " +
             "build ${BuildConfig.VERSION_CODE} ${BuildConfig.APPLICATION_ID}"
 
     /** Aux rows read for one night's SpO2-candidate line (#112). Twin of the Swift

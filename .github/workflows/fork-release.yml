@@ -150,7 +150,7 @@ jobs:
       # signingConfig storeFile (release falls back to it when no keystore.properties is present);
       # -PstagingRelease gives it the .staging app id so it installs beside the official app.
       - name: Build staging-release APK
-        run: ./gradlew assembleFullRelease -PstagingRelease
+        run: ./gradlew assembleRelease -PstagingRelease
       - name: Version the filename + attach
         env:
           GH_TOKEN: ${{ github.token }}
