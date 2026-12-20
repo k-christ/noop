@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Catch doc comments that are silently attached to nothing.
 
-Kotlin and Swift both bind a doc comment to the declaration that FOLLOWS it, and both
+Kotlin binds a doc comment to the declaration that FOLLOWS it, and
 take only the LAST one when several are stacked. So a doc block can end up documenting
 nothing at all while still reading correctly to a human scrolling past the file — the
 text is right there, above the right function, in the right order. That is exactly why
@@ -14,17 +14,13 @@ had been introduced by #842 that same morning), which is why this exists.
 
 Two patterns, both of which detach the FIRST block:
 
-    /** Byte-parity twin of Swift `classifyCoverage`. */   <- becomes a dangling comment
-    /** Both platforms use the NEGATED `>` form ... */     <- this one is the KDoc
+    /** The decoder uses the NEGATED `>` form ... */       <- becomes a dangling comment
+    /** ... */                                             <- this one is the KDoc
     fun classifyCoverage(...)
 
     /** Persisted preferences file. */
 
     internal const val PREFS = "..."                       <- blank line detaches the doc
-
-The cost is not cosmetic when the detached text is load-bearing. In #846 the block that
-came adrift was a parity-contract statement, and the parity rule is the first thing in
-CLAUDE.md — precisely the note you want attached to the function it constrains.
 
 Pre-existing sites are grandfathered in Tools/doc_comment_lint_baseline.txt so the gate
 starts green and blocks only NEW ones. It ratchets DOWN: fixing a baselined site prints an
@@ -41,13 +37,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-GLOBS = ("android/**/*.kt", "Strand/**/*.swift", "Packages/**/*.swift", "NOOPWatch/**/*.swift")
+GLOBS = ("android/**/*.kt",)
 
 # A doc block sitting above these is a FILE header, not a declaration doc — the blank line
 # after it is conventional and correct, so it must not be reported.
 FILE_LEVEL_PREFIXES = ("package ", "import ", "@file:")
 
-SKIP_PARTS = ("/build/", "/.build/", "/DerivedData/")
+SKIP_PARTS = ("/build/", "/.build/")
 
 
 def _is_doc_open(line: str) -> bool:
