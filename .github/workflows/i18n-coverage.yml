@@ -1,11 +1,10 @@
 # Catches translation drift BEFORE merge instead of after a user reports it (#326, #342, #448
 # were all the same recurring pattern: new UI text lands without its German translation, or a
-# Kotlin literal never gets wired to stringResource() at all since Compose has no Xcode-style
-# auto-extraction). With the #453 backlog closed, Tools/i18n_audit.py --ci hard-fails on any
-# hardcoded/un-extracted UI literal or any missing German, Spanish, or French translation across
-# Android resources and all four Apple String Catalogs.
-# Pure Python + git, no Xcode/Gradle: runs in seconds on ubuntu-latest, independent of the
-# disabled-by-default app-build.yml / android.yml compile jobs.
+# Kotlin literal never gets wired to stringResource() at all since Compose has no auto-extraction).
+# With the #453 backlog closed, Tools/i18n_audit.py --ci hard-fails on any hardcoded/un-extracted UI
+# literal or any missing German, Spanish, or French translation across Android resources.
+# Pure Python + git, no Gradle: runs in seconds on ubuntu-latest, independent of the Android
+# compile jobs.
 name: i18n Coverage
 
 on:
@@ -13,7 +12,7 @@ on:
     branches: [main]
   # Audit main itself too, not just PRs into it. A RELEASE pushes STRAIGHT to main with no PR, and
   # Tools/appchangelog-gen.py emits the What's New title as a RAW Kotlin literal that has to be
-  # localized by hand afterwards (Compose has no Xcode-style auto-extraction). With a PR-only
+  # localized by hand afterwards (Compose has no auto-extraction). With a PR-only
   # trigger that landed completely unaudited, and — because --ci is a whole-tree gate, not a diff —
   # it then red-checked EVERY contributor's PR on a line none of them touched (9.0.1, fixed by
   # #514). Auditing the push surfaces it on main the moment it lands, so it is fixed before anyone
