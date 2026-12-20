@@ -69,14 +69,13 @@ class DeviceRegistry(
     }
 
     /**
-     * #771 (twin of Swift's `DeviceRegistryStore.adoptSerialIdentity`): re-point the ACTIVE Oura device from
-     * its transient CoreBluetooth-UUID id ([activeId]) onto its STABLE serial id ([serialId], read from the
-     * ring on connect), so a re-pair never orphans history again. Moves ONLY [activeId]'s data + registry row
-     * onto [serialId] — a clone when the serial id is new, a carry-over (fresh peripheralId/model, kept
-     * active, original addedAt preserved) when a prior pairing already established it. Any OTHER `oura-*` rows
-     * (past pairings) are DELIBERATELY left untouched — the agreed scope. One transaction; idempotent (no-op
-     * when [activeId] == [serialId] or [activeId] is absent). Returns true when a re-point happened; the
-     * caller then `setActive(serialId)` so the spine follows.
+     * #771/#1303: re-point the ACTIVE strap from its transient Bluetooth-address id ([activeId]) onto its
+     * STABLE serial id ([serialId], read from the strap on connect), so a re-pair never orphans history
+     * again. Moves ONLY [activeId]'s data + registry row onto [serialId] - a clone when the serial id is
+     * new, a carry-over (fresh peripheralId/model, kept active, original addedAt preserved) when a prior
+     * pairing already established it. One transaction; idempotent (no-op when [activeId] == [serialId] or
+     * [activeId] is absent). Returns true when a re-point happened; the caller then `setActive(serialId)`
+     * so the spine follows.
      */
     suspend fun adoptSerialIdentity(activeId: String, serialId: String): Boolean {
         if (activeId == serialId) return false
@@ -90,12 +89,11 @@ class DeviceRegistry(
                 dao.upsertPairedDevice(active.copy(id = serialId))
             }
             // BOTH id shapes. Every strap also owns a COMPUTED sibling keyed `<deviceId>-noop` (see
-            // WhoopRepository.computedDeviceId) holding scored days, legacy detected workouts and metric
-            // series. That id never equals activeId, so re-keying only the pairing's
-            // own id left the computed history stranded under an id nothing reads again while the next
-            // scoring pass wrote under `<serialId>-noop` — the orphaned history this adoption exists to
-            // prevent, displaced onto the computed half. A ring has no computed sibling, which is why the
-            // shipped Oura path never surfaced it.
+            // WhoopRepository.computedDeviceId) holding scored days, detected workouts and metric series.
+            // That id never equals activeId, so re-keying only the pairing's own id would leave the
+            // computed history stranded under an id nothing reads again while the next scoring pass
+            // wrote under `<serialId>-noop` - the orphaned history this adoption exists to prevent,
+            // displaced onto the computed half.
             reKeyDeviceScopedRows(activeId, serialId)
             reKeyDeviceScopedRows(activeId + COMPUTED_SUFFIX, serialId + COMPUTED_SUFFIX)
             dao.deletePairedDeviceRow(activeId)

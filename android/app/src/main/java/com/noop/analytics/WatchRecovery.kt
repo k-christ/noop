@@ -1,8 +1,7 @@
 package com.noop.analytics
 
 /**
- * Recovery/Charge from DAILY aggregates (Apple Watch / Health Connect / an Oura/Fitbit/Garmin export).
- * Kotlin twin of the Swift `WatchRecovery`.
+ * Recovery/Charge from DAILY aggregates in an imported WHOOP CSV.
  *
  * A WHOOP strap gives dense overnight R-R intervals, so RecoveryScorer runs off raw-derived nightly RMSSD.
  * A daily-aggregate source does NOT: it gives a daily HRV (SDNN-ish) reading plus a resting HR. So this is

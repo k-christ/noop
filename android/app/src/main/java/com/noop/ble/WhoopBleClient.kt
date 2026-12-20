@@ -134,12 +134,6 @@ data class LiveState(
      *  [bonded] can be true while this is false ("Live HR, not fully paired"). WHOOP 4 always reaches a
      *  genuine bond, so the two track together there. Port of macOS LiveState.encryptedBond. */
     val encryptedBond: Boolean = false,
-    /** True ONLY when a non-WHOOP live source (currently the Oura ring) is actively streaming live HR.
-     *  This is the green "streaming" signal for sources with no WHOOP-style encrypted bond: it is
-     *  DELIBERATELY separate from [bonded], which carries WHOOP encrypted-bond + buzz semantics (it gates
-     *  haptics) and must NOT be set by the Oura path. The owning source sets it true in its streaming
-     *  branch and false at every teardown. Twin of macOS LiveState.streamingLiveHR (#903). */
-    val streamingLiveHR: Boolean = false,
     val heartRate: Int? = null,
     val rr: List<Int> = emptyList(),
     /** Monotonic count of R-R packet arrivals, bumped by every [withRRIntervals] call. Consume
@@ -319,8 +313,7 @@ data class LiveState(
     /** Blank all live biometric readouts (HR + R-R + the rolling buffer) so a stale heart rate or R-R
      *  strip can't outlive the link. Applied on disconnect alongside the charging/bond clears. Twin of
      *  macOS LiveState.clearBiometrics (PR#191). */
-    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList(),
-                                              streamingLiveHR = false)   // #56: a dropped link is no longer streaming
+    fun clearedBiometrics(): LiveState = copy(heartRate = null, rr = emptyList(), rrRecent = emptyList())
 }
 
 /**
@@ -836,7 +829,7 @@ class WhoopBleClient(
         fun batteryPollDue(tick: Int, charging: Boolean): Boolean = charging || tick % 2 == 0
 
         /** Pure battery-adaptive gate (#477), unit-testable without a BLE stack. Keyed on the STRAP's
-         *  battery (WHOOP/Oura/Fitbit): the lever is ARMED by [thresholdPct] > 0 and engages while the
+         *  battery: the lever is ARMED by [thresholdPct] > 0 and engages while the
          *  strap is DISCHARGING at/below [thresholdPct]. The
          *  phone's own Battery Saver deliberately does NOT trigger it — power saving is about the strap's
          *  charge, not the phone's. A charging strap never throttles. The threshold is its own hysteresis
@@ -2475,7 +2468,7 @@ class WhoopBleClient(
         )
     }
 
-    /** The connected STRAP's (battery-%, isCharging) — WHOOP, and the same for Oura/Fitbit. Power saving
+    /** The connected STRAP's (battery-%, isCharging). Power saving
      *  keys off the strap, not the phone: the levers reduce how much the STRAP transmits (fewer offloads,
      *  no continuous stream), so they extend the strap's life when it wasn't charged in time. Unknown
      *  (disconnected / not yet read) → (100, false), fails SAFE (a disconnected strap has nothing to
@@ -3976,7 +3969,7 @@ class WhoopBleClient(
             // teardownAfterGattFailure → handleDisconnect already publishes connected=false; make the
             // "off" reason explicit for the UI so it reads "Bluetooth is off" rather than "Reconnecting…".
             _state.update { it.copy(
-                connected = false, scanning = false, streamingLiveHR = false,   // #56: keep streamingLiveHR ⟹ connected
+                connected = false, scanning = false,
                 statusNote = "Bluetooth is off. Turn it on to reconnect.",
             ) }
         }
@@ -4072,7 +4065,6 @@ class WhoopBleClient(
         disconnect()
         lastDevice = null   // don't auto-reconnect to the old strap; the next connect scans for the new model
         _state.update { it.copy(connected = false, bonded = false, encryptedBond = false,
-                                streamingLiveHR = false,   // #56: a device switch drops any external stream too
                                 r22FlagsAccepted = 0, deepPacketsThisSession = 0) }   // #174 reset per session
     }
 
@@ -5102,9 +5094,9 @@ class WhoopBleClient(
      * #761 read-only probe: ask the strap to ENUMERATE the feature-flag key names its firmware knows —
      * `START_FF_KEY_EXCHANGE(117)` for the count, then `SEND_NEXT_FF(118)` repeatedly (its body is a
      * cursor, not an index) until the strap's own end marker. NOTHING is written: no `SET_FF_VALUE(120)`,
-     * no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind — this writes command frames purely to read,
-     * exactly like the Oura feature-status probes NOOP already ships. `GET_FF_VALUE(128)` is deliberately
-     * NOT sent (its reply's value field is reported unreliable — see [FeatureFlagProbe]).
+     * no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind - this writes command frames purely to
+     * read. `GET_FF_VALUE(128)` is deliberately NOT sent (its reply's value field is reported
+     * unreliable - see [FeatureFlagProbe]).
      *
      * The strap's own key list is the direct evidence #103 lacks: if a 5/MG names no oxygen-related flag,
      * Blood Oxygen is not client-writable; if it names one, that is the answer outright. The report goes
@@ -5536,8 +5528,7 @@ class WhoopBleClient(
      * (the one `SET_DEVICE_CONFIG_VALUE`/119 writes) that 117/118 never covered.
      *
      * NOTHING is written: no `SET_FF_VALUE(120)`, no `SET_DEVICE_CONFIG_VALUE(119)`, no value of any kind
-     * — this writes command frames purely to read, exactly like the Oura feature-status probes NOOP
-     * already ships.
+     * - this writes command frames purely to read.
      *
      * **Both target opcodes may simply be unimplemented.** The probe spends one round-trip per verb
      * establishing that before it does anything else, and a clean "neither verb is served" is a useful
@@ -6211,8 +6202,8 @@ class WhoopBleClient(
         log("DIS: serialPrefix=$prefix hwRev=${disHwRev ?: "?"} -> variant=${variant.label}")
         reconcileModelFromAttestation(variant)
         // #1303: hand the strap's OWN serial up so the coordinator can re-point this pairing onto a stable
-        // `whoop-<serial>` id. Emitted, not acted on here, mirroring how the Oura source reports its serial:
-        // adoption re-points the ACTIVE device and tears down the very connection this callback runs inside.
+        // `whoop-<serial>` id. Emitted, not acted on here: adoption re-points the ACTIVE device and tears
+        // down the very connection this callback runs inside.
         disSerial?.let { onSerial?.invoke(it) }
     }
 

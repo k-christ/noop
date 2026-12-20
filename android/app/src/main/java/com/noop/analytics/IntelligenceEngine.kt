@@ -277,10 +277,9 @@ object IntelligenceEngine {
     /**
      * The nightly SpO2 CANDIDATE for one scored day, or null when there is none.
      *
-     * A WHOOP owner averages the in-band `spo2_candidate_82` V18Aux byte; an Oura owner averages the ring's
-     * own `0x6F` SpO2 through the ceiling@100 transform (see [AnalyticsEngine.nightlySpo2CeilingMean] for
-     * why that is queue 11a's starting choice). Null on a WHOOP 4.0 with no v18 aux stream, an Oura night
-     * with no in-window plausible sample, or when the caller's toggle is off — the caller gates that.
+     * Averaged from the in-band `spo2_candidate_82` V18Aux byte. Null on a WHOOP 4.0 with no v18 aux
+     * stream, a night with no in-window plausible sample, or when the caller's toggle is off - the
+     * caller gates that.
      *
      * Extracted from `analyzeRecentOnCpu` purely for bytecode headroom (#1524); behaviour is unchanged.
      * Never written to `spo2Pct` and never scored — the caller persists it to the `spo2_candidate`
@@ -1094,13 +1093,13 @@ object IntelligenceEngine {
 
             // #804 Fix A: when this day's owner sends NO usable gravity vector — so the motion detector can't
             // stage the night and it scored blank — AND it persisted its OWN hypnogram under its device
-            // namespace (an Oura ring's SleepNet night, #773), hand that hypnogram to analyzeDay so the night
+            // namespace (a device-provided hypnogram, #773), hand that hypnogram to analyzeDay so the night
             // scores. Gated on absent gravity (`grav.size < 2` — a ring streams zero; a WHOOP always streams a
             // gravity vector) plus a non-canonical-WHOOP-import owner, so WHOOP straps and the "my-whoop"
             // import namespace are untouched; analyzeDay still lets a DETECTED session win where they overlap.
             // #804 Fix A + #1801. Two different questions share the "this day has no motion" gate.
             //
-            // #804 hands over a device's OWN persisted hypnogram (an Oura ring's SleepNet night), and is
+            // #804 hands over a device's OWN persisted hypnogram, and is
             // deliberately not applied to the import namespace. #1801 stages from heart rate when there is
             // no hypnogram at all — and that one must NOT inherit #804's owner exclusion, which is the bug
             // this replaces: `resolveDayOwner` returns [importedDeviceId] whenever the owner source is
@@ -1263,9 +1262,9 @@ object IntelligenceEngine {
                 // while the app refused to use it is a known wart: matching SDNN's `withheld` treatment
                 // needs room this method does not have, since its JaCoCo budget is already at the ratchet.
                 // Twin of the Swift line.
-                // P7' follow-up: the over-count verdict is necessary but NOT sufficient. The 2026-08-06
-                // Oura night measured coverage 1.03 / PLAUSIBLE — no duplication at all, its records
-                // tiling the timeline at a fill ratio of 0.990 — and still printed SDNN 174 ms. A BANKED
+                // P7' follow-up: the over-count verdict is necessary but NOT sufficient. A 2026-08-06
+                // banked night measured coverage 1.03 / PLAUSIBLE - no duplication at all, its records
+                // tiling the timeline at a fill ratio of 0.990 - and still printed SDNN 174 ms. A BANKED
                 // stream stamps a whole record of intervals on one timestamp, so its stored values are a
                 // decomposition of a record period, not beat-to-beat measurements: the per-record SUM is
                 // right to ~1% (meanNN and RHR stay correct and WHOOP-validated) while the individual
@@ -1508,28 +1507,8 @@ object IntelligenceEngine {
         val importedNights = { value: (DailyMetric) -> Double? -> hist.map { it.day to value(it) } }
         val ownNights = { byDay: Map<String, Double?> -> byDay.entries.map { it.key to it.value } }
 
-        // Which SOURCE measured each night's respiration — the input `Baselines.deviceEraEpoch` (#459)
-        // needs for the resp fold below. `resolvedScoreOwnerByDay` (THIS PASS's freshly resolved per-day
-        // owner, before any re-homing) is the only per-night source this pass knows, and it covers every own
-        // night the window holds. The imported rows in `hist` are stored under `importedDeviceId` and are
-        // tagged with it, which buckets to WHOOP; the days this engine scores are written under `computedId`,
-        // never into `hist`. Mirrors Swift.
-        val respSourceByDay = HashMap<String, String>()
-        for ((day, owner) in resolvedScoreOwnerByDay) respSourceByDay[day] = owner
-        val respCandidateDays = (hist.map { it.day }.toSet() + nightlyRespByDay.keys).sorted()
-        // Resp baseline: WITHIN one brand it pooled imported (cloud) values with on-device RSA estimates;
-        // since #2525 the two meet only while the import seeds. ACROSS brands it is not acceptable: a WHOOP
-        // export reports its own measured rate (~16.1 on this history) while an Oura ring reports the rate
-        // its firmware measured (~14.6), so pooling them turns a strap SWITCH into a ~3 sigma illness-ward
-        // step against a ~0.52 bpm spread — a device artifact scored as physiology, the same failure #459
-        // named for HRV. `deviceEraEpoch` returns 0.0 for a single-brand history (every WHOOP-origin id —
-        // import, strap, the computed sibling, the Apple/HC riders — buckets to one brand), so a WHOOP-only
-        // user is unaffected; `max` with the manual Recalibrate epoch keeps whichever cut is LATER, since
-        // both mean "ignore nights before this".
-        val respEraEpoch = Baselines.deviceEraEpoch(
-            respCandidateDays.map { it to (respSourceByDay[it] ?: importedDeviceId) },
-        )
-        val respEpoch = maxOf(recoveryEpoch, respEraEpoch)
+        // Respiration shares the manual Recalibrate epoch with rhr/skin: 0.0 drops nothing.
+        val respEpoch = recoveryEpoch
         // HRV honours noop.hrvBaselineEpoch; rhr/resp/skin honour noop.recoveryBaselineEpoch, so the manual
         // Recalibrate restarts the whole Charge build-up together. A 0.0 epoch drops nothing.
         val hrvHistory = ChargeBaselines.history(
@@ -1957,16 +1936,16 @@ object IntelligenceEngine {
         // deleted out from under a daily row the pass did not refresh. Edited rows are never dropped.
         // Mirrors the Swift analyzeRecent heal.
         // #1248: heal EVERY device that banks sleep in this window, not just `computedId`. A live source
-        // (an Oura ring) banks its OWN hypnogram under its device id; a night re-banked there accumulates
-        // overlapping copies the computedId-only heal never saw — and, worse, those un-healed ring rows are
+        // banks its OWN hypnogram under its device id; a night re-banked there accumulates overlapping
+        // copies the computedId-only heal never saw - and, worse, those un-healed rows are
         // re-read as `providedSleep` and re-detected every pass, so one night ballooned to 14 rows / 9
         // "naps". Dedup each device's rows AMONG THEMSELVES and delete stale copies under that SAME id
         // (deleteSleepSessionRowOnly deletes under the row's own deviceId), never across ids, so a survivor
         // is never orphaned under an id the day-owner read skips. `freshStarts` (this pass's computed bank
         // witness) is handed ONLY to the computedId sweep; every other id falls back to longest-wins, the
         // read-side dedup's own default. It used to be passed to every id on the claim that it "only
-        // matches the computedId rows" — false on an Oura day, where the pass's sessions ARE the ring's
-        // `providedSleep` rows with `startTs` copied verbatim. The ring row the pass had READ was then
+        // matches the computedId rows" - false on a provided-hypnogram day, where the pass's sessions ARE
+        // the device's `providedSleep` rows with `startTs` copied verbatim. The row the pass had READ was then
         // ranked "fresh" in the ring's own sweep and outranked every fuller re-serve the ring banked while
         // the pass was in flight (hours, when the OS suspends the app between the read and this heal): on
         // 09-19/20 the heal deleted the 598-min full night one second after it landed and kept the 337-min
@@ -3341,8 +3320,8 @@ object IntelligenceEngine {
         "sleep divergence day=$day totalSleepMin=$totalSleepMin matched=0 editFold=$editFold"
 
     /**
-     * #1248: the device ids the banked-sleep heal (#899) must sweep — the computed-scores id AND every
-     * registered device id. A live source (an Oura ring) banks its OWN hypnogram under its OWN device id,
+     * #1248: the device ids the banked-sleep heal (#899) must sweep - the computed-scores id AND every
+     * registered device id. A live source banks its OWN hypnogram under its OWN device id,
      * so a computedId-only heal never sees (or collapses) those rows, and they are re-read as
      * `providedSleep` and re-detected every pass — one night ballooned to 14 stored rows / 9 phantom
      * "naps". The de-duplicated union, sorted for a deterministic sweep order. Pure so it's unit-tested

@@ -46,12 +46,9 @@ class ReportReviewGate(private val entries: List<Pair<String, ByteArray>>) {
         isBinaryEntry(name) || name in NOT_SHOWN_INLINE || size > MAX_INLINE_BYTES
 
     companion object {
-        /** Large raw research streams never shown inline by NAME: the WHOOP frame capture plus the Oura
-         *  Tier-B sidecars (harmless on Android today — it doesn't attach them — but kept for parity and a
-         *  future producer port). The binary screenshot is caught by [isBinaryEntry]. */
-        private val NOT_SHOWN_INLINE = setOf(
-            "raw-capture.jsonl", "oura-raw.jsonl", "oura-ibihr.jsonl", "oura-activity.jsonl",
-        )
+        /** Large raw research streams never shown inline by NAME: the WHOOP frame capture. The binary
+         *  screenshot is caught by [isBinaryEntry]. */
+        private val NOT_SHOWN_INLINE = setOf("raw-capture.jsonl")
 
         /** 1 MiB — far above a normal report.txt / meta.json (those still show in full) yet well below the
          *  Compose-text layout-choke point. Mirrors Swift `maxInlineBytes`. */

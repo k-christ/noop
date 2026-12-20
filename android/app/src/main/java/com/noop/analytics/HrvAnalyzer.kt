@@ -852,8 +852,7 @@ object HrvAnalyzer {
      *     stored twice (a de-dup / channel-tag fix recovers RMSSD),
      *   - a full interval beside a partial one (e.g. `[1200,600]`) ⇒ two DISTINCT interval trains (a
      *     genuine second stream, or real dense capture — not a duplicate),
-     *   - a `@N` suffix ⇒ a non-null `srcChannel`; `src=none` confirms the beats are untagged (the #1071
-     *     Oura channel machinery does NOT apply, so a WHOOP over-count is a different mechanism).
+     *   - a `@N` suffix ⇒ a non-null `srcChannel`; `src=none` confirms the beats are untagged.
      *
      * Deliberately statistics-FREE: at second-resolution `ts`, a genuine consecutive beat and a duplicate
      * both look like "a near-equal beat ~1 s away", so any derived de-dup *number* is unreliable here (the

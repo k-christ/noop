@@ -2,7 +2,6 @@ package com.noop.analytics
 
 import com.noop.data.DeviceRegistry
 import com.noop.data.DeviceStatus
-import com.noop.data.SourceKind
 import com.noop.protocol.DeviceFamily
 
 /**
@@ -22,16 +21,9 @@ class RegistryDayOwnerSource(private val registry: DeviceRegistry) : Intelligenc
         val activeId = registry.activeDeviceId()
         return registry.all()
             .map { d ->
-                val isImport = d.sourceKind == SourceKind.cloudImport.name ||
-                    d.sourceKind == SourceKind.fileImport.name
-                // #137: an activity-file ride ranks BELOW whole-day imports (priority 3 vs 2), so a
-                // full-day WHOOP CSV/cloud import keeps ownership of a day it has HR for; the ride only
-                // wins a day nothing else covers. Mirrors Swift IntelligenceEngine.resolveDayOwner.
                 val priority = when {
                     d.id == activeId -> 0
                     d.status == DeviceStatus.archived.name -> 4
-                    d.sourceKind == SourceKind.activityFile.name -> 3
-                    isImport -> 2
                     else -> 1
                 }
                 d.id to priority
@@ -68,9 +60,7 @@ class RegistryDayOwnerSource(private val registry: DeviceRegistry) : Intelligenc
         return DeviceFamily.forRegistryDevice(d?.model, d?.brand)
     }
 
-    // #1467: the worn-gate timestamp tolerance for this owner (0 for WHOOP, byte-identical). Same
-    // registry lookup skinTempFamily uses; deliberately its own small helper rather than folding into
-    // DeviceFamily, which has no Oura case (#1086) and a tolerance-in-seconds isn't a temperature-scale
-    // concern. Mirrors the Swift IntelligenceEngine.skinTempWornToleranceSec(forOwner:devices:).
+    // #1467: the worn-gate timestamp tolerance for this owner. A WHOOP strap co-samples HR and skin
+    // temperature at 1 Hz, so exact-timestamp matching is correct and this is always 0.
     override suspend fun skinTempWornToleranceSec(deviceId: String): Long = 0
 }

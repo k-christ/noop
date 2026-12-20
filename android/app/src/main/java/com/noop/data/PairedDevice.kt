@@ -59,11 +59,8 @@ data class DayOwnershipRow(
 /** Lifecycle of a paired device. Stored as the lowercase enum name (Swift `DeviceStatus` rawValue). */
 enum class DeviceStatus { active, paired, archived }
 
-/** How a device's data reaches the store. Stored as the enum name (WHOOP source kinds plus imports).
- *  [cloudImport] / [fileImport] are retained for legacy registry rows and WHOOP CSV import.
- *  `activityFile` (#137): a GPX/TCX/FIT activity file under the `activity-file` device; retained for
- *  legacy rows until import removal. */
-enum class SourceKind { liveBLE, historyBLE, cloudImport, fileImport, activityFile }
+/** How a device's data reaches the store. Stored as the enum name. */
+enum class SourceKind { liveBLE }
 
 /** A canonical metric a source can provide — drives capability-aware UI + the day-owner resolver.
  *  Stored as the enum name (Swift `Metric` rawValue) inside the comma-joined `capabilities` string. */

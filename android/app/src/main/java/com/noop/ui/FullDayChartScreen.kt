@@ -105,9 +105,7 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
     var everSpo2 by remember { mutableStateOf(true) }
     var everResp by remember { mutableStateOf(true) }
     // What the source pill calls the owned source: the active device's registry display name (nickname,
-    // else "Brand Model"), so an active Oura ring reads "Oura …" over the ring's own series instead of the
-    // strap label this row shipped with. null (no registry row) keeps the legacy "My WHOOP". Mirrors iOS
-    // FullDayChartView.sourceName.
+    // else "Brand Model"). null (no registry row) keeps the legacy "My WHOOP".
     var sourceName by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deviceId) {
         val d = runCatching { vm.pairedDevices() }.getOrDefault(emptyList())

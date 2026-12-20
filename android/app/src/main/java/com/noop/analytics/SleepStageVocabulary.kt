@@ -10,8 +10,8 @@ package com.noop.analytics
  * - **Minutes-dictionary keys** ([SleepStageTotals]) canonicalise to `"awake"`.
  *
  * The bug this closes is the dictionary vocabulary reaching a SEGMENT comparison. Imports do not pass
- * through [SleepStagerV2]: Oura's phase table is `["deep","light","rem","awake"]`, and generic wearable
- * JSON carries whatever the source app wrote. A consumer written `stage == "wake"` then silently
+ * through [SleepStagerV2]: a provided phase table may be `["deep","light","rem","awake"]`, or
+ * whatever the source wrote. A consumer written `stage == "wake"` then silently
  * misfiles those segments, and — worse — `stage != "wake"` counts them as SLEEP.
  *
  * A PREDICATE, deliberately, not a canonicaliser: it fixes the comparisons without rewriting any stored

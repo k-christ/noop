@@ -272,10 +272,9 @@ internal class CsvTable private constructor(
         /** Parse CSV text. */
         fun fromText(rawText: String): CsvTable {
             val text = Bom.stripString(rawText)
-            // Detect the field delimiter from the header line. WHOOP exports are comma-separated, but a
-            // real Oura account-export CSV uses `;` (and some locales' exports use `;`/tab). Sniffing per
-            // file lets one parser read all of them; default stays `,` so the WHOOP path is unchanged.
-            // (issue #862)
+            // Detect the field delimiter from the header line. WHOOP exports are comma-separated, but
+            // some locales' CSV exports use `;` or tab. Sniffing per file keeps the parser tolerant;
+            // the default stays `,`. (issue #862)
             val delimiter = detectDelimiter(text)
             val records = parseRecords(text, delimiter).toMutableList()
             if (records.isEmpty()) {

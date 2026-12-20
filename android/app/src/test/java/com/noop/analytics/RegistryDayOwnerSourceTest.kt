@@ -158,74 +158,39 @@ class RegistryDayOwnerSourceTest {
     @Test
     fun twoDevicesOneDayResolvesToTheActiveStrapOnly() = runBlocking {
         val dao = FakeDao().apply {
-            // Active live strap (priority 0) + an import (priority 2) — both have data for the day.
+            // Active live strap (priority 0) + a second paired strap (priority 1) with data for the day.
             devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
-            devices["oura"] = device("oura", "Oura", SourceKind.cloudImport, DeviceStatus.paired)
+            devices["second"] = device("second", "WHOOP", SourceKind.liveBLE, DeviceStatus.paired)
         }
         val src = RegistryDayOwnerSource(registry(dao))
 
-        // Priorities: active strap 0, import 2.
         val priorities = src.candidatePriorities().toMap()
         assertEquals(0, priorities["my-whoop"])
-        assertEquals(2, priorities["oura"])
+        assertEquals(1, priorities["second"])
 
         // Both have data → exactly ONE owner, the active strap (so the engine reads only its streams).
-        val owner = resolveWith(src, "2026-06-15", mapOf("my-whoop" to true, "oura" to true))
+        val owner = resolveWith(src, "2026-06-15", mapOf("my-whoop" to true, "second" to true))
         assertEquals("my-whoop", owner)
-    }
-
-    @Test
-    fun importFillsTheDayWhenTheStrapHasNoData() = runBlocking {
-        val dao = FakeDao().apply {
-            devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
-            devices["oura"] = device("oura", "Oura", SourceKind.cloudImport, DeviceStatus.paired)
-        }
-        val src = RegistryDayOwnerSource(registry(dao))
-        // Strap collected nothing this day → the import (only candidate with data) owns it.
-        val owner = resolveWith(src, "2026-06-15", mapOf("my-whoop" to false, "oura" to true))
-        assertEquals("oura", owner)
-    }
-
-    @Test
-    fun activityFileRideRanksBelowWholeDayImport() = runBlocking {
-        // #137: a whole-day WHOOP import (priority 2) and an activity-file ride (priority 3) both have HR
-        // for the same strap-less day. The whole-day import must OWN it — a 90-minute ride can never
-        // displace a full-day source. Parity with the Swift DayOwnerReadIntegrationTests tie-break test.
-        val dao = FakeDao().apply {
-            devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
-            devices["whoop-import"] = device("whoop-import", "WHOOP", SourceKind.fileImport, DeviceStatus.paired)
-            devices["activity-file"] = device("activity-file", "Workout files", SourceKind.activityFile, DeviceStatus.paired)
-        }
-        val src = RegistryDayOwnerSource(registry(dao))
-
-        val priorities = src.candidatePriorities().toMap()
-        assertEquals(2, priorities["whoop-import"])   // whole-day import
-        assertEquals(3, priorities["activity-file"])  // partial ride, ranked below
-
-        // Strap-less day, both imports have data → the whole-day import wins, not the ride.
-        val owner = resolveWith(src, "2026-06-15",
-            mapOf("my-whoop" to false, "whoop-import" to true, "activity-file" to true))
-        assertEquals("whoop-import", owner)
     }
 
     @Test
     fun lockedOwnerWinsOutright() = runBlocking {
         val dao = FakeDao().apply {
             devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
-            devices["oura"] = device("oura", "Oura", SourceKind.cloudImport, DeviceStatus.paired)
-            owners["2026-06-15"] = DayOwnershipRow("2026-06-15", "oura", locked = true)
+            devices["second"] = device("second", "WHOOP", SourceKind.liveBLE, DeviceStatus.paired)
+            owners["2026-06-15"] = DayOwnershipRow("2026-06-15", "second", locked = true)
         }
         val src = RegistryDayOwnerSource(registry(dao))
-        // Even though the active strap has data, the locked override pins the day to the import.
-        val owner = resolveWith(src, "2026-06-15", mapOf("my-whoop" to true, "oura" to true))
-        assertEquals("oura", owner)
+        // Even though the active strap has data, the locked override pins the day to the other strap.
+        val owner = resolveWith(src, "2026-06-15", mapOf("my-whoop" to true, "second" to true))
+        assertEquals("second", owner)
     }
 
     @Test
     fun archivedDeviceRemainsALowestPriorityHistoricalCandidate() = runBlocking {
         val dao = FakeDao().apply {
             devices["my-whoop"] = device("my-whoop", "WHOOP", SourceKind.liveBLE, DeviceStatus.active)
-            devices["old"] = device("old", "Polar", SourceKind.liveBLE, DeviceStatus.archived)
+            devices["old"] = device("old", "WHOOP", SourceKind.liveBLE, DeviceStatus.archived)
         }
         val src = RegistryDayOwnerSource(registry(dao))
         val priorities = src.candidatePriorities().toMap()

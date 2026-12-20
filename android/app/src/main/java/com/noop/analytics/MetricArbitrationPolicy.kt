@@ -3,18 +3,14 @@ package com.noop.analytics
 /*
  * MetricArbitrationPolicy (v5 — Local Multi-Device Fusion).
  *
- * Value-for-value Kotlin twin of Packages/StrandAnalytics/.../MetricArbitrationPolicy.swift — the
- * heart of v5 per docs/superpowers/specs/2026-06-19-v5-local-multi-device-fusion-design.md: a DATA
- * table (not if/else branches) keyed by metric × source that yields a trust tier + a plain, published
- * reason string, plus the per-metric cross-validation tolerances. The single place a future
- * Polar/Garmin/Oura source is registered. Pure constants + two lookups.
+ * A DATA table (not if/else branches) keyed by metric x source that yields a trust tier + a plain,
+ * published reason string, plus the per-metric cross-validation tolerances. Pure constants + two
+ * lookups.
  *
- * Trust tiers (lower = more trusted), grounded in what a device MEASURES vs ESTIMATES (spec §1):
- *   0 — Direct dedicated sensor for this metric (WHOOP R-R for HRV; a wrist band's pedometer for
- *       steps; chest/PPG strap for avg/max/resting HR; ring/strap temp for skin temp).
- *   1 — Derived on-device from raw by NOOP (computed recovery/strain/sleep from strap streams).
- *   2 — Phone aggregate (Apple Health / Health Connect) of a declared-compatible quantity.
- *   3 — Estimate / proxy (a strap's STEP estimate; a calories estimate).
+ * Trust tiers (lower = more trusted), grounded in what a device MEASURES vs ESTIMATES:
+ *   0 - Direct dedicated sensor for this metric (WHOOP R-R for HRV; strap temp for skin temp).
+ *   1 - Derived on-device from raw by poop (computed recovery/strain/sleep from strap streams).
+ *   3 - Estimate / proxy (a strap's STEP estimate; a calories estimate).
  *
  * "Best signal" is always backed by a NAMED, VISIBLE reason — never "accurate"/"correct"/"clinical".
  * This is wellness transparency, not a diagnosis.

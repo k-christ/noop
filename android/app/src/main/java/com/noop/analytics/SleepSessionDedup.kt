@@ -35,9 +35,9 @@ object SleepSessionDedup {
 
     /**
      * Edge distance (seconds) at or below which a same-night FRAGMENT is still one night (#1284 residual 3).
-     * The Oura SleepNet burst runs a few epochs before the `0x49` onset, so its pre-onset piece can bank as
-     * a short session ending just before — or, when the backward lay overshoots the onset, grazing just
-     * into — the anchored night. This bar catches it on EITHER side of the touch point (see the fragment
+     * A device-provided hypnogram can run a few epochs before the `0x49` onset, so its pre-onset piece can
+     * bank as a short session ending just before - or, when the backward lay overshoots the onset, grazing
+     * just into - the anchored night. This bar catches it on EITHER side of the touch point (see the fragment
      * rule in [isDuplicate]); 15 min is ~2x the observed pre-onset span, well below any real inter-sleep gap.
      */
     const val NEAR_ADJACENT_SECONDS: Long = 15L * 60L
@@ -137,7 +137,7 @@ object SleepSessionDedup {
      * The bank-recency witness the post-upsert heal may hand [dedupe] for ONE device id's rows.
      *
      * [keptStarts] are the startTs of the sessions the analyze pass just banked under [computedId]. They
-     * witness recency ONLY there: on a day scored from a device-provided hypnogram (an Oura ring) the pass's
+     * witness recency ONLY there: on a day scored from a device-provided hypnogram the pass's
      * sessions are that device's own stored rows with startTs copied verbatim, so the same keys name the row
      * the pass READ in the device's own table — the stalest row of the night by the time the heal runs, not
      * the freshest. Handing them to that sweep ranked the read row above every fuller re-serve banked while
@@ -169,13 +169,13 @@ object SleepSessionDedup {
     }
 
     /**
-     * Guards the onset rekey against `OuraHypnogramBurst.codesWithTimes`'s own safety net: that
-     * assembler silently falls back to the UNCLIPPED lay when clipping to the ring's `0x49` onset
-     * would empty the burst entirely (a mis-paired window's onset landing after every real code) —
+     * Guards the onset rekey against a device hypnogram assembler's own safety net: it silently falls
+     * back to the UNCLIPPED lay when clipping to the `0x49` onset
+     * would empty the burst entirely (a mis-paired window's onset landing after every real code) -
      * "so a mis-paired window can never empty the night." The caller has no signal that fallback
      * fired, and blindly re-keying startTs to that onset anyway wrote a NEGATIVE-DURATION session
      * (item 22, 2026-09-12: startTs 16 min after its own endTs on a 2-minute nap, because the matched
-     * 0x49 window's onset was ~16 min later than the only two codes the ring actually wrote).
+     * 0x49 window's onset was ~16 min later than the only two codes the device actually wrote).
      *
      * A clip that genuinely bound leaves `mapped.startTs >= onset` by construction — the surviving
      * codes are exactly those with `ts >= onset`, so the first one can only sit at or after it. A clip

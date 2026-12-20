@@ -245,11 +245,9 @@ fun DevicesScreen(
                 pairingHint = if (device.status == DeviceStatus.active.name) live.pairingHint else null,
                 // Reboot in flight + link currently down → "Reconnecting…" (#166).
                 isReconnecting = device.status == DeviceStatus.active.name && live.rebootInProgress && !live.connected,
-                // The live battery belongs to whichever device is ACTIVE + connected. A WHOOP, a generic
-                // strap and an FTMS machine all funnel into live.batteryPct, but an Oura ring does NOT: it
-                // reports its own charge, so an active ring row used to draw the strap's stale number under
-                // the ring's name (#2075). Asked PER ROW rather than of the active device, which is the
-                // stronger question and the one this loop can actually answer. null otherwise.
+                // The live battery belongs to the ACTIVE + connected WHOOP. Asked PER ROW rather than
+                // of the active device, which is the stronger question and the one this loop can
+                // actually answer. null otherwise.
                 liveBatteryPct = if (device.status == DeviceStatus.active.name && live.connected)
                     LiveConsoleReadout.batteryPercent(live.batteryPct) else null,
                 liveBatteryMv = if (device.status == DeviceStatus.active.name && live.connected)
@@ -260,10 +258,9 @@ fun DevicesScreen(
                 // firmware), so prefer the live handshake value but fall back to the last-known persisted
                 // firmware (NoopPrefs, written on connect) when the live value is momentarily null — mid-
                 // handshake, or a connection that hasn't re-read REPORT_VERSION_INFO yet this session. Without
-                // this the "· FW x" blanks out while actively connected + syncing. The persisted fallback is
-                // WHOOP-only: `noop.lastFirmware` is written solely from a WHOOP handshake, so a non-WHOOP
-                // active device (Oura/FTMS) must NOT inherit it. Single-key, so on a multi-WHOOP install a
-                // not-yet-connected active strap can briefly show the other strap's build until it republishes.
+                // this the "· FW x" blanks out while actively connected + syncing. Single-key, so on a
+                // multi-WHOOP install a not-yet-connected active strap can briefly show the other strap's
+                // build until it republishes.
                 // #1633 follow-up: resolve against THIS device, never the last strap to connect. The old
                 // fallback read one global key, so with two straps paired the 5/MG reported the 4.0's
                 // firmware. The legacy key is still honoured when exactly one device is paired - then it
@@ -585,8 +582,7 @@ data class StrapCompareData(
  *  with the existing tolerances ([StrapComparison]). Read-only; never mixes into a score (I2). Pairwise.
  *  Reads each strap by its own deviceId — never the hardcoded my-whoop (#1304). */
 private suspend fun loadStrapCompare(repo: WhoopRepository, devices: List<PairedDeviceRow>): StrapCompareData? {
-    // WHOOP or Oura — the sources that bank comparable dailies. Cross-source (Oura vs WHOOP) is exactly what
-    // the fusion tolerances are for; a plain HR strap has no dailies and self-excludes below.
+    // WHOOP straps are the sources that bank comparable dailies; anything without dailies self-excludes.
     val comparable = devices.filter { SourceCoordinator.isWhoop(it) }
     if (comparable.size < 2) return null
     val a = comparable[0]

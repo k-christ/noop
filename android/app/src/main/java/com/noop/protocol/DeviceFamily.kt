@@ -111,8 +111,8 @@ enum class DeviceFamily {
         }
 
         /**
-         * Brand-aware family resolution (#1086). Returns `null` for a positively non-WHOOP brand
-         * (e.g. "Oura", "Apple") — [DeviceFamily] has only [WHOOP4]/[WHOOP5], so it cannot represent
+         * Brand-aware family resolution (#1086). Returns `null` for a positively non-WHOOP brand -
+         * [DeviceFamily] has only [WHOOP4]/[WHOOP5], so it cannot represent
          * "not a WHOOP", and letting such a device fall through to [WHOOP5] is exactly the #171
          * mistake (a family question answered by a fall-through rather than by evidence). The row
          * already carries the answer in `PairedDevice.brand`.
@@ -138,9 +138,9 @@ enum class DeviceFamily {
          *  - **Needs a concrete family** (the skin-temp raw→°C scale): a non-WHOOP reading genuinely
          *    shares the non-4.0 branch, so `?: WHOOP5` picks the right arithmetic and preserves the
          *    prior behaviour.
-         *  - **Asks "is it a 5/MG?"** (this): `?: WHOOP5` answers **yes** for an Oura ring, which is
-         *    the #171 fall-through mistake wearing #1086's clothes — the brand said "not a WHOOP"
-         *    and the coalesce threw that evidence away.
+         *  - **Asks "is it a 5/MG?"** (this): `?: WHOOP5` answers **yes** for any non-WHOOP device,
+         *    which is the #171 fall-through mistake wearing #1086's clothes - the brand said "not a
+         *    WHOOP" and the coalesce threw that evidence away.
          *
          * Exists so the second kind cannot be written as
          * `(forRegistryDevice(…) ?: WHOOP5) == WHOOP5`, which reads plausible and is wrong.

@@ -260,10 +260,10 @@ object AnalyticsEngine {
 
     /**
      * Reconstruct the [DetectedSleep] the analyzer stages from a persisted, device-PROVIDED [SleepSession]
-     * row — e.g. an Oura ring's own SleepNet hypnogram (#773), whose `stagesJSON` uses the same
+     * row - e.g. a device-provided hypnogram (#773), whose `stagesJSON` uses the same
      * deep/light/rem/wake vocabulary the stager reads. Uses the effective (edit-aware) onset, preserves the
      * stored efficiency (deriving it from the decoded stage minutes only when the row stored none), and
-     * passes restingHr/avgHrv through as stored — null for a ring night, which [analyzeDay] then re-derives
+     * passes restingHr/avgHrv through as stored - null for a provided night, which [analyzeDay] then re-derives
      * from that day's hr/rr. Returns null when the row has no decodable stage timeline, so a non-hypnogram
      * (minute-dict) row is never injected. Mirrors Swift `sleepSession(fromProvided:)`. (#804 Fix A)
      */
@@ -394,9 +394,9 @@ object AnalyticsEngine {
         // threads PuffinExperiment.from(context).motionAwareWake. Mirrors Swift.
         useMotionAwareWake: Boolean = false,
         // Caller-supplied, already-staged sessions to fold in ALONGSIDE the motion detector's — the day
-        // owner's OWN device-provided hypnogram (an Oura ring's SleepNet night, #773), reconstructed via
-        // [sleepSessionFromProvided]. The fix for #804: a ring sends no gravity vector, so detectSleep stages
-        // nothing and the night scored blank even though the ring's hypnogram was persisted + shown on the
+        // owner's OWN device-provided hypnogram (#773), reconstructed via
+        // [sleepSessionFromProvided]. The fix for #804: a provided source may send no gravity vector, so detectSleep stages
+        // nothing and the night scored blank even though the provided hypnogram was persisted + shown on the
         // timeline. Provided sessions are PRE-staged: they bypass detectSleep AND wake refinement. Where a
         // provided session overlaps a detected one the PROVIDED session wins; a non-overlapping detected nap
         // survives. Each provided session's nightly restingHR/avgHRV is re-derived here from this day's hr/rr
@@ -455,7 +455,7 @@ object AnalyticsEngine {
         }
         // #804 Fix A: fold in the caller's device-provided hypnogram (see [providedSleep]). Empty = the
         // byte-identical motion-only path. Otherwise enrich each provided session's nightly restingHR/avgHRV
-        // from THIS day's hr/rr over its window (the stored ring row carries neither), using the SAME helpers
+        // from THIS day's hr/rr over its window (the stored provided row carries neither), using the SAME helpers
         // detectSleep populates a session with, then keep only the detected sessions that DON'T overlap a
         // provided one (provided is authoritative where they collide; a separate nap survives).
         val allSessions: List<DetectedSleep> = if (providedSleep.isEmpty()) {
@@ -858,7 +858,7 @@ object AnalyticsEngine {
                     observedPeak = hrForPeak.maxOfOrNull { it.bpm }?.toDouble(),
                     restingHR = restForStrain,
                 ) +
-                    // The raw peak is usually one isolated sample on a ring; this is the value held (#2438).
+                    // The raw peak is usually one isolated sample; this is the value held (#2438).
                     StrainScorer.sustainedPeakField(StrainScorer.sustainedPeak(hrForPeak)) +
                     StrainScorer.sustainedPeakSpanField(StrainScorer.sustainedPeakSpan(hrForPeak)),
             )
@@ -1111,7 +1111,7 @@ object AnalyticsEngine {
         minSamples: Int = MIN_SKIN_TEMP_SAMPLES_INLINE,
         // #1467: how many seconds apart a "worn" HR sample may sit from a skin-temp sample and still
         // count it as concurrent. Default 0 = today's exact-timestamp match, byte-identical for every
-        // existing caller. See [skinTempFunnel]'s doc for why a ring needs this > 0.
+        // existing caller. See [skinTempFunnel]'s doc for why a non-co-sampled source needs this > 0.
         wornToleranceSec: Long = 0,
     ): Double? = skinTempFunnel(sessions, hr, skinTemp, family, anchorRaw, minSamples, wornToleranceSec).mean
 
@@ -1354,7 +1354,7 @@ object AnalyticsEngine {
         }
         // #1467: tolerance 0 keeps the ORIGINAL O(1) exact-second HashSet lookup, untouched — every
         // caller before this change, and every WHOOP night today, takes this branch and is byte-
-        // identical. tolerance > 0 (an Oura owner) instead sorts the valid HR timestamps once and
+        // identical. tolerance > 0 instead sorts the valid HR timestamps once and
         // binary-searches each skin-temp sample for the nearest one, so the check stays
         // O(hr log hr + skinTemp log hr) rather than an O(hr × skinTemp) scan.
         val wornSeconds: HashSet<Long>?

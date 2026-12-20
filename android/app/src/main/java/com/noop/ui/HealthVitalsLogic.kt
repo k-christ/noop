@@ -236,9 +236,8 @@ internal enum class VitalCaptionMode {
 /** Build the vitals, banded against the user's OWN trailing baseline once 14 trusted
  *  nights exist (population ranges before that — VitalBands does the deciding).
  *
- * #103/queue-11a: [spo2CandidateByDay] carries the nightly SpO₂ candidate mean per day — WHOOP's
- * `spo2_candidate_82` (70–100), or an Oura owner's ceiling@100 `0x6F` mean (device-conditional, see
- * IntelligenceEngine) — loaded from the "spo2_candidate" metricSeries key when the experimental
+ * #103/queue-11a: [spo2CandidateByDay] carries the nightly SpO₂ candidate mean per day - WHOOP's
+ * `spo2_candidate_82` (70-100) - loaded from the "spo2_candidate" metricSeries key when the experimental
  * display toggle is ON. When the selected day has no calibrated `spo2Pct` but DOES have a candidate,
  * the Blood O₂ tile falls back to the candidate with an "estimate" caption. [spo2ToggleOn]
  * distinguishes "toggle ON, no estimate yet" from "toggle OFF" so the missingCaption can tell the

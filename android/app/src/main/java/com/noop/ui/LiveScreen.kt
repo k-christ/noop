@@ -909,11 +909,7 @@ private fun OfflineConnectCallout(scanning: Boolean, onConnect: () -> Unit) {
     }
 }
 
-/** The "Worn" stat text. An Oura ring reports a precise live wear/charge state (live-HR presence + charger
- *  STATE + a removal watchdog), so prefer it — it flips to not-worn the moment the ring is off the finger
- *  or on the charger, unlike the WHOOP wrist boolean which lingers. WHOOP has no such signal ([ouraWear]
- *  stays null) so it keeps the wrist-event read. "—" off a live link; because an Oura ring streams WITHOUT
- *  bonding, a live stream counts as a link too (not just [activeConnection]). Mirrors iOS LiveView.wornNow
+/** The "Worn" stat text from the WHOOP wrist-contact boolean: "Yes"/"No" on a live link, "-" otherwise
  *  (#628 / #218). */
 private fun wornLabel(live: LiveState, activeConnection: Boolean): String =
     if (!activeConnection) "—" else if (live.worn) "Yes" else "No"

@@ -312,14 +312,13 @@ internal fun StagesHostCard(m: SleepModel) {
                     // colours, so on Oura/Garmin three things in one card disagreed. Making the rows
                     // ramp-aware leaves them naming and colouring every stage correctly, which IS the
                     // key; a separate legend above a correct key is the redundancy that was reported.
-                    footer = { StageBreakdownRows(s, chartStyle.stagePalette) },
+                    footer = { StageBreakdownRows(s) },
                 ) {
                     FilledHypnogram(
                         segments = filledSegments,
                         onsetTs = null,
                         wakeTs = null,
                         filled = chartStyle.isFilled,
-                        palette = chartStyle.stagePalette,
                     )
                 }
             } else {

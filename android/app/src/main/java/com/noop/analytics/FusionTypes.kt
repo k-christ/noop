@@ -3,12 +3,9 @@ package com.noop.analytics
 /*
  * Fusion value types (v5 — Local Multi-Device Fusion).
  *
- * Value-for-value Kotlin twin of Packages/StrandAnalytics/.../FusionTypes.swift. The plain
- * inputs/outputs for the pure fusion engine in
- * docs/superpowers/specs/2026-06-19-v5-local-multi-device-fusion-design.md. No I/O, no model, no
- * network — the repository feeds these rows it already loads, the engine returns a resolved point.
- * Mirrors the existing DailyMetricSource / SourcedDailyMetric provenance vocabulary, generalised so a
- * future Polar/Garmin/Oura is a table entry, not a type change.
+ * The plain inputs/outputs for the pure fusion engine. No I/O, no model, no network - the repository
+ * feeds these rows it already loads, and the engine returns a resolved point. The source vocabulary is
+ * the one this fork can produce.
  */
 
 /**

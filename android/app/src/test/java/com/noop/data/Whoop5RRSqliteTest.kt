@@ -134,7 +134,7 @@ class Whoop5RRSqliteTest {
                 "rrIntervals", "whoop5RrIntervals", "rawRrIntervals", "whoop4RrIntervals" -> query(
                     when (method.name) {
                         "whoop5RrIntervals" -> WHOOP5_RR_INTERVALS_SQL
-                        "rawRrIntervals" -> RAW_RR_INTERVALS_SQL
+                        "rawRrIntervals" -> RR_INTERVALS_SQL
                         "whoop4RrIntervals" -> WHOOP4_RR_INTERVALS_SQL
                         else -> RR_INTERVALS_SQL
                     },
@@ -690,14 +690,6 @@ class Whoop5RRSqliteTest {
         assertEquals(1024, repo.rrIntervalsUnion("new-five", 0, 1000).first().rrMs)
     }
 
-    @Test fun promotionDoesNotRelabelAnotherOpticalChannel() = runBlocking {
-        repo.insert(StreamBatch(rr = listOf(RrRow(100, 800, RrSourceChannel.GREEN_QUALITY))), id)
-        for (source in listOf(RrSourceChannel.WHOOP5_STANDARD, RrSourceChannel.WHOOP5_HISTORICAL)) {
-            assertEquals(0, repo.insert(StreamBatch(rr = listOf(RrRow(100, 800, source))), id).rr)
-        }
-        assertEquals(1, dao.rrIntervals(id, 0, 1000, 100).single().srcChannel)
-    }
-
     @Test fun whoop4HistoricalRowsWinPerTimestampAndPromoteLegacyRows() = runBlocking {
         registry("4.0")
         repo.insert(StreamBatch(rr = listOf(RrRow(100, 800), RrRow(101, 810))), id)
@@ -819,9 +811,9 @@ class Whoop5RRSqliteTest {
             "'p' || (SELECT COUNT(*) FROM ppgHrSample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || " +
             "':' || (SELECT COALESCE(MAX(ts), 0) FROM ppgHrSample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || '|' || " +
             "'r' || (SELECT COUNT(*) FROM rrInterval WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to " +
-            "AND (srcChannel IS NULL OR srcChannel <> 2) AND (tsSuspect IS NULL OR tsSuspect <> 1)) || " +
+            "AND (tsSuspect IS NULL OR tsSuspect <> 1)) || " +
             "':' || (SELECT COALESCE(MAX(ts), 0) FROM rrInterval WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to " +
-            "AND (srcChannel IS NULL OR srcChannel <> 2) AND (tsSuspect IS NULL OR tsSuspect <> 1)) || '|' || " +
+            "AND (tsSuspect IS NULL OR tsSuspect <> 1)) || '|' || " +
             "'x' || (SELECT COUNT(*) FROM respSample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || " +
             "':' || (SELECT COALESCE(MAX(ts), 0) FROM respSample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || '|' || " +
             "'o' || (SELECT COUNT(*) FROM spo2Sample WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || " +
@@ -848,9 +840,9 @@ class Whoop5RRSqliteTest {
     @Test fun dayFingerprintOneWalkMatchesTheFiveSubSelects() {
         val rng = java.util.Random(0x2371)
         val base = 1_790_000_000L
-        val channels = listOf(null, 1, 2, 3, 5, 6, 7, 8, 9)
+        val channels = listOf(null, 5, 6, 7, 8, 9, 10)
         repeat(4000) { i ->
-            val device = if (rng.nextInt(5) == 0) "ring" else id
+            val device = if (rng.nextInt(5) == 0) "second-whoop" else id
             val ts = base - 3600 + rng.nextInt(250_000)
             statement("INSERT OR IGNORE INTO rrInterval(deviceId,ts,rrMs,seq,synced,ord,srcChannel,tsSuspect) " +
                 "VALUES(:d,:t,:r,0,0,0,:c,:s)", mapOf("d" to device, "t" to ts, "r" to 600 + rng.nextInt(600),
@@ -865,7 +857,7 @@ class Whoop5RRSqliteTest {
             base + 3600 to base + 3600)
         repeat(10) { val from = base - 3600 + rng.nextInt(80_000); windows += from to from + rng.nextInt(200_000) }
         var compared = 0
-        for (device in listOf(id, "ring", "absent-device")) for ((from, to) in windows) {
+        for (device in listOf(id, "second-whoop", "absent-device")) for ((from, to) in windows) {
             val binds = mapOf("deviceId" to device, "from" to from, "to" to to)
             val now = query(DAY_STREAM_FINGERPRINT_SQL, binds) { it.getString(1) }.single()
             val before = query(fiveSubSelectFingerprintSql, binds) { it.getString(1) }.single()

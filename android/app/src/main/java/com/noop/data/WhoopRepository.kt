@@ -1467,20 +1467,19 @@ class WhoopRepository(
             dao.legacyWhoop5RrWithheld(deviceId, from, to)
     }
 
-    /** Diagnostic export keeps all WHOOP transports, both Oura beat channels and legacy values without
-     * scoring selection. Existing quarantine and Oura SpO2-IBI exclusions still apply. */
+    /** Diagnostic export keeps all WHOOP transports and legacy values without scoring selection.
+     *  Existing quarantine exclusions still apply. */
     suspend fun rawRrIntervalsForDevice(deviceId: String, from: Long, to: Long,
                                         limit: Int = DEFAULT_LIMIT): List<RrInterval> =
-        dao.rawRrIntervals(deviceId, from, to, limit)
+        dao.rrIntervals(deviceId, from, to, limit)
 
     suspend fun rrIntervalsForDevice(deviceId: String, from: Long, to: Long,
                                      limit: Int = DEFAULT_LIMIT,
                                      unlabelledAliasOfWhoop5: Boolean = false): List<RrInterval> = transactor.run {
         // A WHOOP 4 reads its labelled type-47 history OR its unlabelled standard-BLE feed, never both
-        // spliced together: they overlap, and the pair over-counts coverage the same way two Oura
-        // channels did.
+        // spliced together: they overlap, and the pair over-counts coverage.
         //
-        // A ring record served twice is stored twice: each connection anchors on its own SyncTime, so
+        // A record served twice is stored twice: each connection anchors on its own SyncTime, so
         // the second copy lands a second or two off the first and misses the row key instead of
         // colliding with it (#2456). Collapsed HERE rather than at one scorer, so every SCORING reader
         // agrees: the damage shows up as a coverage over-count, and coverage is computed from this read.

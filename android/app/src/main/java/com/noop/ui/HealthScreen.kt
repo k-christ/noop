@@ -1838,14 +1838,12 @@ private val SERIES_BACKED_VITAL_KEYS = setOf("fitness_age", "vitality", "steps_e
  *  - **5/MG with it on.** Genuinely just needs nights, so the default copy is right.
  *
  * [family] must come from the REGISTRY (`DeviceFamily.forRegistryDevice`), never a live-connection
- * flag: such a flag reads false for a 4.0, for an Oura ring and for nothing-connected alike, and an
- * Oura DOES produce SpO2 (`nightlySpo2CeilingMean`'s 0x6F ceiling@100). Telling that user their
- * WHOOP 4.0 lacks the sensor would be worse than the countdown this replaces. A null family - a
- * positively non-WHOOP brand, or a row not yet loaded - therefore falls through to the neutral copy
- * rather than claiming a generation that has not been established (#1086/#171).
+ * flag: such a flag reads false for a 4.0 and for nothing-connected alike. Telling a user their
+ * WHOOP 4.0 lacks the sensor would be worse than the countdown this replaces. A null family - or a
+ * row not yet loaded - therefore falls through to the neutral copy rather than claiming a generation
+ * that has not been established (#1086/#171).
  *
- * Pure and Compose-free so the decision is unit-tested without a device or a strap. Android-only:
- * iOS's metric detail already points at import rather than promising accumulation.
+ * Pure and Compose-free so the decision is unit-tested without a device or a strap.
  */
 internal data class VitalEmptyState(@StringRes val titleRes: Int, @StringRes val bodyRes: Int)
 
