@@ -10,7 +10,7 @@ exports it with enough provenance to analyse later. Typical uses are protocol va
 activity datasets, offline algorithm development, and checking whether a Bluetooth interruption was
 repaired by a later history sync.
 
-It lives in **Test Centre → 5/MG Raw Data Collector** on Android and Apple platforms. A session may be
+It lives in **Test Centre → 5/MG Raw Data Collector** on Android. A session may be
 started and stopped live, or created afterwards for an existing time range. Start/end times of a
 completed session can be edited, individual sessions can be deleted, and all completed sessions can
 be deleted after confirmation. Timestamped markers can identify a moment, start, end, or issue; each
@@ -31,7 +31,7 @@ The writes use the authenticated WHOOP command characteristic and require a conn
 An accepted command is not evidence that samples arrived, so the collector reports connection state,
 request state, packet/byte counts, the last packet time, and history-sync progress separately.
 
-The earlier NOOP decoder accepts 100 signed 16-bit samples for each of
+The earlier poop decoder accepts 100 signed 16-bit samples for each of
 `ax, ay, az, gx, gy, gz`, keyed by a strap Unix timestamp, and applies
 `1/4096 g/LSB` and `0.06104 deg/s/LSB` as its historical scaling convention.
 The [WHOOP 5/MG R21 layout](PROTOCOL_SENSORS.md#r21-six-axis-imu) also permits
@@ -48,9 +48,7 @@ offload can still be appended to the session. Duplicate timestamps are discarded
 On Android, an active 100 Hz capture temporarily requests the high-throughput GATT connection
 priority. A later historical offload does the same while it repairs an incomplete capture, then returns
 the link to the balanced priority. This bounded lease is independent of the global experimental
-history-speed preference. Apple's CoreBluetooth chooses connection parameters itself and exposes no
-equivalent app-side priority request, so iOS keeps the same capture and repair lifecycle without a
-non-functional transport toggle.
+history-speed preference.
 
 Consequences for consumers:
 
@@ -95,19 +93,18 @@ exported repeatedly after its window is edited.
 
 The shareable ZIP contains session provenance and all available sensor material for its selected
 interval. Android currently includes `meta.json`, event JSONL and CSV files, decoded one-second
-signals, raw sensor CSV, and `imu/*.imus`. Apple exports equivalent session metadata/events,
-`history-sensors.csv`, `imu-coverage.json`, and IMU segments through its platform export path. Inspect
-`meta.json` plus the platform's IMU coverage object first:
+signals, raw sensor CSV, and `imu/*.imus`. Inspect
+`meta.json` plus the IMU coverage fields first:
 
 - `started_at_ms` / `ended_at_ms` are the selected analysis interval;
 - `captured_started_at_ms` / `captured_ended_at_ms`, when present, preserve the physical recording
   interval even after the selected interval is edited;
 - Android's `imu_100hz_coverage` identifies the segments actually present and `imu_100hz_complete` is
-  the conservative coverage result; Apple carries the same facts in `imu-coverage.json`;
+  the conservative coverage result;
 
 Exports stay local until the user invokes the operating system's share sheet. Raw captures are not
-part of routine cloud sync or telemetry, consistent with NOOP's offline-first privacy model. The
-suggested archive name is `noop-5mg-raw-<session-id>.zip`.
+part of routine cloud sync or telemetry, consistent with poop's offline-first privacy model. The
+suggested archive name is `poop-5mg-raw-<session-id>.zip`.
 
 ## Scope and operational limits
 
@@ -120,11 +117,11 @@ suggested archive name is `noop-5mg-raw-<session-id>.zip`.
 
 ## Implementation map
 
-| Concern | Apple | Android |
-|---|---|---|
-| Collector UI | `Strand/Screens/RawDataCollectorView.swift` | `com.noop.ui.GroundTruthCollectorScreen` |
-| Session metadata | `RawDataSessionStore` | `GroundTruthCollector` |
-| Live command path | `BLEManager.startGroundTruthRawCapture` | `WhoopBleClient.startGroundTruthImuCapture` |
-| Append/recovery window | `ImuSessionFileStore` | `ImuSessionFileStore` |
-| Canonical segmented storage/export | `ImuSessionFileStore` | `ImuSessionFileStore` |
-| Raw decoder | `Whoop5RawImu` in `WhoopProtocol` | `Whoop5RawImu` in `com.noop.protocol` |
+| Concern | Android |
+|---|---|
+| Collector UI | `com.noop.ui.GroundTruthCollectorScreen` |
+| Session metadata | `GroundTruthCollector` |
+| Live command path | `WhoopBleClient.startGroundTruthImuCapture` |
+| Append/recovery window | `ImuSessionFileStore` |
+| Canonical segmented storage/export | `ImuSessionFileStore` |
+| Raw decoder | `Whoop5RawImu` in `com.noop.protocol` |

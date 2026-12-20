@@ -1,7 +1,7 @@
 # ONE on-demand testing build that publishes Android APKs into ONE rolling prerelease.
 #
 # A `meta` job creates a single dated prerelease, then the android job attaches its artifacts to
-# that SAME tag — NOOP-android + NOOP-android-debug, stamped with the base app version.
+# that SAME tag — poop-android + poop-android-debug, stamped with the base app version.
 # Unsigned/debug-keyed, no secrets. Trigger from the Actions tab.
 name: Testing build
 
@@ -65,11 +65,11 @@ jobs:
             fi
           fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease --target "${{ github.sha }}" \
-            --title "NOOP Staging — base ${VER} · ${DATE} · ${SHA}" \
+            --title "poop Staging — base ${VER} · ${DATE} · ${SHA}" \
             --notes "Rolling **latest** testing build — refreshed in place, so this tag is always the newest. Android installs **beside** the official app. Filenames carry the base app version (\`v${VER}\`).
 
-          - **Android (release)** — \`NOOP-android-v${VER}.apk\` — optimized, non-debuggable build; installs beside the official app. \`com.noop.whoop.staging\`.
-          - **Android (debug)** — \`NOOP-android-debug-v${VER}.apk\` — debuggable build. \`com.noop.whoop.debug\`.
+          - **Android (release)** — \`poop-android-v${VER}.apk\` — optimized, non-debuggable build; installs beside the official app. \`com.kchrist.poop.staging\`.
+          - **Android (debug)** — \`poop-android-debug-v${VER}.apk\` — debuggable build. \`com.kchrist.poop.debug\`.
 
           Base app version ${VER} · built ${DATE} · \`${SHA}\`."
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
@@ -101,10 +101,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ needs.meta.outputs.ver }}
         run: |
-          cp app/build/outputs/apk/full/debug/*.apk "NOOP-android-debug-v${VER}.apk"
-          cp app/build/outputs/apk/full/release/*.apk "NOOP-android-v${VER}.apk"
+          cp app/build/outputs/apk/debug/*.apk "poop-android-debug-v${VER}.apk"
+          cp app/build/outputs/apk/release/*.apk "poop-android-v${VER}.apk"
           gh release upload "${{ needs.meta.outputs.tag }}" \
-            "NOOP-android-v${VER}.apk" "NOOP-android-debug-v${VER}.apk" \
+            "poop-android-v${VER}.apk" "poop-android-debug-v${VER}.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber
 
   # Housekeeping: the disposable `noop-staging` branch exists ONLY to feed this build. Once the build

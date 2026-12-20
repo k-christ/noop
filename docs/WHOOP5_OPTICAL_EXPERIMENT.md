@@ -77,16 +77,9 @@ are not attributed past the run, and it never appears as a phase in the report.
 
 ## Analyze the export
 
-From the repository:
-
-```bash
-cd Packages/WhoopProtocol
-swift run whoop-optical-experiment /path/to/noop-whoop5-optical-experiment-<timestamp>.jsonl \
-  > optical-report.json
-```
-
-Use `--settling-seconds 0` to retain transition frames or another non-negative value to change the
-default 10-second exclusion. `--compact` emits single-line JSON.
+The export is JSONL: one JSON object per line. There is no in-repo analyzer command in this fork;
+inspect it with any JSON tooling (`jq`, a short script) and compare fields against
+[PROTOCOL_SENSORS.md](PROTOCOL_SENSORS.md).
 
 The report contains:
 

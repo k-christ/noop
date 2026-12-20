@@ -121,10 +121,10 @@ jobs:
             fi
             {
               printf '\n---\n\n**Downloads:**\n'
-              printf -- '- **Android** — `NOOP-android-v%s.apk` (`com.noop.whoop.staging`) — installs **beside** the official app, with its own data.\n' "$NEW"
+              printf -- '- **Android** — `poop-android-v%s.apk` (`com.kchrist.poop.staging`) — installs **beside** the official app, with its own data.\n' "$NEW"
             } >> "$BODY"
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
-              --title "NOOP ${NEW}" --notes-file "$BODY"
+              --title "poop ${NEW}" --notes-file "$BODY"
           fi
 
   android:
@@ -156,6 +156,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VER: ${{ needs.bump.outputs.ver }}
         run: |
-          cp app/build/outputs/apk/full/release/*.apk "NOOP-android-v${VER}.apk"
-          gh release upload "${{ needs.bump.outputs.tag }}" "NOOP-android-v${VER}.apk" \
+          cp app/build/outputs/apk/release/*.apk "poop-android-v${VER}.apk"
+          gh release upload "${{ needs.bump.outputs.tag }}" "poop-android-v${VER}.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber

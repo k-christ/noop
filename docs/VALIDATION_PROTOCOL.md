@@ -1,6 +1,6 @@
 # Validation protocol
 
-How NOOP is allowed to claim that a scoring change is an improvement.
+How poop is allowed to claim that a scoring change is an improvement.
 
 This document is prescriptive. It exists because the project has repeatedly published accuracy
 numbers that did not survive a second measurement. In one review, six separate findings reversed
@@ -44,7 +44,7 @@ after the pooled result disappoints. If a stratum matters, name it before you lo
 
 ### R2 — Never score against a reference the scorer produced
 
-NOOP pre-populates a hypnogram with machine stages and the wearer edits it. A lightly-edited night
+poop pre-populates a hypnogram with machine stages and the wearer edits it. A lightly-edited night
 is therefore mostly scorer output. Scoring the scorer against it is self-comparison, and it inflates
 agreement toward 1.0.
 
@@ -66,15 +66,6 @@ and only `E.-1` applies it correctly.
 
 Every number that enters a decision ships with the **command that regenerates it** and the **date and
 input it was run against**. If it cannot be regenerated, it is not evidence and may not be quoted.
-
-The tree has already paid this liability down once, and the payoff is the model to copy: the
-benchmark justifying the shipped sleep-staging default existed only as a numeric claim inside a
-source comment until `Tools/SleepPSG` (#991) landed the harness that regenerates it — replaying the
-shipped `SleepStagerV2` over PhysioNet `sleep-accel` and scoring it epoch-for-epoch against
-human-scored PSG hypnograms. A stage-accuracy claim now has a regenerating command
-(`swift run sleeppsg --dataset …`), which is exactly the shape R3 requires of every number: not
-"this was measured once", but "this is how anyone re-measures it". A number with no runnable
-provenance is a rumour with a decimal point.
 
 Corollaries:
 - Numbers in code comments are documentation, not evidence.
@@ -164,9 +155,9 @@ contains **both `wake` and `awake`** as distinct stage strings across the same w
 consumer written as `stage == "wake"` silently misfiles the other spelling as sleep. Normalise at the
 boundary when one stored vocabulary is authoritative. Where two vocabularies are both legitimate and
 persisted, do not rewrite either merely to tidy a comparison: put the alias rule in ONE shared
-predicate and use it everywhere. `SleepStageVocabulary.isWake` is the worked example — Swift
-consumers call it directly, while Android's `canonicalStage` folds through it — so both platforms keep
-one definition of wake without changing stored strings. In either case, assert the closed set in a
+predicate and use it everywhere. `SleepStageVocabulary.isWake` is the worked example:
+`canonicalStage` folds through it, so every consumer keeps one definition of wake without changing
+stored strings. In either case, assert the closed set in a
 test, and never let a stage string be compared by literal in more than one place.
 
 Mark every claim CONFIRMED (measured by the author, this run) or INFERRED (reasoned, not measured).
@@ -210,21 +201,6 @@ not a blocker on merging an experiment behind a flag; it is a blocker on describ
 improvement, in the changelog, in a release note, or in a source comment.
 
 ---
-
-## Where the harness lives
-
-`Tools/SleepBench` is the sleep-scoring accuracy harness. It is a single run that prints all
-sections; there are no subcommands.
-
-```bash
-cd Tools/SleepBench
-swift run sleepbench --db /path/to/a/copy/of/the.sqlite            # all sections, incl. E.-1
-swift run sleepbench --db /path/to/copy.sqlite --exclude <ts>,<ts> # after reading E.-1's output
-swift test                                                          # metric unit tests, no DB
-```
-
-Always pass a **copy** of the database. The harness opens it read-only, but a live app writing
-underneath a measurement makes the measurement unreproducible, which violates R3.
 
 Databases and hypnograms are personal health data. They are excluded by `.gitignore` and must never
 be committed, quoted at row level in a PR, or pasted into an issue.

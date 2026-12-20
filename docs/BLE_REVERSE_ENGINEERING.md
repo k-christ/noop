@@ -1,13 +1,13 @@
 # BLE Reverse Engineering
 
-How NOOP talks to a WHOOP strap directly over Bluetooth Low Energy — no WHOOP cloud and no account.
+How poop talks to a WHOOP strap directly over Bluetooth Low Energy — no WHOOP cloud and no account.
 This document explains how the strap's private GATT protocol was understood, how the
 frame format and checksums work, how WHOOP 4.0 ("Harvard") and WHOOP 5.0 ("puffin") differ, capture observations, and how to extend the decoder for new packet types or sensors.
 For current wire contracts, start with the [protocol reference](PROTOCOL.md); this page
 retains implementation history and measured observations rather than a second schema.
 
-> **Interoperability, not impersonation.** NOOP is a companion app for a strap *you own*. It reads the
-> data *your* device already records and stores it locally on *your* machine. Nothing here replicates,
+> **Interoperability, not impersonation.** poop is a companion app for a strap *you own*. It reads the
+> data *your* device already records and stores it locally on *your* phone. Nothing here replicates,
 > circumvents, or interoperates with WHOOP's servers.
 >
 > **Not affiliated with WHOOP. Not a medical device.** "WHOOP" is used only to identify the hardware
@@ -19,7 +19,7 @@ retains implementation history and measured observations rather than a second sc
 ## Credits
 
 The protocol understanding in this codebase builds directly on two community reverse-engineering
-projects, and the Swift code ports their findings:
+projects, and the Android code ports their findings:
 
 | Project | Generation | What it contributed |
 |---|---|---|
@@ -31,26 +31,22 @@ projects, and the Swift code ports their findings:
 
 ## Where the code lives
 
-The reverse-engineering logic is split between a platform-pure Swift package and the app's Apple-platform
-(macOS + iOS) CoreBluetooth engine:
+The protocol logic is plain Kotlin under `android/app/src/main/java/com/noop/protocol`, with
+the Android Bluetooth engine in `com.noop.ble`:
 
 | File | Role |
 |---|---|
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/Framing.swift` | CRC8 / CRC32 / CRC16-Modbus, `verifyFrame`, `Reassembler`. |
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/DeviceFamily.swift` | WHOOP 4 vs 5 UUIDs, header-CRC kind, `CLIENT_HELLO`, puffin type aliases. |
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/Interpreter.swift` | `parseFrame` — envelope → annotated fields + a flat `parsed` dict. |
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/PostHooks.swift` | Per-type decoders for irregular layouts (raw IMU/optical, type-47 DSP record, events, metadata). |
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/Streams.swift` / `HistoricalStreams.swift` | Parsed frames → durable rows (`HRSample`, `SpO2Sample`, …). |
-| `Packages/WhoopProtocol/Sources/WhoopProtocol/Resources/whoop_protocol.json` | The data-driven schema: packet types, enums, field offsets, sensor scales. |
-| `Strand/BLE/BLEManager.swift` | CoreBluetooth engine: scan → connect → **bond** → subscribe → reassemble → route. |
+| `protocol/Framing.kt` | CRC8 / CRC32 / CRC16-Modbus, `verifyFrame`, `Reassembler`, `buildCommand`. |
+| `protocol/DeviceFamily.kt` | WHOOP 4 vs 5 UUIDs, header-CRC kind, `CLIENT_HELLO`, puffin type aliases. |
+| `protocol/ParsedFrame.kt` | `parseFrame` — envelope → annotated fields. |
+| `protocol/Streams.kt` / `HistoricalStreams.kt` | Per-type decoders (raw IMU/optical, type-47 DSP record, events, metadata) and parsed frames → durable rows. |
+| `protocol/Enums.kt` | Command and event identifiers. |
+| `ble/WhoopBleClient.kt` | Android Bluetooth engine: scan → connect → **bond** → subscribe → reassemble → route. |
+| `ble/LiveState.kt` | Live UI state (HR, events, double-tap, wrist on/off). |
 
-| `Strand/BLE/FrameRouter.swift` | Pure decode → live UI state (HR, events, double-tap, wrist on/off). |
-
-The `WhoopProtocol` package never imports CoreBluetooth — it exposes UUIDs as plain strings so the
-protocol code runs unchanged in tests and CLI tools. Only `BLEManager` turns those strings into
-`CBUUID`s. The `Strand/` tree (including `Strand/BLE/`) compiles into **both** Apple targets — the
-macOS app and the `NOOPiOS` iOS target (`project.yml`) — so this CoreBluetooth layer is shared across
-macOS and iOS, not macOS-only.
+The protocol package imports no Android Bluetooth types; it works on plain byte arrays and
+UUID strings, so it runs unchanged in JVM tests and the decoder tools. `WhoopBleClient` is
+the only layer that turns those into `BluetoothGatt` operations.
 
 ---
 
@@ -64,7 +60,7 @@ make standard HR availability depend on the same custom handshake.
 ### The GATT layout (WHOOP 4.0)
 
 The custom service and its characteristics are the authoritative anchors of the whole protocol
-(`BLEManager.swift`):
+(`WhoopBleClient.kt`):
 
 ```text
 Custom service  61080001-8d6d-82b8-614a-1c8cb0f8dcc6
@@ -79,9 +75,9 @@ Standard Battery     180F / 2A19   → battery percent
 
 The two standard services (`180D` heart rate, `180F` battery) are a useful sanity check: the standard
 `2A37` Heart Rate Measurement characteristic streams HR and R-R intervals at ~1 Hz **without bonding**,
-which made it the reliable baseline while the custom channels were being mapped. NOOP still treats
+which made it the reliable baseline while the custom channels were being mapped. poop still treats
 `2A37` as the *reliable* HR/R-R source and lets the custom streams supply everything else (see
-`parseStandardHR` in `BLEManager.swift`).
+`parseStandardHR` in `WhoopBleClient.kt`).
 
 ### The earlier confirmed-write workflow
 
@@ -111,8 +107,8 @@ The earlier WHOOP 4 client runs this connection sequence once
 ## 2. The frame format (CRC framing)
 
 Every custom-channel message is a length-prefixed, double-checksummed frame. The format was confirmed
-against `my-whoop`'s `WhoopPacket.framed_packet` and is implemented in `Commands.swift`
-(`frame(seq:payload:)`) and validated in `Framing.swift` (`verifyFrame`).
+against `my-whoop`'s `WhoopPacket.framed_packet` and is implemented in `Enums.kt`
+(`frame(seq:payload:)`) and validated in `Framing.kt` (`verifyFrame`).
 
 ### WHOOP 4.0 envelope
 
@@ -128,7 +124,7 @@ against `my-whoop`'s `WhoopPacket.framed_packet` and is implemented in `Commands
 - **SOF** is `0xAA`.
 - **`len`** = `(3 + payload.count) + 4` — the inner `[type][seq][cmd][payload]` length plus the 4-byte
   CRC32 trailer. Total frame length on the wire is `len + 4`.
-- **`crc8`** (poly `0x07`, table in `Framing.swift`) guards **only the two length bytes** — a cheap
+- **`crc8`** (poly `0x07`, table in `Framing.kt`) guards **only the two length bytes** — a cheap
   header integrity check that lets the reassembler trust the declared length.
 - **`crc32`** is standard zlib CRC-32 (reflected, poly `0xEDB88320`) over the inner bytes.
 - **Size rules.** A 4.0 frame must be **at least 11 bytes** — `type`, `seq`, `cmd`, and the envelope
@@ -142,7 +138,7 @@ byte (and, for historical records, doubles as the **record version** — see §3
 
 ### Reassembly
 
-BLE delivers frames in MTU-sized fragments. The `Reassembler` (`Framing.swift`) accumulates bytes,
+BLE delivers frames in MTU-sized fragments. The `Reassembler` (`Framing.kt`) accumulates bytes,
 finds the `0xAA` SOF, reads the `len` field, and only emits a frame once `len + 4` bytes are present.
 `BLEManager.didUpdateValueFor` feeds every custom-channel notification through it before routing.
 
@@ -170,7 +166,7 @@ The inner record (`[type][seq][cmd][data…]`) starts at **offset 8** instead of
 payload CRC32 is unchanged from 4.0. The header-check choice is selected through `DeviceFamily.headerCRCKind`; command
 bodies and record layouts have further generation-specific differences.
 
-NOOP accepts a 5.0/MG frame only at **13 bytes or more** (8 header bytes including the CRC16, at
+poop accepts a 5.0/MG frame only at **13 bytes or more** (8 header bytes including the CRC16, at
 least the inner type byte, and the 4-byte CRC32 trailer) and exactly `declaredLength + 8` bytes, so
 truncation and trailing bytes are rejected. The 13-byte floor is empirical rather than structural:
 Goose's `v5Payload` accepts the self-consistent 12-byte, zero-payload envelope. The committed real
@@ -182,7 +178,7 @@ compatibility assumption that prevents a typeless frame's trailer from being tre
 
 ## 3. WHOOP 4 (Harvard) vs WHOOP 5 (puffin)
 
-`DeviceFamily` (`DeviceFamily.swift`) selects the transport family. The family-aware `verifyFrame(_:family:)` and `parseFrame(_:family:)` overloads branch on
+`DeviceFamily` (`DeviceFamily.kt`) selects the transport family. The family-aware `verifyFrame(_:family:)` and `parseFrame(_:family:)` overloads branch on
 it; the `whoop4` path is byte-for-byte identical to the original no-family functions (back-compat).
 
 | Aspect | WHOOP 4.0 (`whoop4`, "Harvard") | WHOOP 5.0 (`whoop5`, "puffin") |
@@ -239,7 +235,7 @@ choices, not evidence that every alias has an equivalent producer on the strap:
 |---|---|---|
 
 
-### Why NOOP disables it on connect
+### Why poop disables it on connect
 
 In the earlier WHOOP 4 sessions described here, the ~2 × 1.9 KB/s stream
 consumed substantial BLE airtime during historical offload. Live delivery alone
@@ -251,13 +247,13 @@ The real control is **not** `STOP_RAW_DATA` (82), which doesn't affect this stre
 `SEND_R10_R11_REALTIME` (63). Sending it with `[0x00]` on connect stops the flood (verified on-device:
 2.1/s → 0/s, and it **persists across reconnect**). This is part of the handshake:
 
-```swift
+```kotlin
 send(.sendR10R11Realtime, payload: [0x00])   // stop the type-43 realtime flood (BLE airtime/battery)
 ```
 
 Because the flood can resume, the backfill idle-watchdog deliberately ignores type-43/40 frames and
 only re-arms on genuine offload frames (`BLEManager.isOffloadFrame` → types 47/48/49/50). With the raw
-stream off, NOOP's primary metric source becomes the **historical offload** (next section).
+stream off, poop's primary metric source becomes the **historical offload** (next section).
 
 ### On-demand raw capture
 
@@ -299,7 +295,7 @@ Packet types come from the `PacketType` enum in `whoop_protocol.json`:
 re-offloaded periodically (~every 15 min while connected), mirroring how the official app syncs. Each
 record's **version is the `seq` byte** (`frame[5]`); the schema resolves it via `versions`. Version 24
 (the WHOOP 4.0 DSP record) is verified against 762 real device records and decodes a full sensor block
-(`PostHooks.swift` `historical_data` hook + the v24 layout in `whoop_protocol.json`):
+(the historical decoders in `HistoricalStreams.kt` `historical_data` hook + the v24 layout in `whoop_protocol.json`):
 
 | Offset | Field | Sensor / meaning |
 |---|---|---|
@@ -319,16 +315,16 @@ record's **version is the `seq` byte** (`frame[5]`); the schema resolves it via 
 Versions 5/7/9 are generic HR/R-R-only records with no DSP sensor block; version 12 shares the v24
 layout; **version 25** is a different WHOOP 4.0 firmware layout (84-byte, timestamp + gravity/motion,
 decoded in v1.95 — see "The WHOOP 4.0 type-47 record (version 25)" below).
-`extractHistoricalStreams` (`HistoricalStreams.swift`) turns these into the typed rows
+`extractHistoricalStreams` (`HistoricalStreams.kt`) turns these into the typed rows
 (`HRSample`, `SpO2Sample`, `SkinTempSample`, `RespSample`, `GravitySample`, …). The raw ADCs are kept
 as-is (`unit: "raw_adc"`). These names do not independently establish physical
-calibration. Current NOOP keeps SpO₂ import-only and treats respiration estimation
+calibration. Current poop keeps SpO₂ import-only and treats respiration estimation
 and temperature processing separately; see [current data boundaries](WHOOP5_DEEP_DATA.md#spo₂-and-respiration-interpretation-limits).
 
 ### Safe offload + trim
 
 The strap streams `HISTORY_START → type-47 records → METADATA (HISTORY_END) → … → HISTORY_COMPLETE`.
-Each `METADATA` chunk carries a **`trim_cursor`** (u32 at frame offset 17). NOOP persists the decoded +
+Each `METADATA` chunk carries a **`trim_cursor`** (u32 at frame offset 17). poop persists the decoded +
 raw rows first, then sends `HISTORICAL_DATA_RESULT` (23) as a confirmed write echoing the chunk's
 `end_data`. The local `strap_trim` cursor records committed client progress. It does not guarantee
 that the strap resumes at exactly that position: unacknowledged records can repeat, and preparation
@@ -402,8 +398,8 @@ Capture observations retained from that investigation:
 - R21 was validated as six-axis IMU over 1,423 real buffers. A stationary fixture
   gave median acceleration magnitude 1.006 g, with all 100 samples in the examined
   gravity shell; raw baselines approximately 1820/720/3630 give 1.007 g at 1/4096.
-  The implementation tests include `Whoop5HistoricalV2021Tests.swift` and
-  `Whoop5RawImuTests.swift`.
+  The implementation tests include `Whoop5HistoricalV2021Test.kt` and
+  `Whoop5RawImuTest.kt`.
 - R20 block counts were `[25,0,0,25,25]` in the examined corpus. **25 is the valid
   count per slot, not a presence flag**: each populated block contains two slots
   with 25 valid i32 samples and capacity for 50 each. Empty slots were zero-filled
@@ -426,7 +422,7 @@ Check their count handling and signed widths before consuming their arrays.
 
 WHOOP 4.0 firmware is **not** universally v24. A different firmware layout emits an **84-byte type-47
 record with version byte 25** (`frame[5] == 25`, issue #30), and as of v1.95 it is decoded by the
-`historical_data` post-hook in `PostHooks.swift` (the `v25` layout in `whoop_protocol.json`). Before
+`historical_data` post-hook in the historical decoders in `HistoricalStreams.kt` (the `v25` layout in `whoop_protocol.json`). Before
 v1.95 only live HR worked on these straps; the v25 decode is the WHOOP 4.0 **sleep + recovery unlock**,
 because the record carries the **motion vector** the sleep stager gates on. The fields were read off 45
 real 84-byte records at their absolute offsets and cross-checked physiologically, never assumed:
@@ -459,7 +455,7 @@ on a second device and generation. But this is **not** a guarantee that all WHOO
 other WHOOP 4.0 firmware emits the 84-byte **version-25** layout documented just above (issue #30, the
 gravity@73/75/77 i16/16384 record, decoded in v1.95). Always key the decode on the version byte — within
 the WHOOP 4.0 generation you can meet v5/7/9/12, v24, **or** v25 depending on the strap's firmware.
-Real-frame parity test: `Whoop4HistoricalV24HardwareTests.swift` (`HistoricalV24Tests` covers the same
+Real-frame parity test: `Whoop4HistoricalV24HardwareTest.kt` (`HistoricalV24Tests` covers the same
 layout synthetically). The offload streamed the same way as 4.0's realtime path, so its HR/HRV/gravity
 feed `extractHistoricalStreams` unchanged.
 
@@ -532,29 +528,28 @@ A record’s numeric layout does not by itself establish physical units or calib
 
 ## 8. Extending the decoder
 
-The decoder is **data-driven**: most of the protocol lives in
-`Resources/whoop_protocol.json`, not in code. To add or refine a packet/field:
+The Android decoder is plain Kotlin under `com.noop.protocol`. To add or refine a
+packet type or field:
 
-1. **New static field on an existing type** — add an entry to that packet's `fields` array in the JSON
-   (`off`, `len`, `dtype` of `u8`/`u16`/`u32`/`i16`, `name`, `cat`, optional `enum`, optional `note`).
-   `parseFrame` picks it up automatically.
-2. **New enum value** — add it under `enums` (`PacketType`, `EventNumber`, `CommandNumber`,
-   `MetadataType`). `schema.enumName` and `canonicalTypeName` resolve names from here.
-3. **Irregular / variable layout** (variable-count R-R, IMU/optical blocks, per-version records) — add
-   a closure to `registerPostHooks()` in `PostHooks.swift` and reference it via the packet's `post`
-   key. Hooks get `(FieldBuilder, frame, length, schema)` and write into `fb.parsed`.
-4. **New historical record version** — add a key under `HISTORICAL_DATA.versions` (the version is
-   `frame[5]`); use `"ref"` to reuse another version's layout, or give it its own `fields`.
-5. **New durable row** — define the struct in `Streams.swift`, add it to the `Streams` aggregate, and
-   emit it from `extractStreams` / `extractHistoricalStreams`. The GRDB persistence layer lives in
-   the `WhoopStore` package.
-6. **New command** — add a case to `WhoopCommand` in `Commands.swift` with its on-wire raw value.
-   Keep the [safety rule](#safety) below.
+1. **New static field on an existing type** - extend that packet's decoder in
+   `HistoricalStreams.kt` (historical records) or `Streams.kt` (live records) and add it to the
+   emitted field map.
+2. **New enum value** - add it to `PacketType`, `EventNumber`, `CommandNumber` or
+   `MetadataType` in `Enums.kt`.
+3. **Irregular / variable layout** (variable-count R-R, IMU/optical blocks, per-version records) -
+   add a branch in the per-type decoder in `HistoricalStreams.kt`.
+4. **New historical record version** - add a case to the version dispatch in
+   `HistoricalStreams.kt` (the version is `frame[5]`), reusing an existing layout where it is
+   identical.
+5. **New durable row** - define the Room entity in `com.noop.data`, add it to the `Streams`
+   aggregate, and emit it from the stream extraction. Persistence lives in `com.noop.data`.
+6. **New command** - add it to `CommandNumber` in `Enums.kt` with its on-wire raw value, and
+   register the frame builder. Keep the [safety rule](#safety) below.
 
-Every change should be backed by a golden-frame fixture. The package ships captured frames and expected
-output in `Tests/WhoopProtocolTests/Resources/` (`frames.json`, `golden.json`,
-`historical_golden.json`, `biometric_streams_golden.json`, …); the parity tests assert the Swift
-decoder reproduces them byte-for-byte. Prefer real captures over invented offsets — unmapped regions
+Every change should be backed by a golden-frame fixture. The Kotlin tests ship captured frames
+and expected output under `android/app/src/test/resources` (`decoder_oracle.json`,
+`frame_integrity_oracle.json`, `raw_data_collector_parity.json`, …); the oracle tests assert the
+Android decoder reproduces them. Prefer real captures over invented offsets - unmapped regions
 are kept raw and labelled rather than guessed.
 
 **Check where a fixture came from before citing it as evidence.** A generated vector and a real
@@ -588,7 +583,7 @@ fixtures of stated provenance, without treating synthetic vectors as device evid
 <a name="safety"></a>
 ### Safety rule
 
-`WhoopCommand` in `Commands.swift` is a **deliberately curated subset**. Destructive or dangerous
+`WhoopCommand` in `Enums.kt` is a **deliberately curated subset**. Destructive or dangerous
 commands — firmware load, force-trim, ship-mode, power-cycle, fuel-gauge reset, BLE DFU — are
 **excluded by design** from the ordinary command sender. This allowlist is not a guarantee against data loss. The one guarded
 exception is `rebootStrap` (a restart request; complete persistence across restart is

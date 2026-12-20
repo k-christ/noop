@@ -20,7 +20,7 @@ that covers it. "Builds and unit tests pass" alone is not enough for BLE work.
 
 ## Checklist
 
-- [ ] Android unit tests pass (`./gradlew testFullDebugUnitTest`; after a branch switch add `--no-build-cache --rerun-tasks`, or Gradle may fail classes you never touched)
+- [ ] Android unit tests pass (`./gradlew testDebugUnitTest`; after a branch switch add `--no-build-cache --rerun-tasks`, or Gradle may fail classes you never touched)
 - [ ] No new build warnings introduced
 - [ ] UI changes use only design tokens — no hardcoded colors, fonts, or spacing
 - [ ] No hardcoded hex frame bytes; protocol facts live in the schema / decoders
