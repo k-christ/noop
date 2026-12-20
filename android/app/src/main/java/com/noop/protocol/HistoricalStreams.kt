@@ -339,7 +339,7 @@ fun decodeHistorical(frame: ByteArray, family: DeviceFamily = DeviceFamily.WHOOP
  * version reaches no decoder at all: [decodeWhoop5Historical] returns null and nothing but the raw bytes
  * of the record can preserve it.
  *
- * This is the single source of truth for "does NOOP-Android understand this layout": the version gates in
+ * This is the single source of truth for "does poop-Android understand this layout": the version gates in
  * [decodeWhoop5Historical] and the v26 branch of [extractHistoricalStreams] read nothing else, and
  * [rejectedHistoricalRecords] uses it to decide which records must be archived raw. Keeping one set means
  * the two can never disagree — the failure mode this replaced was a record from an unmapped layout that

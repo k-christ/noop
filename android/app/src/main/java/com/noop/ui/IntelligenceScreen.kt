@@ -377,7 +377,7 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                     color = Palette.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                // The REAL source of this day's dashboard headline, not a hard-coded "NOOP-computed".
+                // The REAL source of this day's dashboard headline, not a hard-coded "poop-computed".
                 // The merged DailyMetric carries the WINNING row's deviceId (mergeDaily: an import wins
                 // over the computed "-noop" row), so a strap-scored night reads "On-device" while a day an
                 // import covers reads "Whoop" / "Apple Health". Computed rows keep the charge tint; imports
@@ -461,7 +461,7 @@ private fun sleepValue(totalMin: Double?): String {
 /**
  * The By-Day source badge (label + tint) for a merged [DailyMetric], from the WINNING row's [deviceId].
  * The By-Day numbers are always NOOP's on-device scores, but when an import covers the day it wins the
- * dashboard merge (mergeDaily), so the badge says so instead of the old hard-coded "NOOP-computed".
+ * dashboard merge (mergeDaily), so the badge says so instead of the old hard-coded "poop-computed".
  * A computed row's id ends in "-noop"; imports keep their source id ("my-whoop" export, "apple-health" /
  * "health-connect"). Brand wording matches the rest of the app (macOS DaySource: "On-device"/"Whoop"/
  * "Apple Health"); imports use the accent tint, computed rows the charge tint. (Sleep overhaul §2.6.)

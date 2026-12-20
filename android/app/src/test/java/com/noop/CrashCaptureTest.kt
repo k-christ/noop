@@ -71,7 +71,7 @@ class CrashCaptureTest {
 
     /**
      * The capture handler has written last_crash.txt since June; the screen that surfaces it landed in
-     * August. Without this gate, the first launch after upgrading opened on "NOOP stopped unexpectedly"
+     * August. Without this gate, the first launch after upgrading opened on "poop stopped unexpectedly"
      * for a crash survived weeks earlier — found in the field on a staging build that had not crashed at
      * all, showing a 53-day-old file.
      */

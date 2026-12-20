@@ -104,7 +104,7 @@ fun WhatsNewSheet(onClose: () -> Unit) {
     }
 }
 
-// MARK: - Header ("What's new" + "NOOP <version>" + close X)
+// MARK: - Header ("What's new" + "poop <version>" + close X)
 
 @Composable
 private fun Header(onClose: () -> Unit) {

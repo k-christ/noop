@@ -1405,7 +1405,7 @@ object IntelligenceEngine {
             // stopped. Logging only; no scoring change. The Swift twin exists and emits the same line.
             dayDiag(respRateLogLine(day, res.daily.respRateBpm, respGateAcc, respGateIntegrity))
             // ── RHR floor-vs-mean diagnostic (#691) ────────────────────────────────────────────────
-            // Make the recurring "NOOP's resting HR reads LOWER than my sleeping-HR app" reports
+            // Make the recurring "poop's resting HR reads LOWER than my sleeping-HR app" reports
             // explainable from the strap log instead of a guess. The two numbers measure different
             // things BY DESIGN, not a bug: NOOP's restingHr is the WHOOP-style FLOOR (the lowest
             // sustained 5-min in-bed level , SleepStager picks the min 5-min rolling-mean HR per session,
@@ -3184,7 +3184,7 @@ object IntelligenceEngine {
      * HR , the lowest SUSTAINED 5-min in-bed level (SleepStager picks the min 5-min rolling-mean HR per
      * session, the day takes the min across them) , whereas a "sleeping HR" app reports the night MEAN
      * over the whole asleep span. The mean always sits at-or-above the floor, so NOOP reading lower is
-     * BY DESIGN, not a bug; logging both makes a "NOOP RHR is lower than my other app" report explainable
+     * BY DESIGN, not a bug; logging both makes a "poop RHR is lower than my other app" report explainable
      * from the strap log. [inBedBpms] is the bpm of every HR sample inside a matched in-bed session (the
      * SAME span the floor came from, so the two numbers are directly comparable). Empty in-bed → nightMean
      * is "nil". Counts/bpm only , no timestamps or PII. Pure so it's unit-tested directly and is the SAME
@@ -3194,7 +3194,7 @@ object IntelligenceEngine {
         val meanLog = if (inBedBpms.isEmpty()) "nil"
             else Math.round(inBedBpms.sum().toDouble() / inBedBpms.size).toString()
         return "rhr day=$day floor=$floor nightMean=$meanLog inBedSamples=${inBedBpms.size} " +
-            "(floor = WHOOP-style lowest-sustained = NOOP RHR; mean = sleeping-HR-app number)"
+            "(floor = WHOOP-style lowest-sustained = poop RHR; mean = sleeping-HR-app number)"
     }
 
     /**

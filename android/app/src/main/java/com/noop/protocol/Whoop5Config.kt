@@ -135,7 +135,7 @@ object Whoop5Config {
      * packets being suppressed — i.e. let them flow again, which is the pre-R22 behaviour.
      *
      * This does NOT restore a snapshot: NOOP never read these values before first writing them, so the
-     * pre-NOOP state is unknown. The honest claim is "clears the sixteen flags NOOP set".
+     * pre-NOOP state is unknown. The honest claim is "clears the sixteen flags poop set".
      * Keep in lockstep with the Swift `Whoop5Config.disableR22Sequence`.
      */
     val disableR22Sequence: List<Flag> = enableR22Sequence.map { Flag(it.name, FEATURE_FLAG_OFF_VALUE) }

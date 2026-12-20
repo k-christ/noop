@@ -739,7 +739,7 @@ fun <T> SegmentedPillControl(
 // params (defaulted, so every existing call site is untouched) let the RecoveryRing brand
 // glyph diverge: [startDeg]/[spanDeg] override the arc (it uses −90° / ~288° = open ~80%
 // ring, clockwise), [coreDot] paints a SOLID gold core dot at the centre, and [wordmark]
-// stamps a micro ALL-CAPS "NOOP" above the number. Mirrors StrandDesign/BevelGauge.swift.
+// stamps a micro ALL-CAPS "poop" above the number. Mirrors StrandDesign/BevelGauge.swift.
 
 @Composable
 fun BevelGauge(
@@ -960,7 +960,7 @@ fun BevelGauge(
 // so the Rest hero can show "Rest 87" while Charge keeps the bare number — same shape as
 // the macOS RecoveryRing.valueFormat. The state word + tip colour sample the recovery (gold)
 // ramp. Unlike the Bevel 240° gauge it draws the BRAND GLYPH: an open ~80% ring starting at
-// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "NOOP" wordmark.
+// −90° (12 o'clock) clockwise, a solid gold centre core dot and a micro "poop" wordmark.
 
 // MARK: - GlowRing — crisp WHOOP-style score ring (Compose parity with iOS StrandDesign.GlowRing, #23)
 //
@@ -1136,7 +1136,7 @@ fun RecoveryRing(
         startDeg = -90f,
         spanDeg = 288f,
         coreDot = Palette.gold,
-        wordmark = "NOOP",
+        wordmark = "poop",
         modifier = modifier,
     )
 }

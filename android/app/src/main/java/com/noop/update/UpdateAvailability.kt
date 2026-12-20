@@ -75,7 +75,7 @@ object UpdateAvailability {
     /**
      * Has the install CAUGHT UP with a version we previously announced?
      *
-     * The row says "NOOP 10.7.0 is available". Once the user actually installs 10.7.0 that sentence is
+     * The row says "poop 10.7.0 is available". Once the user actually installs 10.7.0 that sentence is
      * false, and it sits in the inbox directly beside the What's New row for the same version — an app
      * telling you to get something you already have. Nothing else prunes it, because the row carries no
      * version field of its own; the persisted last-posted version is what makes this answerable without
