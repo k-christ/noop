@@ -2834,4 +2834,5 @@
     <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Une carte plus simple de l\'application</string>
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Des widgets et des réglages qui suivent</string>
     <string name="widget_open_to_connect">Ouvrez poop pour vous connecter</string>
+    <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Des widgets au langage de l\'application, sans emoji</string>
 </resources>

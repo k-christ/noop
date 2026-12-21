@@ -2740,4 +2740,5 @@
     <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Простая карта приложения</string>
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Виджеты и настройки, которые успевают</string>
     <string name="widget_open_to_connect">Откройте poop для подключения</string>
+    <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Виджеты в языке приложения и без эмодзи</string>
 </resources>

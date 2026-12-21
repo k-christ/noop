@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.2.1"
+    const val CURRENT_VERSION = "1.3.0"
 
     data class Release(
         val version: String,
@@ -37,6 +37,18 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.3.0",
+            title = uiString(R.string.l10n_app_changelog_widgets_in_the_app_s_language_c0dea144),
+            date = "December 2026",
+            items = listOf(
+                "**Widgets that match the app.** Home-screen widgets now use the same palette, hairline frame, mono numbers and square segmented meters as the screens.",
+                "**One source of colour.** Widget colours come from the app's design tokens, so a theme or accent change cannot leave them on yesterday's palette.",
+                "**Your accent, everywhere.** Score meters and the heart-rate and stress traces follow the accent preset.",
+                "**No emoji.** The heart, bolt, mood faces and check marks are replaced by the app's own vector icons and square meters.",
+                "**Mood check-ins as levels.** The five faces are now a five-step square level meter, in the button and in the collapsed row.",
+            ),
+        ),
         Release(
             version = "1.2.1",
             title = uiString(R.string.l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44),
