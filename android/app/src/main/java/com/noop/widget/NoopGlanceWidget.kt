@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -30,6 +31,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
+import com.noop.ui.AccentColor
 import com.noop.ui.MainActivity
 import java.text.DateFormat
 import java.util.Date
@@ -54,7 +56,8 @@ class NoopGlanceWidget : GlanceAppWidget() {
         // separate process so it can't see the in-app snapshot state). System resolves off the device's
         // night-mode config. Any failure degrades to dark (the historical default).
         val dark = WidgetTheme.isDark(context)
-        provideContent { WidgetContent(snap, dark) }
+        val accent = WidgetTheme.accent(context)
+        provideContent { WidgetContent(snap, dark, accent) }
     }
 
     /** Defence-in-depth, NOT a crash fix: Glance 1.1.0's default already contains composition errors
@@ -74,28 +77,12 @@ class NoopGlanceWidget : GlanceAppWidget() {
     }
 }
 
-private fun bandColor(recovery: Int, dark: Boolean): ColorProvider = when {
-    recovery >= 67 -> widgetTextPrimary(dark)
-    recovery >= 34 -> widgetTextSecondary(dark)
-    else -> widgetTextTertiary(dark)
-}
-
-private fun effortColor(dark: Boolean): ColorProvider = widgetTextPrimary(dark)
-
 @Composable
-private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
-    val surface = widgetSurface(dark)
+private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentColor) {
     val textPrimary = widgetTextPrimary(dark)
     val textSecondary = widgetTextSecondary(dark)
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(surface)
-            .clickable(actionStartActivity<MainActivity>())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val accentColor = widgetAccent(dark, accent)
+    WidgetFrame(dark) {
         // The three top scores in one row, Charge centred + enlarged (the app's hero order Rest · Charge ·
         // Effort). Each cell is honest-null until that score exists — never a fabricated number. (#516)
         Row(
@@ -106,25 +93,25 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             ScoreCell(
                 label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
                 pct = snap.restPct,
-                color = snap.restPct?.let { bandColor(it, dark) } ?: textSecondary,
                 valueSize = 22.sp,
-                textSecondary = textSecondary,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
             ScoreCell(
                 label = uiString(R.string.l10n_noop_glance_widget_charge_49a8cb83),
                 pct = snap.recoveryPct,
-                color = snap.recoveryPct?.let { bandColor(it, dark) } ?: textSecondary,
-                valueSize = 30.sp,
-                textSecondary = textSecondary,
+                valueSize = 28.sp,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
             ScoreCell(
                 label = uiString(R.string.l10n_noop_glance_widget_effort_660752e7),
                 pct = snap.effortPct,
-                color = snap.effortPct?.let { effortColor(dark) } ?: textSecondary,
                 valueSize = 22.sp,
-                textSecondary = textSecondary,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
         }
@@ -159,42 +146,41 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Text(
                 text = snap.heartRate?.let { "♥ $it" } ?: "♥ - ",
                 // Dim a carried-over reading so a stale HR can't masquerade as a live one.
-                style = TextStyle(color = if (snap.heartRateStale) textSecondary else textPrimary, fontSize = 13.sp),
+                style = WidgetType.mono(13.sp, if (snap.heartRateStale) textSecondary else textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = hrDescription },
             )
             Spacer(modifier = GlanceModifier.width(10.dp))
             Text(
                 text = snap.batteryPct?.let { "⚡ $it%" } ?: "⚡ - ",
-                style = TextStyle(color = textPrimary, fontSize = 13.sp),
+                style = WidgetType.mono(13.sp, textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = batteryDescription },
             )
         }
         Spacer(modifier = GlanceModifier.height(2.dp))
         Text(
             text = when {
-                snap.connected -> "Connected"
+                snap.connected -> uiString(R.string.recording_chip_title_connected)
                 snap.updatedAtMs > 0L ->
                     java.text.SimpleDateFormat(   // #1821: the reader's chosen clock
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open poop to connect"
+                else -> uiString(R.string.widget_open_to_connect)
             },
-            style = TextStyle(color = textSecondary, fontSize = 11.sp),
+            style = WidgetType.mono(11.sp, textSecondary),
         )
     }
 }
 
-/** One score column in the 2x2 widget: a small overline label over a big band-coloured "N%" (or a calm
- *  "—" in the secondary colour while that score is still null, so an unscored cell reads honestly rather
- *  than as a broken zero). (#516) */
+/** One score column: an overline label, a big tabular number and a square segmented meter. A null score
+ *  reads as "—" over an empty track, so an unscored cell is honest rather than a broken zero. */
 @Composable
 private fun ScoreCell(
     label: String,
     pct: Int?,
-    color: ColorProvider,
-    valueSize: androidx.compose.ui.unit.TextUnit,
-    textSecondary: ColorProvider,
+    valueSize: TextUnit,
+    dark: Boolean,
+    accent: ColorProvider,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     Column(
@@ -203,11 +189,19 @@ private fun ScoreCell(
     ) {
         Text(
             text = label,
-            style = TextStyle(color = textSecondary, fontSize = 10.sp, fontWeight = FontWeight.Medium),
+            style = WidgetType.overline(widgetTextSecondary(dark)),
         )
+        Spacer(modifier = GlanceModifier.height(2.dp))
         Text(
-            text = pct?.let { "$it%" } ?: "—",
-            style = TextStyle(color = color, fontSize = valueSize, fontWeight = FontWeight.Bold),
+            text = pct?.toString() ?: "—",
+            style = WidgetType.number(valueSize, widgetTextPrimary(dark)),
+        )
+        Spacer(modifier = GlanceModifier.height(4.dp))
+        ScoreMeter(
+            fraction = pct?.let { it / 100f },
+            dark = dark,
+            accent = accent,
+            segments = 10,
         )
     }
 }

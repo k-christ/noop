@@ -2834,4 +2834,5 @@
     <string name="today_more_details">Más de hoy</string>
     <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Un mapa más sencillo de la app</string>
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Widgets y ajustes que se mantienen al día</string>
+    <string name="widget_open_to_connect">Abre poop para conectar</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
+import com.noop.ui.AccentColor
 import com.noop.ui.MainActivity
 import java.text.DateFormat
 import java.util.Date
@@ -45,7 +46,8 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
         val dark = WidgetTheme.isDark(context)
-        provideContent { CompactWidgetContent(snap, dark) }
+        val accent = WidgetTheme.accent(context)
+        provideContent { CompactWidgetContent(snap, dark, accent) }
     }
 
     override fun onCompositionError(
@@ -61,28 +63,12 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
     }
 }
 
-private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = when {
-    recovery >= 67 -> widgetTextPrimary(dark)
-    recovery >= 34 -> widgetTextSecondary(dark)
-    else -> widgetTextTertiary(dark)
-}
-
-private fun compactEffortColor(dark: Boolean): ColorProvider = widgetTextPrimary(dark)
-
 @Composable
-private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
-    val surface = widgetSurface(dark)
+private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentColor) {
     val textPrimary = widgetTextPrimary(dark)
     val textSecondary = widgetTextSecondary(dark)
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(surface)
-            .clickable(actionStartActivity<MainActivity>())
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val accentColor = widgetAccent(dark, accent)
+    WidgetFrame(dark) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -90,23 +76,23 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         ) {
             CompactScoreCell(
                 label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
-                iconRes = R.drawable.ic_widget_rest,
                 pct = snap.restPct,
-                color = snap.restPct?.let { compactBandColor(it, dark) } ?: textSecondary,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
             CompactScoreCell(
                 label = uiString(R.string.l10n_noop_compact_glance_widget_charge_49a8cb83),
-                iconRes = R.drawable.ic_widget_charge,
                 pct = snap.recoveryPct,
-                color = snap.recoveryPct?.let { compactBandColor(it, dark) } ?: textSecondary,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
             CompactScoreCell(
                 label = uiString(R.string.l10n_noop_compact_glance_widget_effort_660752e7),
-                iconRes = R.drawable.ic_widget_effort,
                 pct = snap.effortPct,
-                color = snap.effortPct?.let { compactEffortColor(dark) } ?: textSecondary,
+                dark = dark,
+                accent = accentColor,
                 modifier = GlanceModifier.defaultWeight(),
             )
         }
@@ -126,59 +112,67 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
             Text(
                 text = snap.heartRate?.let { "♥ $it" } ?: "♥ - ",
                 // Dim a carried-over reading so a stale HR can't masquerade as a live one.
-                style = TextStyle(color = if (snap.heartRateStale) textSecondary else textPrimary, fontSize = 13.sp),
+                style = WidgetType.mono(12.sp, if (snap.heartRateStale) textSecondary else textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = hrDescription },
             )
-            Spacer(modifier = GlanceModifier.width(10.dp))
+            Spacer(modifier = GlanceModifier.width(8.dp))
             Image(
                 provider = ImageProvider(R.drawable.ic_widget_strap_battery),
                 contentDescription = uiString(R.string.l10n_noop_compact_glance_widget_strap_battery_a6c7f09c),
-                modifier = GlanceModifier.width(14.dp).height(14.dp),
+                modifier = GlanceModifier.width(13.dp).height(13.dp),
                 colorFilter = ColorFilter.tint(textPrimary),
             )
             Spacer(modifier = GlanceModifier.width(3.dp))
             Text(
                 text = snap.batteryPct?.let { "$it%" } ?: "-",
-                style = TextStyle(color = textPrimary, fontSize = 13.sp),
+                style = WidgetType.mono(12.sp, textPrimary),
             )
         }
         Spacer(modifier = GlanceModifier.height(1.dp))
         Text(
             text = when {
-                snap.connected -> "Connected"
+                snap.connected -> uiString(R.string.recording_chip_title_connected)
                 snap.updatedAtMs > 0L ->
                     java.text.SimpleDateFormat(   // #1821: the reader's chosen clock
                         ClockFormat.hourMinutePattern(ClockPrefs.uses24Hour(androidx.glance.LocalContext.current)),
                         java.util.Locale.getDefault(),
                     ).format(Date(snap.updatedAtMs))
-                else -> "Open poop to connect"
+                else -> uiString(R.string.widget_open_to_connect)
             },
-            style = TextStyle(color = textSecondary, fontSize = 11.sp),
+            style = WidgetType.mono(10.sp, textSecondary),
         )
     }
 }
 
+/** One compact score cell: overline label, tabular number and a short square meter. */
 @Composable
 private fun CompactScoreCell(
     label: String,
-    iconRes: Int,
     pct: Int?,
-    color: ColorProvider,
+    dark: Boolean,
+    accent: ColorProvider,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            provider = ImageProvider(iconRes),
-            contentDescription = label,
-            modifier = GlanceModifier.width(18.dp).height(18.dp),
-            colorFilter = ColorFilter.tint(color),
-        )
         Text(
-            text = pct?.let { "$it%" } ?: "—",
-            style = TextStyle(color = color, fontSize = 21.sp, fontWeight = FontWeight.Bold),
+            text = label,
+            style = WidgetType.overline(widgetTextSecondary(dark)),
+        )
+        Spacer(modifier = GlanceModifier.height(1.dp))
+        Text(
+            text = pct?.toString() ?: "—",
+            style = WidgetType.number(18.sp, widgetTextPrimary(dark)),
+        )
+        Spacer(modifier = GlanceModifier.height(3.dp))
+        ScoreMeter(
+            fraction = pct?.let { it / 100f },
+            dark = dark,
+            accent = accent,
+            segments = 8,
+            height = 2.dp,
         )
     }
 }

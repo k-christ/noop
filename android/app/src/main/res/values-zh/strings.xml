@@ -2804,4 +2804,5 @@
     <string name="today_more_details">更多今日内容</string>
     <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">更清晰的应用地图</string>
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">跟上变化的部件与设置</string>
+    <string name="widget_open_to_connect">打开 poop 进行连接</string>
 </resources>

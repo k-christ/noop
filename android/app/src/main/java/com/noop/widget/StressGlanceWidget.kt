@@ -84,7 +84,6 @@ class StressGlanceWidget : GlanceAppWidget() {
 
 // Local widget colours live in WidgetPalette.kt, mirroring the app's monochrome tokens.
 private fun stressSurfaceColor(dark: Boolean) = widgetSurfaceColor(dark)
-private fun stressSurface(dark: Boolean) = widgetSurface(dark)
 private fun stressTextPrimary(dark: Boolean) = widgetTextPrimary(dark)
 private fun stressTextSecondary(dark: Boolean) = widgetTextSecondary(dark)
 
@@ -120,18 +119,10 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: Acc
     val size = LocalSize.current
     val stats = StressTrace.stats(snap.stressSeries)
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(stressSurface(dark))
-            .padding(14.dp)
-            .clickable(actionStartActivity<MainActivity>()),
-    ) {
+    WidgetFrame(dark, modifier = GlanceModifier.clickable(actionStartActivity<MainActivity>())) {
         Text(
             text = uiString(R.string.l10n_stress_screen_stress_bad33342),
-            style = TextStyle(
-                color = stressTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            ),
+            style = WidgetType.overline(stressTextPrimary(dark)),
         )
         Spacer(GlanceModifier.height(6.dp))
 
@@ -160,37 +151,38 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: Acc
         Row(verticalAlignment = Alignment.Vertical.Bottom) {
             Text(
                 text = latest?.let { StressTrace.formatLevel(it) } ?: "—",
-                style = TextStyle(
-                    color = stressTextPrimary(dark), fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                ),
+                style = WidgetType.number(30.sp, stressTextPrimary(dark)),
                 modifier = GlanceModifier.semantics { contentDescription = spoken },
             )
             if (latest != null) {
                 Spacer(GlanceModifier.width(4.dp))
                 Text(
                     text = ofThree,
-                    style = TextStyle(color = stressTextSecondary(dark), fontSize = 12.sp),
+                    style = WidgetType.mono(12.sp, stressTextSecondary(dark)),
                 )
             } else {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(
                     text = emptyReason,
-                    style = TextStyle(color = stressTextSecondary(dark), fontSize = 12.sp),
+                    style = WidgetType.mono(12.sp, stressTextSecondary(dark)),
                 )
             }
             if (stats != null) {
                 Spacer(GlanceModifier.width(10.dp))
-                // A chip, not loose text: it is a summary OF the chart, and the tinted rounded ground
-                // separates it from the scale label beside it.
+                // A chip, not loose text: it is a summary OF the chart, and the framed ground
+                // separates it from the scale label beside it. Hairline via an outer background, since
+                // Glance has no border modifier.
                 val peakTime = DateFormat.getTimeInstance(DateFormat.SHORT)
                     .format(Date(stats.peak.ts * 1000))
-                Text(
-                    text = uiString(R.string.trends_complete_04771532, StressTrace.formatLevel(stats.peak.level ?: 0.0), peakTime),
-                    style = TextStyle(color = stressTextPrimary(dark), fontSize = 11.sp),
-                    modifier = GlanceModifier
-                        .background(ColorProvider(widgetSurfaceRaisedColor(dark)))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                )
+                Box(modifier = GlanceModifier.background(widgetHairline(dark))) {
+                    Text(
+                        text = uiString(R.string.trends_complete_04771532, StressTrace.formatLevel(stats.peak.level ?: 0.0), peakTime),
+                        style = WidgetType.mono(11.sp, stressTextPrimary(dark)),
+                        modifier = GlanceModifier
+                            .background(widgetSurfaceRaised(dark))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
         }
 
@@ -217,7 +209,7 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: Acc
                     } else {
                         uiString(R.string.l10n_hr_glance_widget_updated_time_1b5feedb, time)
                     },
-                    style = TextStyle(color = stressTextSecondary(dark), fontSize = 10.sp),
+                    style = WidgetType.mono(10.sp, stressTextSecondary(dark)),
                 )
             }
         }
@@ -294,7 +286,7 @@ private fun StressTraceImage(
             ticks.forEachIndexed { i, tick ->
                 Text(
                     text = tick.toString(),
-                    style = TextStyle(color = stressTextSecondary(dark), fontSize = 10.sp),
+                    style = WidgetType.mono(10.sp, stressTextSecondary(dark)),
                 )
                 if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
             }
@@ -336,7 +328,7 @@ private fun StressTimeAxis(snap: WidgetSnapshot, dark: Boolean) {
         ticks.forEachIndexed { i, ts ->
             Text(
                 text = fmt.format(Date(ts * 1000)),
-                style = TextStyle(color = stressTextSecondary(dark), fontSize = 9.sp),
+                style = WidgetType.mono(9.sp, stressTextSecondary(dark)),
             )
             if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
         }
