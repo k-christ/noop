@@ -2847,4 +2847,5 @@
     <string name="settings_developer_mode">Tryb programisty</string>
     <string name="settings_developer_mode_detail">Pokazuje zaawansowane narzędzia w „Więcej”: centrum testów, przechwytywanie czujników, porównanie modeli i kalibrację kroków.</string>
     <string name="insights_behaviour_effects">Efekty nawyków</string>
+    <string name="today_more_details">Więcej z dziś</string>
 </resources>

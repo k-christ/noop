@@ -33,6 +33,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -277,11 +280,26 @@ private data class TodayLiveSnapshot(
     val charging: Boolean?,
 )
 
+/** Which half of Today is shown: the glanceable dashboard, or the full detail page it opens. */
+internal enum class TodayMode { Primary, Detail }
+
+/** The glanceable half of Today. Every other section lives on the detail page. */
+internal val primaryTodaySections: Set<TodaySection> = setOf(
+    TodaySection.HERO,
+    TodaySection.LIVE_SESSION,
+    TodaySection.SYNTHESIS,
+    TodaySection.KEY_METRICS,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
 internal fun TodayScreen(
     viewModel: AppViewModel,
+    // Which half of the screen this instance is: the dashboard, or its full detail page.
+    mode: TodayMode = TodayMode.Primary,
+    onBack: () -> Unit = {},
+    onOpenTodayDetail: () -> Unit = {},
     // The four fast actions that used to live behind the header "+": one callback so Today does not
     // need to know the NavController, only which destination was chosen.
     onQuickAction: (Destination) -> Unit = {},
@@ -1338,6 +1356,7 @@ internal fun TodayScreen(
                 onOpenUpdates = onOpenUpdates,
                 onOpenSettings = onOpenSettings,
                 onOpenDevices = onOpenDevices,
+                onBack = if (mode == TodayMode.Detail) onBack else null,
             )
             // WORDMARK (iOS Wordmark parity): a subtle centred "N O O P" @ ~50% opacity, with a
             // tap easter egg. Still shares its row with the customization control, as #486 intended,
@@ -1418,7 +1437,7 @@ internal fun TodayScreen(
         // of the confusion it described rather than less. It also drew as a full-width primary slab above the
         // scores, because the Start-beside-Add row it belongs to collapses to a single weighted child when
         // Today passes no Add. Starting stays on Workouts, the centre FAB and Live meanwhile.
-        activeWorkout?.let { w ->
+        if (mode == TodayMode.Primary) activeWorkout?.let { w ->
             item {
                 WorkoutInProgressCard(workout = w, onReturn = onOpenActiveWorkout)
             }
@@ -1431,7 +1450,7 @@ internal fun TodayScreen(
         // lead with the "live now, history one import away" note so the empty tiles
         // below are explained rather than just dashed out. A small × dismisses it INTO
         // the Updates inbox (restorable from there). Only anchored to today (offset 0).
-        if (displayMetric?.recovery == null) {
+        if (mode == TodayMode.Primary && displayMetric?.recovery == null) {
             item {
             // While the strap is mid-offload, say so, empty tiles read as final otherwise (#77).
             if (liveSnap.backfilling) SyncingHistoryNote(chunks = liveSnap.syncChunksThisSession)
@@ -1545,7 +1564,10 @@ internal fun TodayScreen(
         // neighbours as it crosses their centres (the screen-level frame loop also auto-scrolls at the
         // viewport edges and keeps swapping while it does), and the order persists on drop. The stagger
         // index follows the section's live position.
-        sectionOrder.filterNot { it in hiddenSections }.forEach { section ->
+        sectionOrder
+            .filterNot { it in hiddenSections }
+            .filter { (mode == TodayMode.Primary) == (it in primaryTodaySections) }
+            .forEach { section ->
             // Entrance stagger keyed on the section's FIXED default position, not its live position: the
             // stagger only matters on first appearance (staggeredAppear latches), and a live-position
             // stagger changes every moved section's content lambda on every mid-drag swap — recomposing
@@ -1832,15 +1854,62 @@ internal fun TodayScreen(
                 }
             }
         }
+        if (mode == TodayMode.Primary && sectionOrder.any { it !in hiddenSections && it !in primaryTodaySections }) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RectangleShape)
+                        .background(Palette.surfaceRaised)
+                        .border(1.dp, Palette.hairline, RectangleShape)
+                        .clickable(onClick = onOpenTodayDetail)
+                        .padding(horizontal = Metrics.space16, vertical = Metrics.space14),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.GridView,
+                        contentDescription = null,
+                        tint = Palette.accent,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        uiString(R.string.today_more_details),
+                        style = NoopType.body,
+                        color = Palette.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        Icons.Filled.ChevronRight,
+                        contentDescription = null,
+                        tint = Palette.textTertiary,
+                        modifier = Modifier.size(Metrics.iconSmall),
+                    )
+                }
+            }
+        }
+        if (mode == TodayMode.Detail &&
+            sectionOrder.none { it !in hiddenSections && it !in primaryTodaySections }
+        ) {
+            item {
+                NoopCard {
+                    Text(
+                        uiString(R.string.today_no_data),
+                        style = NoopType.subhead,
+                        color = Palette.textTertiary,
+                    )
+                }
+            }
+        }
         // Auto-detect workouts (MVP, opt-in, default OFF), a NON-DESTRUCTIVE "looks like a workout?"
         // card that suggests logging a detected sustained-elevated-HR bout. Renders nothing when the
         // toggle is off or there's nothing to suggest. Save → a manual "Workout" row; × → dismissed forever.
-        if (selectedDayOffset == 0) {
+        if (mode == TodayMode.Primary && selectedDayOffset == 0) {
             item { AutoWorkoutNudgeCard(viewModel = viewModel, days = days) }
         }
         // Strap battery only while the link is up AND a real reading exists, a stale % from a
         // dropped connection must not present as live (#159).
-        item {
+        if (mode == TodayMode.Primary) item {
             TodaySourcesSection(
                 footer,
                 // Strap battery only while the link is up AND a real reading exists, a stale % from a
@@ -2427,6 +2496,7 @@ private fun TodayHeader(
     onOpenUpdates: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDevices: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var showPicker by remember { mutableStateOf(false) }
@@ -2464,6 +2534,20 @@ private fun TodayHeader(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        // Back out of the detail page. Only present there; the dashboard keeps its full title width.
+        if (onBack != null) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(HeaderClusterControl),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = uiString(R.string.l10n_onboarding_screen_back_b52b36b7),
+                    tint = Palette.textSecondary,
+                    modifier = Modifier.size(Metrics.iconSmall),
+                )
+            }
+        }
         // LEFT: the tappable title block — big bold day title over the human date line. Taps open the
         // day picker; a horizontal swipe across the dashboard still changes the day. weight(1f) so the title
         // claims the leading room and never pushes the trailing control cluster. Mirrors iOS's title Button.

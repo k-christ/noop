@@ -2736,4 +2736,5 @@
     <string name="settings_developer_mode">Режим разработчика</string>
     <string name="settings_developer_mode_detail">Показывает расширенные инструменты в «Ещё»: центр тестирования, запись датчиков, сравнение моделей и калибровку шагов.</string>
     <string name="insights_behaviour_effects">Эффекты привычек</string>
+    <string name="today_more_details">Ещё за сегодня</string>
 </resources>

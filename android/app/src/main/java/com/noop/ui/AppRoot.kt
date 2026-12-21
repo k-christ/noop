@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Air
@@ -136,6 +137,8 @@ internal enum class Destination(
 ) {
     // Group: Today
     Today("today", R.string.nav_today, Icons.Filled.Home),
+    // Pushed from Today: the rest of the day's sections, kept off the dashboard itself.
+    TodayDetail("today_detail", R.string.nav_today, Icons.Filled.GridView),
     Intelligence("intelligence", R.string.nav_intelligence, Icons.Filled.Psychology),
     // Optional, default-OFF (task #43): the Coupled view (WHOOP-style day read). Reached ONLY via the
     // Today dashboard "Coupled view" card tap-through, so it is deliberately NOT in any [DrawerGroup].
@@ -340,44 +343,21 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             ) {
                 // --- Live, working screens (existing waves) ---
                 composable(Destination.Today.route) {
-                    TodayScreen(
+                    TodayRoute(
+                        nav = nav,
                         viewModel = viewModel,
-                        // The header's quick actions moved into a row on Today itself.
-                        onQuickAction = { nav.navigate(it.route) },
-                        // The Updates "ringer" — the bell sits before the +, and opens the inbox
-                        // sheet AppRoot presents (it owns the nav for deep-links).
                         updateStore = updateStore,
                         onOpenUpdates = { showUpdatesInbox = true },
-                        // The leading profile avatar opens Settings (where the photo is set/changed),
-                        // mirroring iOS's avatar-leading Today header. The drawer hamburger is unchanged.
-                        onOpenSettings = { nav.navigateTopLevel(Destination.Settings.route) },
-                        // The opt-in Hydration card (only shown when Hydration tracking is on) pushes its
-                        // detail. A normal push so the back-stack returns to Today.
-                        onOpenHydration = { nav.navigate(Destination.Hydration.route) },
-                        // #706/#684: the dashboard cards draw a tappable chevron; wire each to its detail,
-                        // matching iOS. Stress + the vitals are pushes; Sleep is a top-level tab switch.
-                        onOpenStress = { nav.navigate(Destination.Stress.route) },
-                        onOpenHealth = { nav.navigate(Destination.Health.route) },
-                        // Every metric/vital card opens its OWN focused detail trend (vital_detail/<key>),
-                        // not the shared Health hub (2026-07-03). Mirrors the iOS card metricDetail.
-                        onOpenMetric = { key -> nav.navigate("vital_detail/$key") },
-                        // A blank, uncalibrated WHOOP 4.0 Steps tile opens the same calibration screen as
-                        // Settings. A normal push returns Back to Today (#1515).
-                        onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
-                        onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
-                        // Optional Coupled view card (task #43): a normal push so back returns to Today.
-                        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
-                        // The "workout in progress" indicator: raise the one-shot the Live screen consumes to
-                        // re-open the in-exercise overlay, then route to Live. One tap from Today (iOS parity).
-                        onOpenActiveWorkout = {
-                            viewModel.openActiveWorkout()
-                            nav.navigate(Destination.Live.route)
-                        },
-                        // The header's strap battery read-out taps through to Devices.
-                        onOpenDevices = { nav.navigateTopLevel(Destination.Devices.route) },
-                        // #627: the journal-reminder card opens the journal (hosted in Insights), same
-                        // destination the Sleep screen's morning sheet uses.
-                        onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
+                    )
+                }
+                composable(Destination.TodayDetail.route) {
+                    TodayRoute(
+                        nav = nav,
+                        viewModel = viewModel,
+                        updateStore = updateStore,
+                        onOpenUpdates = { showUpdatesInbox = true },
+                        mode = TodayMode.Detail,
+                        onBack = { nav.popBackStack() },
                     )
                 }
                 composable(Destination.Live.route) {
@@ -559,6 +539,44 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         }
 
     }
+}
+
+/**
+ * The Today destination's body, shared by the dashboard and its detail page so the two cannot drift.
+ * Everything here is nav wiring; the screen itself decides which sections each mode shows.
+ */
+@Composable
+private fun TodayRoute(
+    nav: NavHostController,
+    viewModel: AppViewModel,
+    updateStore: UpdateStore,
+    onOpenUpdates: () -> Unit,
+    mode: TodayMode = TodayMode.Primary,
+    onBack: () -> Unit = {},
+) {
+    TodayScreen(
+        viewModel = viewModel,
+        mode = mode,
+        onBack = onBack,
+        onOpenTodayDetail = { nav.navigate(Destination.TodayDetail.route) },
+        onQuickAction = { nav.navigate(it.route) },
+        updateStore = updateStore,
+        onOpenUpdates = onOpenUpdates,
+        onOpenSettings = { nav.navigateTopLevel(Destination.Settings.route) },
+        onOpenHydration = { nav.navigate(Destination.Hydration.route) },
+        onOpenStress = { nav.navigate(Destination.Stress.route) },
+        onOpenHealth = { nav.navigate(Destination.Health.route) },
+        onOpenMetric = { key -> nav.navigate("vital_detail/$key") },
+        onOpenStepsCalibration = { nav.navigate(Destination.StepsCalibration.route) },
+        onOpenSleep = { nav.navigateTopLevel(Destination.Sleep.route) },
+        onOpenCoupled = { nav.navigate(Destination.CoupledView.route) },
+        onOpenActiveWorkout = {
+            viewModel.openActiveWorkout()
+            nav.navigate(Destination.Live.route)
+        },
+        onOpenDevices = { nav.navigateTopLevel(Destination.Devices.route) },
+        onOpenJournal = { nav.navigateTopLevel(Destination.Insights.route) },
+    )
 }
 
 // MARK: - More page
@@ -778,7 +796,9 @@ private fun BottomBar(
                 BarSlot(
                     icon = tab.icon,
                     label = stringResource(tab.labelRes),
-                    active = current == tab.dest,
+                    // The detail page is pushed from Today, so the Today slot stays selected there.
+                    active = current == tab.dest ||
+                        (tab.dest == Destination.Today && current == Destination.TodayDetail),
                     modifier = Modifier.weight(1f),
                     onClick = { onTabSelected(tab.dest) },
                 )
@@ -795,7 +815,8 @@ private fun BottomBar(
             BarSlot(
                 icon = Icons.Filled.MoreHoriz,
                 label = stringResource(R.string.nav_more),
-                active = barLeadingTabs.none { it.dest == current } &&
+                active = current != Destination.TodayDetail &&
+                    barLeadingTabs.none { it.dest == current } &&
                     visibleTrailing.none { it.dest == current },
                 modifier = Modifier.weight(1f),
                 onClick = { onTabSelected(Destination.More) },

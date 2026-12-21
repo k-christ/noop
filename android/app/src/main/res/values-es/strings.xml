@@ -2831,4 +2831,5 @@
     <string name="settings_developer_mode">Modo desarrollador</string>
     <string name="settings_developer_mode_detail">Muestra las herramientas avanzadas en Más: centro de pruebas, captura de sensores, comparación de modelos y calibración de pasos.</string>
     <string name="insights_behaviour_effects">Efectos del comportamiento</string>
+    <string name="today_more_details">Más de hoy</string>
 </resources>
