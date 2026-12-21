@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.0.0"
+    const val CURRENT_VERSION = "1.1.0"
 
     data class Release(
         val version: String,
@@ -37,6 +37,20 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.1.0",
+            title = uiString(R.string.l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61),
+            date = "December 2026",
+            items = listOf(
+                "**Industrial Monochrome.** Every screen is rebuilt on hard edges, hairline borders and a single accent colour. The circular gauges are gone: a hero score is a large number over a square segmented meter.",
+                "**Light, Dark or System.** Choose System and poop follows your phone; choose Light or Dark and it stays there.",
+                "**Four accent presets.** Signal Orange, Cobalt, Teal and Violet. Signals follow your accent; everything else stays monochrome.",
+                "**IBM Plex, bundled.** IBM Plex Sans for text and IBM Plex Mono for numbers and labels, shipped inside the app.",
+                "**Squared controls.** Switches, checkboxes, sliders, buttons, dialogs, menus, sheets, text fields and icon buttons all have square corners now.",
+                "**A body clock you can read.** The Sleep body-clock dial is a 24-hour timeline with reference and actual lanes.",
+                "**Widgets follow.** Home-screen widgets use the same monochrome palette, your accent and your appearance choice.",
+            ),
+        ),
         Release(
             version = "1.0.0",
             title = "Android-only, WHOOP-only",
