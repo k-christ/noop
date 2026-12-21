@@ -2845,4 +2845,5 @@
     <string name="settings_developer_mode_detail">Zeigt die erweiterten Werkzeuge in „Mehr“: Testcenter, Sensoraufzeichnung, Modellvergleich und Schrittskalibrierung.</string>
     <string name="insights_behaviour_effects">Verhaltenseffekte</string>
     <string name="today_more_details">Mehr von heute</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Eine einfachere Karte der App</string>
 </resources>

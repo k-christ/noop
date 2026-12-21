@@ -109,7 +109,8 @@ account.
 
 - Guided onboarding, terms gate, permissions explained at the step that needs them.
 - Units (metric/imperial), effort scale, clock format, temperature display.
-- Appearance: theme, accent, chart style, bottom bar, reduce motion, background image.
+- Appearance: Light / Dark / System, one accent preset, quiet motion.
+- Searchable Settings index and More page; developer tools behind Developer mode.
 - Language selection.
 - Profile (age, weight, height, sex, HR max), steps calibration.
 - Experimental toggles, power saving, notifications, privacy/terms, about.

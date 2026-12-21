@@ -2861,4 +2861,5 @@
     <string name="settings_developer_mode_detail">Show the Advanced tools in More: Test Centre, sensor capture, model comparison and steps calibration.</string>
     <string name="insights_behaviour_effects">Behaviour effects</string>
     <string name="today_more_details">More from today</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">A simpler map of the app</string>
 </resources>
