@@ -2009,9 +2009,10 @@
     <string name="onboarding_notifications_status_body">poop tiene aperto il collegamento Bluetooth in background così i tuoi dati restano aggiornati. Una notifica a bassa priorità indica che è collegata. Niente di invadente.</string>
     <string name="onboarding_notifications_alerts">Anche gli avvisi al polso (promemoria sul carico e la tua sveglia smart) arrivano come notifiche.</string>
     <string name="onboarding_notifications_permission">Quando Android lo chiede, consenti le notifiche così poop può tenerti informato.</string>
-    <string name="onboarding_appearance_subtitle">Scegli Chiaro o Scuro. Puoi cambiarlo in qualsiasi momento in Impostazioni → Aspetto.</string>
+    <string name="onboarding_appearance_subtitle">Scegli Chiaro, Scuro o Sistema. Puoi cambiarlo in qualsiasi momento in Impostazioni → Aspetto.</string>
     <string name="onboarding_theme_light_description">Monocromatico su carta calda con un accento segnale.</string>
     <string name="onboarding_theme_dark_description">Monocromatico su sfondo quasi nero con un accento segnale.</string>
+    <string name="onboarding_theme_system_description">Segue l\'impostazione Chiaro o Scuro del telefono.</string>
     <string name="recording_chip_title_recording">Registrazione</string>
     <string name="recording_chip_title_last_synced">Ultima sincronizzazione %1$dm fa</string>
     <string name="recording_chip_title_not_recording">Non in registrazione</string>
@@ -2060,9 +2061,10 @@
     <string name="settings_language">Lingua</string>
     <string name="settings_choose_language">Scegli la lingua</string>
     <string name="settings_language_system">Predefinita di sistema</string>
-    <string name="settings_appearance_detail">Scegli Chiaro o Scuro, un accento e movimento ridotto. I segnali seguono l\'accento; il resto resta monocromatico.</string>
+    <string name="settings_appearance_detail">Scegli Chiaro, Scuro o Sistema, un accento e movimento ridotto. I segnali seguono l\'accento; il resto resta monocromatico.</string>
     <string name="settings_theme_light">Chiaro</string>
     <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="spo2_strap_estimate_caption">stima della fascia (non verificata)</string>
     <string name="spo2_toggle_on_no_data">interruttore attivo · nessuna stima</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Dimentica dispositivo…</string>

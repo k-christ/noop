@@ -34,14 +34,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -413,7 +410,7 @@ fun SleepScreen(
     }
 
     if (showJournalPrompt) {
-        ModalBottomSheet(
+        ModalBottomSheet(shape = RectangleShape, dragHandle = { SquareSheetHandle() }, 
             onDismissRequest = { showJournalPrompt = false },
             sheetState = sheetState,
             containerColor = Palette.surfaceRaised,
@@ -476,7 +473,7 @@ fun SleepScreen(
     var detailMetricKey by remember { mutableStateOf<String?>(null) }
     val currentDetailKey = detailMetricKey
     if (currentDetailKey != null) {
-        ModalBottomSheet(
+        ModalBottomSheet(shape = RectangleShape, dragHandle = { SquareSheetHandle() }, 
             onDismissRequest = { detailMetricKey = null },
             sheetState = metricSheetState,
             containerColor = Palette.surfaceRaised,

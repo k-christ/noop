@@ -1954,9 +1954,10 @@
     <string name="onboarding_notifications_status_body">poop hält die Bluetooth-Verbindung im Hintergrund aufrecht, damit deine Daten aktuell bleiben. Eine einzelne, lautlose Statusbenachrichtigung zeigt dir, dass dein Strap verbunden ist – ohne dich zu stören.</string>
     <string name="onboarding_notifications_alerts">Auch Hinweise zu deinem Strap und deinen Daten – etwa zu deiner Belastung oder vom smarten Wecker – werden als Benachrichtigungen auf deinem Smartphone angezeigt.</string>
     <string name="onboarding_notifications_permission">Erlaube Benachrichtigungen, wenn Android danach fragt, damit poop dich auf dem Laufenden halten kann.</string>
-    <string name="onboarding_appearance_subtitle">Wähle Hell oder Dunkel. Du kannst das jederzeit unter „Einstellungen → Erscheinungsbild“ ändern.</string>
+    <string name="onboarding_appearance_subtitle">Wähle Hell, Dunkel oder System. Du kannst das jederzeit unter „Einstellungen → Erscheinungsbild“ ändern.</string>
     <string name="onboarding_theme_light_description">Monochrom auf warmem Papier mit Signal-Akzent.</string>
     <string name="onboarding_theme_dark_description">Monochrom auf fast schwarzem Grund mit Signal-Akzent.</string>
+    <string name="onboarding_theme_system_description">Folgt der Hell-/Dunkel-Einstellung deines Telefons.</string>
     <string name="recording_chip_title_recording">Aufnahme</string>
     <string name="recording_chip_title_last_synced">Zuletzt vor %1$d Min. synchronisiert</string>
     <string name="recording_chip_title_not_recording">Keine Aufzeichnung</string>
@@ -2005,9 +2006,10 @@
     <string name="settings_language">Sprache</string>
     <string name="settings_choose_language">Sprache auswählen</string>
     <string name="settings_language_system">Systemstandard</string>
-    <string name="settings_appearance_detail">Wähle Hell oder Dunkel, eine Akzentvorlage und ruhige Bewegung. Signale folgen dem Akzent; alles andere bleibt monochrom.</string>
+    <string name="settings_appearance_detail">Wähle Hell, Dunkel oder System, eine Akzentvorlage und ruhige Bewegung. Signale folgen dem Akzent; alles andere bleibt monochrom.</string>
     <string name="settings_theme_light">Hell</string>
     <string name="settings_theme_dark">Dunkel</string>
+    <string name="settings_theme_system">System</string>
     <string name="spo2_strap_estimate_caption">Armband-Schätzung (unbestätigt)</string>
     <string name="spo2_toggle_on_no_data">Schalter EIN · noch keine Schätzung</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Gerät vergessen…</string>

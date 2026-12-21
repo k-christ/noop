@@ -39,9 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -154,9 +152,8 @@ fun UpdatesInboxScreen(
                 Button(
                     onClick = { store.markAllRead() },
                     enabled = store.unreadCount > 0,
-                    // Filled accent PILL, matching the iOS "Mark all read" button (accent in
-                    // dark). Icon + label inherit the button's contentColor.
-                    shape = RectangleShape,
+                    // Filled accent button, matching the iOS "Mark all read" button.
+                    // Icon + label inherit the button's contentColor.
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.accent,

@@ -35,15 +35,10 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -934,7 +929,7 @@ private fun ProtocolEduDialog(
 ) {
     val proto = selectedProtocol(pace)
     val copy = proto?.let { breathProtocolCopyIds(it.id) }
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         title = { Text(uiString(R.string.l10n_breathe_screen_about_pace_o3p4q5r6), style = NoopType.headline) },
         text = {

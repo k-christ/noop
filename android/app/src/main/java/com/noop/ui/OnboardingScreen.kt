@@ -45,10 +45,8 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -882,7 +880,7 @@ private fun NotificationsStep() {
     }
 }
 
-// A late step that tells new users NOOP's look is theirs to set — the same Light / Dark choice that
+// A late step that tells new users NOOP's look is theirs to set — the same Light / Dark / System choice that
 // lives in Settings → Appearance, with a live preview. Writing the choice flips the whole app
 // immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker IS the
 // preview — and two mini swatches show both looks.
@@ -924,12 +922,13 @@ private fun AppearanceStep() {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_theme_a797e309)) {
                         SegmentedPillControl(
-                            items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK),
+                            items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK, AppearanceMode.SYSTEM),
                             selection = mode,
                             label = { appearance ->
                                 when (appearance) {
                                     AppearanceMode.LIGHT -> uiString(R.string.l10n_onboarding_screen_light_a36ef8ab)
                                     AppearanceMode.DARK -> uiString(R.string.l10n_onboarding_screen_dark_ae1ef014)
+                                    AppearanceMode.SYSTEM -> uiString(R.string.settings_theme_system)
                                 }
                             },
                             onSelect = {
@@ -954,6 +953,7 @@ private fun AppearanceStep() {
                             when (mode) {
                                 AppearanceMode.LIGHT -> uiString(R.string.onboarding_theme_light_description)
                                 AppearanceMode.DARK -> uiString(R.string.onboarding_theme_dark_description)
+                                AppearanceMode.SYSTEM -> uiString(R.string.onboarding_theme_system_description)
                             },
                             style = NoopType.footnote,
                             color = Palette.textTertiary,

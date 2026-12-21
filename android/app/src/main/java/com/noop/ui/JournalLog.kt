@@ -449,12 +449,12 @@ private fun JournalRenameDialog(
     onSave: (String) -> Unit,
 ) {
     var draft by remember { mutableStateOf(item.displayName ?: item.canonical) }
-    androidx.compose.material3.AlertDialog(
+    androidx.compose.material3.AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         title = { Text(uiString(R.string.l10n_journal_log_rename_item_3d21d6ca)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                OutlinedTextField(shape = RectangleShape, 
                     value = draft,
                     onValueChange = { draft = it },
                     placeholder = { Text(uiString(R.string.l10n_journal_log_display_name_c7874aaa)) },

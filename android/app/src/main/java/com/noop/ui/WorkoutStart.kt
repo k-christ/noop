@@ -17,12 +17,9 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noop.analytics.Sport
 import com.noop.analytics.WorkoutSport
 import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.RectangleShape
 
 /**
  * The shared "Start a workout" picker — sport search + GPS toggle, then [AppViewModel.startWorkout].
@@ -91,12 +89,12 @@ fun StartWorkoutSheet(vm: AppViewModel, onDismiss: () -> Unit) {
         return
     }
 
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         title = { Text(uiString(R.string.l10n_workout_start_start_a_workout_32caf94d)) },
         text = {
             Column {
-                OutlinedTextField(
+                OutlinedTextField(shape = RectangleShape, 
                     value = query, onValueChange = { query = it },
                     label = { Text(uiString(R.string.l10n_workout_start_search_sport_004b7928)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

@@ -31,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -511,7 +510,7 @@ private fun CustomAmountDialog(
 ) {
     var text by remember { mutableStateOf("") }
     val parsed = parseCustomHydrationMl(text)
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {
@@ -528,7 +527,7 @@ private fun CustomAmountDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                OutlinedTextField(shape = RectangleShape, 
                     value = text,
                     onValueChange = { new -> text = new.filter { it.isDigit() }.take(5) },
                     label = { Text(uiString(R.string.l10n_hydration_screen_millilitres_ml_0fb0d2a4), style = NoopType.footnote) },

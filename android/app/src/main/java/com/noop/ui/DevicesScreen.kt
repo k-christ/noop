@@ -39,15 +39,12 @@ import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1132,7 +1129,7 @@ private fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(title, style = NoopType.title2, color = Palette.textPrimary) },
@@ -1161,7 +1158,7 @@ private fun RebootProbeDialog(
     onSend: (RebootProbeVariant) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_whoop_4_0_reboot_probe_b51fb50f), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1201,7 +1198,7 @@ private fun BatteryInfoProbeDialog(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_592_re_1dbd4c0f), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1236,7 +1233,7 @@ private fun BatteryInfoProbeResultDialog(
     val clipboard = LocalClipboardManager.current
     val waiting = text == WhoopBleClient.WAITING_EXTENDED_BATTERY_PROBE
     val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_battery_info_probe_result_592_b97c0bb8), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1269,7 +1266,7 @@ private fun BodyLocationProbeDialog(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_690_re_7def8c39), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1299,7 +1296,7 @@ private fun BatteryPackProbeDialog(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_151_re_d722af00), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1333,7 +1330,7 @@ private fun BatteryPackProbeResultDialog(
     val clipboard = LocalClipboardManager.current
     val waiting = text == WhoopBleClient.WAITING_BATTERY_PACK_PROBE
     val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_battery_pack_probe_result_151_df43dff2), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1369,7 +1366,7 @@ private fun BodyLocationProbeResultDialog(
     val clipboard = LocalClipboardManager.current
     val waiting = text == WhoopBleClient.WAITING_BODY_LOCATION_PROBE
     val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_body_location_probe_result_690_60c5ee79), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1403,7 +1400,7 @@ private fun FeatureFlagProbeDialog(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_761_re_21241d68), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1437,7 +1434,7 @@ private fun FeatureFlagProbeResultDialog(
     val clipboard = LocalClipboardManager.current
     val waiting = text == WhoopBleClient.WAITING_FEATURE_FLAG_PROBE
     val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_feature_flag_probe_result_761_c50ef4d4), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1471,7 +1468,7 @@ private fun DeviceConfigProbeDialog(
     onSend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_103_re_837f46de), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1506,7 +1503,7 @@ private fun DeviceConfigProbeResultDialog(
     val clipboard = LocalClipboardManager.current
     val waiting = text == WhoopBleClient.WAITING_DEVICE_CONFIG_PROBE
     val shown = if (waiting) uiString(R.string.l10n_devices_screen_waiting_for_the_straps_reply_5a06e7ac) else text
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_device_config_read_probe_result_103_67d02ec9), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1539,7 +1536,7 @@ private fun RenameDialog(
     onDismiss: () -> Unit,
 ) {
     var draft by remember { mutableStateOf(device.nickname ?: displayName(device)) }
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_rename_device_ee233604), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1550,7 +1547,7 @@ private fun RenameDialog(
                     style = NoopType.subhead,
                     color = Palette.textSecondary,
                 )
-                OutlinedTextField(
+                OutlinedTextField(shape = RectangleShape, 
                     value = draft,
                     onValueChange = { draft = it },
                     singleLine = true,
@@ -1579,7 +1576,7 @@ private fun PickActiveDialog(
     onPick: (PairedDeviceRow) -> Unit,
     onLeaveNone: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onLeaveNone,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_devices_screen_pick_a_new_active_strap_edd73542), style = NoopType.title2, color = Palette.textPrimary) },

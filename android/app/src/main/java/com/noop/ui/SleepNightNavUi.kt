@@ -28,9 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
@@ -191,7 +189,7 @@ internal fun NightNavHeader(
         val wakeText = timeFmt.format(Date(currentDraft.endTs * 1000L))
         val validated = currentDraft.validatedWindow(System.currentTimeMillis() / 1000L)
         val blockShape2 = RectangleShape
-        androidx.compose.material3.AlertDialog(
+        androidx.compose.material3.AlertDialog(shape = RectangleShape, 
             onDismissRequest = {
                 showTimeChoice = false
                 sleepEditDraft = null
@@ -477,7 +475,7 @@ internal fun NightNavHeader(
     // coverage, so there is nothing to stage it from. Same wording as the iOS SleepTimeEditor alert.
     val pendingTimes = pendingDisjointTimes
     if (pendingTimes != null && session != null) {
-        androidx.compose.material3.AlertDialog(
+        androidx.compose.material3.AlertDialog(shape = RectangleShape, 
             onDismissRequest = { pendingDisjointTimes = null },
             containerColor = Palette.surfaceRaised,
             titleContentColor = Palette.textPrimary,
@@ -604,7 +602,7 @@ internal fun NightNavHeader(
     // Confirm before removing the night — the same on-brand AlertDialog the time-edit chooser
     // uses (surfaceRaised, Noop type tokens), not a bare Material default. (#281)
     if (showDeleteConfirm && session != null) {
-        androidx.compose.material3.AlertDialog(
+        androidx.compose.material3.AlertDialog(shape = RectangleShape, 
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = Palette.surfaceRaised,
             titleContentColor = Palette.textPrimary,

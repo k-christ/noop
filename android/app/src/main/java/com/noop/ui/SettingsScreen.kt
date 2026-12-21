@@ -70,21 +70,15 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
@@ -646,7 +640,7 @@ fun SettingsScreen(
     // Display-only; the stored value never changes. Mirrors into local state like the toggles above.
     var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
 
-    // Theme (Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
+    // Theme (Light / Dark / System) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
     var themeMode by remember { mutableStateOf(AppearancePrefs.mode) }
     // App language owns the process resource locale; changing it recreates this Activity below so every
     // composable and non-composable resource lookup switches together.
@@ -1270,12 +1264,13 @@ fun SettingsScreen(
             SettingsRowDivider()
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
                 SegmentedPillControl(
-                    items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK),
+                    items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK, AppearanceMode.SYSTEM),
                     selection = themeMode,
                     label = {
                         when (it) {
                             AppearanceMode.LIGHT -> uiString(R.string.settings_theme_light)
                             AppearanceMode.DARK -> uiString(R.string.settings_theme_dark)
+                            AppearanceMode.SYSTEM -> uiString(R.string.settings_theme_system)
                         }
                     },
                     onSelect = { mode ->
@@ -1386,7 +1381,7 @@ fun SettingsScreen(
                             color = Palette.textTertiary,
                         )
                         if (fiveMgRenameUnlocked) {
-                            OutlinedTextField(
+                            OutlinedTextField(shape = RectangleShape, 
                                 value = nameDraft5,
                                 onValueChange = { nameDraft5 = it.take(24) },
                                 singleLine = true,
@@ -1439,7 +1434,7 @@ fun SettingsScreen(
                             style = NoopType.footnote,
                             color = Palette.textTertiary,
                         )
-                        OutlinedTextField(
+                        OutlinedTextField(shape = RectangleShape, 
                             value = nameDraft,
                             onValueChange = { nameDraft = it.take(24) },
                             singleLine = true,
@@ -2710,7 +2705,7 @@ fun SettingsScreen(
         // says so — still an improvement on the old behaviour, where the same tap silently left them set
         // with no indication either way.
         if (confirmingDeepDataDisable) {
-            AlertDialog(
+            AlertDialog(shape = RectangleShape, 
                 onDismissRequest = { confirmingDeepDataDisable = false },
                 containerColor = Palette.surfaceOverlay,
                 title = {
@@ -2750,7 +2745,7 @@ fun SettingsScreen(
         }
 
         if (showRecalibrateConfirm) {
-            AlertDialog(
+            AlertDialog(shape = RectangleShape, 
                 onDismissRequest = { showRecalibrateConfirm = false },
                 containerColor = Palette.surfaceOverlay,
                 title = { Text(uiString(R.string.l10n_settings_screen_recalibrate_your_charge_baseline_018e3846), style = NoopType.title2, color = Palette.textPrimary) },
@@ -2898,7 +2893,7 @@ fun SettingsScreen(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
                         ) {
                             if (updChecking) {
-                                CircularProgressIndicator(
+                                SquareSpinner(
                                     modifier = Modifier.size(14.dp).padding(end = 6.dp),
                                     strokeWidth = 2.dp,
                                     color = Palette.accent,

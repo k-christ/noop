@@ -64,17 +64,13 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.automirrored.filled.BatteryUnknown
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -1859,7 +1855,7 @@ fun TodayScreen(
         // while a pull is in progress or a sync is running — the pull GESTURE flows through the Box's
         // nestedScroll above, not this container, so gating the visual can't disable pull-to-sync.
         if (pullToSyncState.progress > 0f || pullToSyncState.isRefreshing) {
-            PullToRefreshContainer(
+            PullToRefreshContainer(shape = RectangleShape, 
                 state = pullToSyncState,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
