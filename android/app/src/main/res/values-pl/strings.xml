@@ -1911,9 +1911,10 @@
     <string name="onboarding_notifications_status_body">poop utrzymuje łącze Bluetooth otwarte w tle, dzięki czemu Twoje dane pozostają aktualne. Jedno powiadomienie o niskim priorytecie pokazuje, że jest połączone. Nic hałaśliwego.</string>
     <string name="onboarding_notifications_alerts">Alerty na nadgarstku (szturchnięcia o napięcie i inteligentny alarm) również pojawiają się jako powiadomienia.</string>
     <string name="onboarding_notifications_permission">Gdy Android zapyta, zezwól na powiadomienia, aby poop mógł Cię informować.</string>
-    <string name="onboarding_appearance_subtitle">Wybierz Jasny lub Ciemny. Możesz to zmienić w dowolnym momencie w Ustawieniach → Wygląd.</string>
+    <string name="onboarding_appearance_subtitle">Wybierz Jasny, Ciemny lub System. Możesz to zmienić w dowolnym momencie w Ustawieniach → Wygląd.</string>
     <string name="onboarding_theme_light_description">Monochromatycznie na ciepłym papierze z akcentem sygnałowym.</string>
     <string name="onboarding_theme_dark_description">Monochromatycznie na prawie czarnym tle z akcentem sygnałowym.</string>
+    <string name="onboarding_theme_system_description">Podąża za ustawieniem Jasny lub Ciemny telefonu.</string>
     <string name="recording_chip_title_recording">Nagranie</string>
     <string name="recording_chip_title_last_synced">Ostatnia synchronizacja %1$dm temu</string>
     <string name="recording_chip_title_not_recording">Nie nagrywa</string>
@@ -1966,9 +1967,10 @@
     <string name="settings_language">Język</string>
     <string name="settings_choose_language">Wybierz język</string>
     <string name="settings_language_system">Domyślne systemowe</string>
-    <string name="settings_appearance_detail">Wybierz Jasny lub Ciemny, jeden akcent i ograniczony ruch. Sygnały podążają za akcentem; reszta pozostaje monochromatyczna.</string>
+    <string name="settings_appearance_detail">Wybierz Jasny, Ciemny lub System, jeden akcent i ograniczony ruch. Sygnały podążają za akcentem; reszta pozostaje monochromatyczna.</string>
     <string name="settings_theme_light">Jasny</string>
     <string name="settings_theme_dark">Ciemny</string>
+    <string name="settings_theme_system">System</string>
     <string name="spo2_strap_estimate_caption">oszacowanie paska (niezweryfikowane)</string>
     <string name="spo2_toggle_on_no_data">włącz ON · brak danych @82</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Zapomnij o urządzeniu…</string>

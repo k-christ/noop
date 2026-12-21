@@ -2061,9 +2061,10 @@
     <string name="onboarding_notifications_status_body">poop holds the Bluetooth link open in the background so your data stays current. One low-priority notification shows it\'s connected. Nothing noisy.</string>
     <string name="onboarding_notifications_alerts">Wrist alerts (strain nudges and your smart alarm) arrive as notifications too.</string>
     <string name="onboarding_notifications_permission">When Android asks, allow notifications so poop can keep you informed.</string>
-    <string name="onboarding_appearance_subtitle">Pick Light or Dark. You can change this any time in Settings → Appearance.</string>
+    <string name="onboarding_appearance_subtitle">Pick Light, Dark or System. You can change this any time in Settings → Appearance.</string>
     <string name="onboarding_theme_light_description">Monochrome on a warm paper canvas with a signal accent.</string>
     <string name="onboarding_theme_dark_description">Monochrome on a near-black canvas with a signal accent.</string>
+    <string name="onboarding_theme_system_description">Follows your phone\'s Light or Dark setting.</string>
     <string name="recording_chip_title_recording">Recording</string>
     <string name="recording_chip_title_last_synced">Last synced %1$dm ago</string>
     <string name="recording_chip_title_not_recording">Not recording</string>
@@ -2112,9 +2113,10 @@
     <string name="settings_language">Language</string>
     <string name="settings_choose_language">Choose language</string>
     <string name="settings_language_system">System default</string>
-    <string name="settings_appearance_detail">Choose Light or Dark, pick one accent preset, and quiet motion. Signals follow the accent; the rest stays monochrome.</string>
+    <string name="settings_appearance_detail">Choose Light, Dark or System, pick one accent preset, and quiet motion. Signals follow the accent; the rest stays monochrome.</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">System</string>
     <!-- #103/queue-11a: Blood Oxygen tile captions for the experimental strap estimate (WHOOP @82 or Oura ceiling@100). -->
     <string name="spo2_strap_estimate_caption">strap estimate (unverified)</string>
     <string name="spo2_toggle_on_no_data">toggle ON · no estimate yet</string>

@@ -22,12 +22,9 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +67,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.RectangleShape
 
 /**
  * Settings -> Test Centre (spec section 7), the Android twin of TestCentreView. Four sections: domain
@@ -915,7 +913,7 @@ private fun DiagnosticToolsCard(vm: AppViewModel) {
         }
     }
     if (showRecalibrate) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { showRecalibrate = false },
             containerColor = Palette.surfaceOverlay,
             title = { Text(uiString(R.string.l10n_test_centre_screen_recalibrate_your_charge_baseline_018e3846), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1053,7 +1051,7 @@ private fun ExportCard(vm: AppViewModel, onReport: () -> Unit) {
         }
     }
     if (showClearConfirm) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { showClearConfirm = false },
             containerColor = Palette.surfaceOverlay,
             title = {
@@ -1213,7 +1211,7 @@ private fun ReportReviewDialog(
     onCancel: () -> Unit,
     onShare: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onCancel,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_test_centre_screen_review_before_sharing_d7050383), style = NoopType.title2, color = Palette.textPrimary) },

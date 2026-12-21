@@ -25,13 +25,10 @@ import androidx.compose.material.icons.filled.PhonelinkErase
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -142,7 +139,7 @@ fun AddDeviceWizard(
         onClose()
     }
 
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = { stopAllScans(); onClose() },
         containerColor = Palette.surfaceOverlay,
         title = {
@@ -212,7 +209,7 @@ fun AddDeviceWizard(
     )
 
     if (askMakeActive) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { askMakeActive = false; finishAdd(makeActive = false) },
             containerColor = Palette.surfaceOverlay,
             title = { Text(uiString(R.string.l10n_add_device_wizard_make_this_your_active_device_b425485c), style = NoopType.title2, color = Palette.textPrimary) },
@@ -470,7 +467,7 @@ private fun PickList(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                CircularProgressIndicator(color = Palette.accent, modifier = Modifier.size(22.dp))
+                SquareSpinner(color = Palette.accent, modifier = Modifier.size(22.dp))
                 Text(uiString(R.string.l10n_add_device_wizard_searching_1a6a5ba8), style = NoopType.body, color = Palette.textPrimary)
                 Text(
                     uiString(R.string.l10n_add_device_wizard_make_sure_it_s_awake_and_8c40e59f),
@@ -540,7 +537,7 @@ private fun ConfirmStep(
         }
 
         Overline("Name")
-        OutlinedTextField(
+        OutlinedTextField(shape = RectangleShape, 
             value = name,
             onValueChange = onName,
             singleLine = true,

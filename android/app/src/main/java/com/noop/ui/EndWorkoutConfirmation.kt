@@ -2,9 +2,9 @@ package com.noop.ui
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.noop.R
+import androidx.compose.ui.graphics.RectangleShape
 
 /**
  * Shared destructive confirmation for compact manual-workout stop affordances (#517).
@@ -17,7 +17,7 @@ internal fun EndWorkoutConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {

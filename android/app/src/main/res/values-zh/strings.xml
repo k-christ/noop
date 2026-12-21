@@ -1844,9 +1844,10 @@
     <string name="onboarding_notifications_status_body">poop 会在后台保持 Bluetooth 连接，让数据持续更新。一条低优先级通知会显示手环已连接，不会打扰你。</string>
     <string name="onboarding_notifications_alerts">手腕提醒（例如强度提示和智能闹钟）也会以通知形式送达。</string>
     <string name="onboarding_notifications_permission">当 Android 提示时，请允许通知，以便 poop 及时向你提供信息。</string>
-    <string name="onboarding_appearance_subtitle">选择浅色或深色。之后可随时在“设置 → 外观”中更改。</string>
+    <string name="onboarding_appearance_subtitle">选择浅色、深色或跟随系统。之后可随时在“设置 → 外观”中更改。</string>
     <string name="onboarding_theme_light_description">暖纸色背景上的单色风格与信号强调色。</string>
     <string name="onboarding_theme_dark_description">近黑色背景上的单色风格与信号强调色。</string>
+    <string name="onboarding_theme_system_description">跟随手机的浅色或深色设置。</string>
     <string name="recording_chip_title_recording">录制中</string>
     <string name="recording_chip_title_last_synced">上次同步于 %1$d 分钟前</string>
     <string name="recording_chip_title_not_recording">未在录制</string>
@@ -1894,9 +1895,10 @@
     <string name="settings_language">语言</string>
     <string name="settings_choose_language">选择语言</string>
     <string name="settings_language_system">跟随系统</string>
-    <string name="settings_appearance_detail">选择浅色或深色、一种强调色和减少动态效果。信号跟随强调色，其余保持单色。</string>
+    <string name="settings_appearance_detail">选择浅色、深色或跟随系统、一种强调色和减少动态效果。信号跟随强调色，其余保持单色。</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_theme_dark">深色</string>
+    <string name="settings_theme_system">跟随系统</string>
     <string name="spo2_strap_estimate_caption">腕带估算（未验证）</string>
     <string name="spo2_toggle_on_no_data">已开启 · 无 @82 数据</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">忘记设备…</string>

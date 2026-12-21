@@ -7,6 +7,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -354,12 +355,17 @@ private val NoopShapes = Shapes(
 )
 
 /**
- * NoopTheme — industrial monochrome, Light / Dark only. The chosen mode drives both `Palette.active`
- * and the Material scheme. The write is guarded + idempotent and happens before children compose.
+ * NoopTheme — industrial monochrome. The chosen mode (Light / Dark / System) drives both `Palette.active`
+ * and the Material scheme; System follows the device's night mode. The write is guarded + idempotent and
+ * happens before children compose.
  */
 @Composable
 fun NoopTheme(content: @Composable () -> Unit) {
-    val dark = AppearancePrefs.mode == AppearanceMode.DARK
+    val dark = when (AppearancePrefs.mode) {
+        AppearanceMode.LIGHT -> false
+        AppearanceMode.DARK -> true
+        AppearanceMode.SYSTEM -> isSystemInDarkTheme()
+    }
     val tokens = if (dark) DarkTokens else LightTokens
     if (Palette.active !== tokens) Palette.active = tokens
 

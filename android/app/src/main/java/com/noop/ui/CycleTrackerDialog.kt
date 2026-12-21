@@ -23,7 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,7 @@ fun CycleTrackerDialog(
     val selectedKey = selectedDay.toString()
     val alreadyLogged = selectedKey in starts
 
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(com.noop.R.string.cycle_tracker_title), style = NoopType.title2, color = Palette.textPrimary) },
@@ -149,7 +148,7 @@ fun CycleTrackerDialog(
     )
 
     if (confirmingDeleteAll) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { confirmingDeleteAll = false },
             containerColor = Palette.surfaceOverlay,
             title = { Text(uiString(com.noop.R.string.cycle_tracker_delete_title), style = NoopType.title2, color = Palette.textPrimary) },

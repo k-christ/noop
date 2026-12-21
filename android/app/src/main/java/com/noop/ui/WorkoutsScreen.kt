@@ -78,17 +78,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
@@ -558,7 +554,7 @@ private fun FilterBar(
         // Search row: the field with the Clear-filters chip beside it (parity — iOS moved Clear onto the
         // search row with a 44pt hit target; here a 48dp minimum).
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
+        OutlinedTextField(shape = RectangleShape, 
             value = filter.search,
             onValueChange = onSearch,
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Palette.textTertiary, modifier = Modifier.size(18.dp)) },
@@ -636,7 +632,7 @@ private fun FilterPillMenu(
 @Composable
 private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var sport by remember { mutableStateOf("") }
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = { Text(uiString(R.string.l10n_workouts_screen_name_the_merged_session_031b0d8b), style = NoopType.title2, color = Palette.textPrimary) },
@@ -1462,7 +1458,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
         heartRateRecovery = vm.workoutHeartRateRecovery(row.startTs, row.endTs, row.source, row.deviceId)
     }
 
-    ModalBottomSheet(
+    ModalBottomSheet(shape = RectangleShape, dragHandle = { SquareSheetHandle() }, 
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Palette.surfaceOverlay,
@@ -2095,7 +2091,7 @@ private fun ManualWorkoutDialog(
         WorkoutEditing.preservingCaptured(base, editing)
     }
 
-    AlertDialog(
+    AlertDialog(shape = RectangleShape, 
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {
@@ -2344,7 +2340,7 @@ private fun DialogField(
     placeholder: String = "",
     numeric: Boolean = false,
 ) {
-    OutlinedTextField(
+    OutlinedTextField(shape = RectangleShape, 
         value = value,
         onValueChange = onChange,
         label = { Text(label, style = NoopType.footnote) },

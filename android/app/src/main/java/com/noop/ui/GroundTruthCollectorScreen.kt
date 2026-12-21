@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.graphics.RectangleShape
 
 /** Bounded 5/MG raw-data capture. */
 @Composable
@@ -208,7 +208,7 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
     }
 
     sessionPendingDelete?.let { session ->
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { sessionPendingDelete = null },
             title = { Text(stringResource(R.string.ground_truth_delete_session_title)) },
             text = { Text(stringResource(R.string.ground_truth_delete_session_message, sessionTimeRange(session))) },
@@ -232,7 +232,7 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
     }
 
     if (confirmDeleteAll) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { confirmDeleteAll = false },
             title = { Text(stringResource(R.string.ground_truth_delete_all_title)) },
             text = { Text(stringResource(R.string.ground_truth_delete_all_message, sessions.size)) },
@@ -258,7 +258,7 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
     markerEditor?.let { editor ->
         val markerSession = sessions.firstOrNull { it.id == editor.sessionId }
         val markerNowMs = if (markerSession?.active == true) nowMs else markerSession?.endedAtMs ?: nowMs
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { markerEditor = null },
             title = { Text(stringResource(if (editor.markerId == null) R.string.ground_truth_add_marker else R.string.ground_truth_edit_marker)) },
             text = {
@@ -293,7 +293,7 @@ fun GroundTruthCollectorScreen(vm: AppViewModel) {
                         }
                     }
                     OutlinedTextField(editor.text, { markerEditor = editor.copy(text = it.take(500)) },
-                        label = { Text(stringResource(R.string.ground_truth_marker_note)) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        label = { Text(stringResource(R.string.ground_truth_marker_note)) }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RectangleShape)
                 }
             },
             dismissButton = {
@@ -374,7 +374,7 @@ private fun SessionCard(
                             ?.let { stringResource(R.string.ground_truth_marker_note_suffix, it) }.orEmpty()))
                 }
             }
-            OutlinedTextField(
+            OutlinedTextField(shape = RectangleShape, 
                 value = session.comment,
                 onValueChange = onComment,
                 label = { Text(stringResource(R.string.ground_truth_comment)) },

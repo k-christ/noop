@@ -1915,9 +1915,10 @@
     <string name="onboarding_notifications_status_body">O poop mantém a ligação Bluetooth aberta em segundo plano para que os teus dados se mantenham atualizados. Uma única notificação de baixa prioridade indica que a bracelete está ligada, sem te incomodar.</string>
     <string name="onboarding_notifications_alerts">Os alertas no pulso, como os lembretes de esforço e o teu alarme inteligente, também chegam como notificações.</string>
     <string name="onboarding_notifications_permission">Quando o Android pedir, permite as notificações para que o poop te possa manter informado.</string>
-    <string name="onboarding_appearance_subtitle">Escolhe Claro ou Escuro. Podes alterar esta opção a qualquer momento em Definições → Aspeto.</string>
+    <string name="onboarding_appearance_subtitle">Escolhe Claro, Escuro ou Sistema. Podes alterar esta opção a qualquer momento em Definições → Aspeto.</string>
     <string name="onboarding_theme_light_description">Monocromático sobre papel quente com um destaque de sinal.</string>
     <string name="onboarding_theme_dark_description">Monocromático sobre um fundo quase preto com um destaque de sinal.</string>
+    <string name="onboarding_theme_system_description">Segue a definição Claro ou Escuro do telemóvel.</string>
     <string name="recording_chip_title_recording">Gravação</string>
     <string name="recording_chip_title_last_synced">Última sincronização há %1$dm</string>
     <string name="recording_chip_title_not_recording">Não está a gravar</string>
@@ -1966,9 +1967,10 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_choose_language">Escolher idioma</string>
     <string name="settings_language_system">Predefinição do sistema</string>
-    <string name="settings_appearance_detail">Escolhe Claro ou Escuro, um destaque e movimento reduzido. Os sinais seguem o destaque; o resto fica monocromático.</string>
+    <string name="settings_appearance_detail">Escolhe Claro, Escuro ou Sistema, um destaque e movimento reduzido. Os sinais seguem o destaque; o resto fica monocromático.</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="spo2_strap_estimate_caption">estimativa da pulseira (não verificada)</string>
     <string name="spo2_toggle_on_no_data">ativado · ainda sem estimativa</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Esquecer dispositivo…</string>

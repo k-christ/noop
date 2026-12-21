@@ -108,7 +108,8 @@ object AccentPrefs {
 
 enum class AppearanceMode(val storageValue: String, val label: String) {
     LIGHT("light", "Light"),
-    DARK("dark", "Dark");
+    DARK("dark", "Dark"),
+    SYSTEM("system", "System");
 
     companion object {
         fun fromStorage(raw: String?): AppearanceMode =

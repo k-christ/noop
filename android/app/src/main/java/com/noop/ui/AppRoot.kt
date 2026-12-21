@@ -484,7 +484,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         // Quick-actions sheet, opened by the raised accent centre FAB. Each row routes to an
         // existing destination — nothing new is built here, the FAB is just a faster door in.
         if (showQuickActions) {
-            ModalBottomSheet(
+            ModalBottomSheet(shape = RectangleShape, dragHandle = { SquareSheetHandle() }, 
                 onDismissRequest = { showQuickActions = false },
                 containerColor = Palette.surfaceRaised,
                 contentColor = Palette.textPrimary,
@@ -503,7 +503,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     // Updates inbox — relocated here off the Today header (which mirrors iOS,
                     // and has no notifications bell). The feature is fully intact and one tap away: this row
                     // opens the same inbox sheet, showing the unread count as a trailing badge.
-                    NavigationDrawerItem(
+                    NavigationDrawerItem(shape = RectangleShape, 
                         selected = false,
                         onClick = {
                             showQuickActions = false
@@ -529,7 +529,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                     )
                     quickActions.forEach { action ->
-                        NavigationDrawerItem(
+                        NavigationDrawerItem(shape = RectangleShape, 
                             selected = false,
                             onClick = {
                                 showQuickActions = false
@@ -554,7 +554,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         // The Updates inbox (opened by the Today header bell). Presented here so it has the nav for
         // deep-links — a row's "trends" key switches the bottom tab, mirroring the iOS NavRouter route.
         if (showUpdatesInbox) {
-            ModalBottomSheet(
+            ModalBottomSheet(shape = RectangleShape, dragHandle = { SquareSheetHandle() }, 
                 onDismissRequest = { showUpdatesInbox = false },
                 // Open full-height (no half-pull) so it reads like the iOS Updates sheet, and use the
                 // BEIGE surfaceBase so the white NoopCards POP — surfaceRaised made white cards sit on a

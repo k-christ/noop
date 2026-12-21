@@ -1922,9 +1922,10 @@
     <string name="onboarding_notifications_status_body">poop mantiene abierta la conexión Bluetooth en segundo plano para que tus datos estén actualizados. Una sola notificación de baja prioridad indica que la pulsera está conectada, sin molestarte.</string>
     <string name="onboarding_notifications_alerts">Los avisos para la muñeca, como los recordatorios de esfuerzo y tu alarma inteligente, también llegan como notificaciones.</string>
     <string name="onboarding_notifications_permission">Cuando Android te lo pida, permite las notificaciones para que poop pueda mantenerte informado.</string>
-    <string name="onboarding_appearance_subtitle">Elige Claro u Oscuro. Puedes cambiarlo en cualquier momento en Ajustes → Apariencia.</string>
+    <string name="onboarding_appearance_subtitle">Elige Claro, Oscuro o Sistema. Puedes cambiarlo en cualquier momento en Ajustes → Apariencia.</string>
     <string name="onboarding_theme_light_description">Monocromo sobre un lienzo de papel cálido con un acento de señal.</string>
     <string name="onboarding_theme_dark_description">Monocromo sobre un lienzo casi negro con un acento de señal.</string>
+    <string name="onboarding_theme_system_description">Sigue el ajuste Claro u Oscuro de tu teléfono.</string>
     <string name="recording_chip_title_recording">Grabando</string>
     <string name="recording_chip_title_last_synced">Sincronizado hace %1$dm</string>
     <string name="recording_chip_title_not_recording">Sin grabar</string>
@@ -1973,9 +1974,10 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_choose_language">Elegir idioma</string>
     <string name="settings_language_system">Predeterminado del sistema</string>
-    <string name="settings_appearance_detail">Elige Claro u Oscuro, un acento y movimiento reducido. Las señales siguen el acento; el resto permanece monocromo.</string>
+    <string name="settings_appearance_detail">Elige Claro, Oscuro o Sistema, un acento y movimiento reducido. Las señales siguen el acento; el resto permanece monocromo.</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_system">Sistema</string>
     <string name="spo2_strap_estimate_caption">estimación de la correa (sin verificar)</string>
     <string name="spo2_toggle_on_no_data">activado · aún sin estimación</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Olvidar dispositivo…</string>

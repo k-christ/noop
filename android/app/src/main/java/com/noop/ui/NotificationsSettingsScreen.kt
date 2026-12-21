@@ -37,18 +37,14 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -862,7 +858,6 @@ private fun PillButton(label: String, icon: ImageVector, enabled: Boolean, onCli
 
 // MARK: - Time chip (TimePickerDialog → HH:mm). Reused by the Automations smart-alarm time too.
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TimeChip(
     minutes: Int,
@@ -887,13 +882,10 @@ internal fun TimeChip(
     )
 
     if (showPicker) {
-        // Material3 1.2.x has TimePicker + rememberTimePickerState but not a packaged
-        // TimePickerDialog, so we wrap the picker in a plain Dialog ourselves.
-        val state = rememberTimePickerState(
-            initialHour = hour,
-            initialMinute = minute,
-            is24Hour = true,
-        )
+        // Two square wheels rather than Material's round clock dial: the design language has no
+        // circular controls, and a dial is the one thing here that cannot be squared.
+        var pickedHour by remember { mutableIntStateOf(hour) }
+        var pickedMinute by remember { mutableIntStateOf(minute) }
         Dialog(onDismissRequest = { showPicker = false }) {
             Column(
                 modifier = Modifier
@@ -905,20 +897,22 @@ internal fun TimeChip(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(accessibilityLabel, style = NoopType.headline, color = Palette.textPrimary)
-                TimePicker(
-                    state = state,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = Palette.surfaceInset,
-                        clockDialSelectedContentColor = Palette.surfaceBase,
-                        clockDialUnselectedContentColor = Palette.textPrimary,
-                        selectorColor = Palette.accent,
-                        periodSelectorBorderColor = Palette.hairline,
-                        timeSelectorSelectedContainerColor = Palette.accentMuted,
-                        timeSelectorUnselectedContainerColor = Palette.surfaceInset,
-                        timeSelectorSelectedContentColor = Palette.accent,
-                        timeSelectorUnselectedContentColor = Palette.textPrimary,
-                    ),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    WheelPicker(
+                        options = (0..23).map { String.format("%02d", it) },
+                        selectedIndex = pickedHour,
+                        onSelectedIndexChange = { pickedHour = it },
+                        modifier = Modifier.weight(1f),
+                        visibleCount = 3,
+                    )
+                    WheelPicker(
+                        options = (0..59).map { String.format("%02d", it) },
+                        selectedIndex = pickedMinute,
+                        onSelectedIndexChange = { pickedMinute = it },
+                        modifier = Modifier.weight(1f),
+                        visibleCount = 3,
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -939,7 +933,7 @@ internal fun TimeChip(
                         modifier = Modifier
                             .clip(RectangleShape)
                             .clickable {
-                                onPicked(state.hour * 60 + state.minute)
+                                onPicked(pickedHour * 60 + pickedMinute)
                                 showPicker = false
                             }
                             .padding(horizontal = 16.dp, vertical = 8.dp),

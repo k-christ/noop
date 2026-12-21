@@ -1924,9 +1924,10 @@
     <string name="onboarding_notifications_status_body">poop держит Bluetooth-соединение открытым в фоне, чтобы данные оставались актуальными. Одно уведомление с низким приоритетом показывает, что связь есть. Ничего назойливого.</string>
     <string name="onboarding_notifications_alerts">Оповещения на запястье (подсказки по нагрузке и умный будильник) тоже приходят как уведомления.</string>
     <string name="onboarding_notifications_permission">Когда Android спросит, разрешите уведомления, чтобы poop мог держать вас в курсе.</string>
-    <string name="onboarding_appearance_subtitle">Выберите светлую или тёмную тему. Это можно изменить в любой момент в Настройках → Внешний вид.</string>
+    <string name="onboarding_appearance_subtitle">Выберите светлую, тёмную или системную тему. Это можно изменить в любой момент в Настройках → Внешний вид.</string>
     <string name="onboarding_theme_light_description">Монохром на тёплом бумажном фоне с сигнальным акцентом.</string>
     <string name="onboarding_theme_dark_description">Монохром на почти чёрном фоне с сигнальным акцентом.</string>
+    <string name="onboarding_theme_system_description">Следует светлой или тёмной теме телефона.</string>
     <string name="recording_chip_title_recording">Запись</string>
     <string name="recording_chip_title_last_synced">Синхронизировано %1$d мин назад</string>
     <string name="recording_chip_title_not_recording">Запись не идёт</string>
@@ -1973,9 +1974,10 @@
     <string name="settings_language">Язык</string>
     <string name="settings_choose_language">Выбрать язык</string>
     <string name="settings_language_system">Системный</string>
-    <string name="settings_appearance_detail">Выберите светлую или тёмную тему, один акцент и уменьшенное движение. Сигналы следуют акценту, остальное остаётся монохромным.</string>
+    <string name="settings_appearance_detail">Выберите светлую, тёмную или системную тему, один акцент и уменьшенное движение. Сигналы следуют акценту, остальное остаётся монохромным.</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_theme_system">Система</string>
     <string name="spo2_strap_estimate_caption">оценка браслета (не проверена)</string>
     <string name="spo2_toggle_on_no_data">переключатель ВКЛ · оценки пока нет</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Забыть устройство…</string>

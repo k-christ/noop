@@ -25,10 +25,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -544,12 +542,10 @@ private fun StepperButton(
     tint: Color,
     onClick: () -> Unit,
 ) {
-    val shape = RectangleShape
     val content = if (enabled) tint else Palette.textTertiary.copy(alpha = Palette.disabledOpacity)
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = content,

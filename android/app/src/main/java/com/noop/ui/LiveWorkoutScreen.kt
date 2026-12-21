@@ -23,10 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -225,7 +223,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     // Confirm before ending (#517): a stray tap on "End workout" used to stop the session and
     // discard the in-progress recording with no way back.
     if (showEndConfirm) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { showEndConfirm = false },
             containerColor = Palette.surfaceOverlay,
             title = {
@@ -260,7 +258,7 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        AlertDialog(shape = RectangleShape, 
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = Palette.surfaceOverlay,
             title = { Text(uiString(R.string.workout_delete_title), style = NoopType.title2, color = Palette.textPrimary) },

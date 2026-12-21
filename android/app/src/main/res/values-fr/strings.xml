@@ -1940,9 +1940,10 @@
     <string name="onboarding_notifications_status_body">poop maintient la connexion Bluetooth ouverte en arrière-plan pour que vos données restent à jour. Une seule notification de faible priorité indique que le bracelet est connecté, sans vous déranger.</string>
     <string name="onboarding_notifications_alerts">Les alertes au poignet, comme les rappels d\'effort et votre alarme intelligente, arrivent également sous forme de notifications.</string>
     <string name="onboarding_notifications_permission">Lorsque Android vous le demande, autorisez les notifications afin que poop puisse vous tenir informé.</string>
-    <string name="onboarding_appearance_subtitle">Choisissez Clair ou Sombre. Vous pouvez modifier ce réglage à tout moment dans Paramètres → Apparence.</string>
+    <string name="onboarding_appearance_subtitle">Choisissez Clair, Sombre ou Système. Vous pouvez modifier ce réglage à tout moment dans Paramètres → Apparence.</string>
     <string name="onboarding_theme_light_description">Monochrome sur un fond papier chaleureux avec un accent signal.</string>
     <string name="onboarding_theme_dark_description">Monochrome sur un fond presque noir avec un accent signal.</string>
+    <string name="onboarding_theme_system_description">Suit le réglage Clair ou Sombre de votre téléphone.</string>
     <string name="recording_chip_title_recording">Enregistrement</string>
     <string name="recording_chip_title_last_synced">Synchronisé il y a %1$d min</string>
     <string name="recording_chip_title_not_recording">Pas d\'enregistrement</string>
@@ -1991,9 +1992,10 @@
     <string name="settings_language">Langue</string>
     <string name="settings_choose_language">Choisir la langue</string>
     <string name="settings_language_system">Réglage système</string>
-    <string name="settings_appearance_detail">Choisissez Clair ou Sombre, un accent et des animations discrètes. Les signaux suivent l\'accent ; le reste reste monochrome.</string>
+    <string name="settings_appearance_detail">Choisissez Clair, Sombre ou Système, un accent et des animations discrètes. Les signaux suivent l\'accent ; le reste reste monochrome.</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_theme_system">Système</string>
     <string name="spo2_strap_estimate_caption">estimation du bracelet (non vérifiée)</string>
     <string name="spo2_toggle_on_no_data">activé · pas encore d\'estimation</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Oublier l\'appareil…</string>
