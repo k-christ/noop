@@ -506,7 +506,9 @@ internal fun TodayScreen(
 
     // Editable Key-Metrics layout (#251), an ordered list of the enabled tiles, persisted display-only.
     // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
-    var showMetricsEditor by remember { mutableStateOf(false) }
+    // One customization sheet for every Today layout choice. Non-null selects the sheet AND the pane it
+    // opens on, so each edit affordance lands where the user tapped.
+    var customizeTab by remember { mutableStateOf<TodayCustomizeTab?>(null) }
     var enabledKeyMetrics by remember { mutableStateOf(KeyMetricPrefs.enabled(context)) }
     // Detailed Key-Metrics tiles (squarer + trend graph), set from the same editor, plus the chosen
     // trend window (1 week / 2 weeks / 1 month) the detailed graphs cover.
@@ -514,7 +516,6 @@ internal fun TodayScreen(
     var keyMetricsWindowDays by remember { mutableStateOf(KeyMetricPrefs.detailWindowDays(context)) }
     // #today-layout: the user-ordered below-hero section list + its editor dialog flag. Read once (prefs
     // aren't reactive) and re-read on the editor's save, exactly like enabledKeyMetrics above.
-    var showLayoutEditor by remember { mutableStateOf(false) }
     var sectionOrder by remember { mutableStateOf(TodayLayoutPrefs.order(context)) }
     var hiddenSections by remember { mutableStateOf(TodayLayoutPrefs.hidden(context)) }
     // #today-layout (hold-to-drag): the hoisted list state (the drag math needs layoutInfo + scrollBy) and
@@ -558,11 +559,9 @@ internal fun TodayScreen(
     // Resting HR). The "CUSTOMISE" link on the section header opens a local sheet (no new nav destination).
     // Persistence is display-only, these cards read the SAME values the rest of Today already loads.
     // SharedPreferences isn't reactive, so it's mirrored into local state and re-read when the editor saves.
-    var showDashboardEditor by remember { mutableStateOf(false) }
     var enabledDashboardCards by remember { mutableStateOf(DashboardCardPrefs.enabled(context)) }
     // #today-hosted-cards: the Trends/Sleep cards hosted in Today (empty/opt-in). Mirrored into local
     // state like the dashboard selection and re-read when the hosted-cards editor saves.
-    var showHostedEditor by remember { mutableStateOf(false) }
     var enabledHostedCards by remember { mutableStateOf(HostedCardPrefs.enabled(context)) }
 
     // The pinned "Your cards" values (Stress / Fitness age / Vitality), surfaced on Today so the buried
@@ -1408,7 +1407,7 @@ internal fun TodayScreen(
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     Wordmark()
                 }
-                CustomizeDisc(onClick = { showLayoutEditor = true })
+                CustomizeDisc(onClick = { customizeTab = TodayCustomizeTab.LAYOUT })
             }
             // The reply to a tap that went nowhere. Wording comes from the BLE layer, the same text
             // Live and Onboarding show, so this adds no copy of its own.
@@ -1717,7 +1716,7 @@ internal fun TodayScreen(
                                     SectionHeader(uiString(R.string.today_section_key_metrics), overline = dayLabel, trailing = if (keyMetricsDetailed) trendWindowLabel(keyMetricsWindowDays) else null)
                                 }
                                 TodayEditAction(
-                                    onClick = { showMetricsEditor = true },
+                                    onClick = { customizeTab = TodayCustomizeTab.KEY_METRICS },
                                     contentDescription = uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4),
                                     contentAlignment = Alignment.TopCenter,
                                 )
@@ -1816,7 +1815,7 @@ internal fun TodayScreen(
                             onOpenMetric = onOpenMetric,
                             onOpenSleep = onOpenSleep,
                             onOpenCoupled = onOpenCoupled,
-                            onCustomise = { showDashboardEditor = true },
+                            onCustomise = { customizeTab = TodayCustomizeTab.CARDS },
                             spo2CandidateByDay = spo2CandidateByDay,
                         )
                         TodaySection.MENSTRUAL_CYCLE -> MenstrualCycleHomeCard(
@@ -2013,72 +2012,39 @@ internal fun TodayScreen(
         }
     }
 
-    // Key-Metrics layout editor (#251), a Today-local dialog (no new nav destination). Saves the layout
-    // and re-reads it into local state so the grid updates immediately and survives relaunch.
-    if (showMetricsEditor) {
-        KeyMetricsEditorDialog(
-            initial = enabledKeyMetrics,
+    // One customization sheet, opened on the pane matching the affordance that was tapped.
+    customizeTab?.let { tab ->
+        TodayCustomizeDialog(
+            initialTab = tab,
+            initialOrder = sectionOrder,
+            initialHidden = hiddenSections,
+            initialDashboard = enabledDashboardCards,
+            initialKeyMetrics = enabledKeyMetrics,
             initialDetailed = keyMetricsDetailed,
             initialWindowDays = keyMetricsWindowDays,
-            onDismiss = { showMetricsEditor = false },
-            onSave = { metrics, detailed, windowDays ->
+            initialHosted = enabledHostedCards,
+            onDismiss = { customizeTab = null },
+            onSaveLayout = { order, hidden ->
+                TodayLayoutPrefs.setOrder(context, order)
+                TodayLayoutPrefs.setHidden(context, hidden)
+                sectionOrder = order
+                hiddenSections = hidden
+            },
+            onSaveDashboard = { cards ->
+                DashboardCardPrefs.setEnabled(context, cards)
+                enabledDashboardCards = cards
+            },
+            onSaveKeyMetrics = { metrics, detailed, windowDays ->
                 KeyMetricPrefs.setEnabled(context, metrics)
                 KeyMetricPrefs.setDetailed(context, detailed)
                 KeyMetricPrefs.setDetailWindowDays(context, windowDays)
                 enabledKeyMetrics = metrics
                 keyMetricsDetailed = detailed
                 keyMetricsWindowDays = windowDays
-                showMetricsEditor = false
             },
-        )
-    }
-
-    // "Your cards" uses the same shown/hidden editor pattern as Today and Key Metrics. Saves the
-    // selection and re-reads it into local state so the dashboard updates immediately and survives relaunch.
-    if (showDashboardEditor) {
-        DashboardCardsEditorDialog(
-            initial = enabledDashboardCards,
-            onDismiss = { showDashboardEditor = false },
-            onSave = { cards ->
-                DashboardCardPrefs.setEnabled(context, cards)
-                enabledDashboardCards = cards
-                showDashboardEditor = false
-            },
-        )
-    }
-
-    // #today-hosted-cards: the add/remove/reorder editor for the Trends/Sleep cards hosted in Today. Saves
-    // the selection and re-reads it into local state so the Added-cards section reflects it immediately.
-    if (showHostedEditor) {
-        HostedCardsEditorDialog(
-            initial = enabledHostedCards,
-            onDismiss = { showHostedEditor = false },
-            onSave = { cards ->
+            onSaveHosted = { cards ->
                 HostedCardPrefs.setEnabled(context, cards)
                 enabledHostedCards = cards
-                showHostedEditor = false
-            },
-        )
-    }
-
-    // #today-layout: the section-order editor (reorder the below-hero sections). Saves the order and
-    // re-reads it into local state so Today re-lays-out immediately and survives relaunch. Its "Edit added
-    // cards" button hands off to the hosted-cards editor above (#today-hosted-cards).
-    if (showLayoutEditor) {
-        TodayLayoutEditorDialog(
-            initialOrder = sectionOrder,
-            initialHidden = hiddenSections,
-            onDismiss = { showLayoutEditor = false },
-            onEditAdded = {
-                showLayoutEditor = false
-                showHostedEditor = true
-            },
-            onSave = { order, hidden ->
-                TodayLayoutPrefs.setOrder(context, order)
-                TodayLayoutPrefs.setHidden(context, hidden)
-                sectionOrder = order
-                hiddenSections = hidden
-                showLayoutEditor = false
             },
         )
     }
@@ -4644,93 +4610,67 @@ internal fun <T> EditableVisibilityRows(
     }
 }
 
-// MARK: - "Your cards" dashboard editor (WHOOP "My Dashboard" ✎)
+// MARK: - The one customization sheet
 //
-// A Today-local dialog for choosing which dashboard cards show and in what order. Display-only: it edits the
-// persisted selection, never any stored metric. Shown cards retain their saved order; Hidden contains the
-// canonical remainder, and restoring a card appends it to Shown. At least one card must stay enabled.
+// Four panes over the SAME editor primitives: section order, dashboard cards, key metrics and the
+// cards hosted from other tabs. Each affordance opens the sheet on its own pane, and one Done applies
+// every pane at once, so a user never has to remember which of five dialogs held which choice.
+
+private enum class TodayCustomizeTab { LAYOUT, CARDS, KEY_METRICS, ADDED }
 
 @Composable
-private fun DashboardCardsEditorDialog(
-    initial: List<DashboardCard>,
+private fun TodayCustomizeDialog(
+    initialTab: TodayCustomizeTab,
+    initialOrder: List<TodaySection>,
+    initialHidden: List<TodaySection>,
+    initialDashboard: List<DashboardCard>,
+    initialKeyMetrics: List<KeyMetric>,
+    initialDetailed: Boolean,
+    initialWindowDays: Int,
+    initialHosted: List<HostedCard>,
     onDismiss: () -> Unit,
-    onSave: (List<DashboardCard>) -> Unit,
+    onSaveLayout: (List<TodaySection>, List<TodaySection>) -> Unit,
+    onSaveDashboard: (List<DashboardCard>) -> Unit,
+    onSaveKeyMetrics: (List<KeyMetric>, Boolean, Int) -> Unit,
+    onSaveHosted: (List<HostedCard>) -> Unit,
 ) {
-    val titles = DashboardCard.entries.associateWith { uiString(it.titleRes) }
-    val shown = remember { mutableStateListOf<DashboardCard>().apply { addAll(initial) } }
-    val hidden = remember {
-        mutableStateListOf<DashboardCard>().apply {
-            addAll(DashboardCard.hiddenOptions(initial))
+    var tab by remember { mutableStateOf(initialTab) }
+
+    val hiddenAtStart = remember(initialHidden) { initialHidden.toSet() }
+    val layoutShown = remember {
+        mutableStateListOf<TodaySection>().apply { addAll(initialOrder.filterNot { it in hiddenAtStart }) }
+    }
+    val layoutHidden = remember {
+        mutableStateListOf<TodaySection>().apply { addAll(initialOrder.filter { it in hiddenAtStart }) }
+    }
+
+    val dashboardTitles = remember { DashboardCard.entries.associateWith { uiString(it.titleRes) } }
+    val dashboardShown = remember { mutableStateListOf<DashboardCard>().apply { addAll(initialDashboard) } }
+    val dashboardHidden = remember {
+        mutableStateListOf<DashboardCard>().apply { addAll(DashboardCard.hiddenOptions(initialDashboard)) }
+    }
+
+    val keyTitles = remember { KeyMetric.entries.associateWith { uiString(it.titleRes) } }
+    var keyDetailed by remember { mutableStateOf(initialDetailed) }
+    var keyWindowDays by remember { mutableStateOf(initialWindowDays) }
+    val keyShown = remember { mutableStateListOf<KeyMetric>().apply { addAll(initialKeyMetrics) } }
+    val keyHidden = remember {
+        mutableStateListOf<KeyMetric>().apply {
+            addAll(KeyMetric.defaultOrder.filter { it !in initialKeyMetrics })
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = Palette.surfaceOverlay,
-            shape = RectangleShape,
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_today_screen_my_dashboard_a7a19e72), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.today_dashboard_editor_description),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                }
-
-                EditableVisibilityRows(
-                    shown = shown,
-                    hidden = hidden,
-                    itemTitle = { titles.getValue(it) },
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = {
-                            shown.clear()
-                            shown.addAll(DashboardCard.defaultSelection)
-                            hidden.clear()
-                            hidden.addAll(DashboardCard.hiddenOptions(shown))
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = { onSave(shown.toList()) },
-                        enabled = shown.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.accent,
-                            contentColor = Palette.surfaceBase,
-                        ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
-                }
-            }
-        }
-    }
-}
-
-/**
- * #today-hosted-cards: the add/remove/reorder editor for the Trends/Sleep cards hosted in Today. Clone of
- * [DashboardCardsEditorDialog] over [HostedCard], with ONE difference — Done is always enabled, because an
- * EMPTY hosted set is valid (the feature is opt-in; hosting nothing simply hides the Added-cards section).
- * Reuses the shared [EditableVisibilityRows]. Twin of the iOS `HostedCardsCustomizationPage`.
- */
-@Composable
-private fun HostedCardsEditorDialog(
-    initial: List<HostedCard>,
-    onDismiss: () -> Unit,
-    onSave: (List<HostedCard>) -> Unit,
-) {
-    val shown = remember { mutableStateListOf<HostedCard>().apply { addAll(initial) } }
-    val hidden = remember {
+    // Composable lookups, so resolved directly rather than inside remember's non-composable calc.
+    val hostedTitles = HostedCard.entries.associateWith { it.localizedTitle() }
+    val hostedOrigins = HostedCard.entries.associateWith { it.localizedOrigin() }
+    val hostedShown = remember { mutableStateListOf<HostedCard>().apply { addAll(initialHosted) } }
+    val hostedHidden = remember {
         mutableStateListOf<HostedCard>().apply {
-            addAll(HostedCard.canonicalOrder.filter { it !in initial })
+            addAll(HostedCard.canonicalOrder.filter { it !in initialHosted })
         }
     }
+
+    val canSave = layoutShown.isNotEmpty() && dashboardShown.isNotEmpty() && keyShown.isNotEmpty()
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(color = Palette.surfaceOverlay, shape = RectangleShape) {
@@ -4739,40 +4679,135 @@ private fun HostedCardsEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.today_hosted_editor_title), style = NoopType.title2, color = Palette.textPrimary)
+                    Text(uiString(R.string.today_customize_title), style = NoopType.title2, color = Palette.textPrimary)
                     Text(
-                        stringResource(R.string.today_hosted_editor_desc),
+                        when (tab) {
+                            TodayCustomizeTab.LAYOUT -> stringResource(R.string.today_customize_description)
+                            TodayCustomizeTab.CARDS -> stringResource(R.string.today_dashboard_editor_description)
+                            TodayCustomizeTab.KEY_METRICS ->
+                                uiString(R.string.l10n_today_screen_choose_which_tiles_show_on_your_a4e3acfb)
+                            TodayCustomizeTab.ADDED -> stringResource(R.string.today_hosted_editor_desc)
+                        },
                         style = NoopType.subhead,
                         color = Palette.textSecondary,
                     )
                 }
 
-                // Resolve the localized title/origin per card up front (composable-only calls can't run
-                // inside the plain itemTitle/hiddenGroup lambdas). The enum's raw title/origin stay the
-                // English source of truth; the UI shows the translated text.
-                val titleFor = HostedCard.entries.associateWith { it.localizedTitle() }
-                val originFor = HostedCard.entries.associateWith { it.localizedOrigin() }
-                EditableVisibilityRows(
-                    shown = shown,
-                    hidden = hidden,
-                    itemTitle = { titleFor.getValue(it) },
-                    allowEmpty = true,   // hosting is opt-in: un-hosting the last card is valid
-                    hiddenGroup = { originFor.getValue(it) },   // group the Available list by origin tab ("Sleep", "Trends")
+                SegmentedPillControl(
+                    items = TodayCustomizeTab.entries.toList(),
+                    selection = tab,
+                    label = {
+                        when (it) {
+                            TodayCustomizeTab.LAYOUT -> uiString(R.string.l10n_today_screen_arrange_cfdd099c)
+                            TodayCustomizeTab.CARDS -> uiString(R.string.today_section_your_cards)
+                            TodayCustomizeTab.KEY_METRICS -> uiString(R.string.today_section_key_metrics)
+                            TodayCustomizeTab.ADDED -> uiString(R.string.today_section_added_cards)
+                        }
+                    },
+                    onSelect = { tab = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    accessibilityLabel = uiString(R.string.today_customize_title),
                 )
+
+                when (tab) {
+                    TodayCustomizeTab.LAYOUT -> EditableVisibilityRows(
+                        shown = layoutShown,
+                        hidden = layoutHidden,
+                        itemTitle = { uiString(it.titleRes) },
+                        itemSubtitle = {
+                            if (it == TodaySection.LIVE_SESSION) {
+                                stringResource(R.string.today_customize_live_session_availability)
+                            } else null
+                        },
+                    )
+                    TodayCustomizeTab.CARDS -> EditableVisibilityRows(
+                        shown = dashboardShown,
+                        hidden = dashboardHidden,
+                        itemTitle = { dashboardTitles.getValue(it) },
+                    )
+                    TodayCustomizeTab.KEY_METRICS -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        // Today shows only the selected day's values; Trends adds the graph over the chosen window.
+                        SegmentedPillControl(
+                            items = listOf(false, true),
+                            selection = keyDetailed,
+                            label = { if (it) uiString(R.string.nav_trends) else uiString(R.string.nav_today) },
+                            onSelect = { keyDetailed = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            accessibilityLabel = uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4),
+                        )
+                        if (keyDetailed) {
+                            SegmentedPillControl(
+                                items = listOf(7, 14, 30),
+                                selection = keyWindowDays,
+                                label = {
+                                    when (it) {
+                                        7 -> uiString(R.string.today_range_1_week)
+                                        14 -> uiString(R.string.today_range_2_weeks)
+                                        else -> uiString(R.string.today_range_1_month)
+                                    }
+                                },
+                                onSelect = { keyWindowDays = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                accessibilityLabel = uiString(R.string.nav_trends),
+                            )
+                        }
+                        EditableVisibilityRows(
+                            shown = keyShown,
+                            hidden = keyHidden,
+                            itemTitle = { keyTitles.getValue(it) },
+                        )
+                    }
+                    TodayCustomizeTab.ADDED -> EditableVisibilityRows(
+                        shown = hostedShown,
+                        hidden = hostedHidden,
+                        itemTitle = { hostedTitles.getValue(it) },
+                        allowEmpty = true,
+                        hiddenGroup = { hostedOrigins.getValue(it) },
+                    )
+                }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = {
-                            shown.clear()
-                            shown.addAll(HostedCard.defaultSelection)
-                            hidden.clear()
-                            hidden.addAll(HostedCard.canonicalOrder.filter { it !in shown })
+                            when (tab) {
+                                TodayCustomizeTab.LAYOUT -> {
+                                    layoutShown.clear()
+                                    layoutShown.addAll(TodaySection.defaultOrder)
+                                    layoutHidden.clear()
+                                }
+                                TodayCustomizeTab.CARDS -> {
+                                    dashboardShown.clear()
+                                    dashboardShown.addAll(DashboardCard.defaultSelection)
+                                    dashboardHidden.clear()
+                                    dashboardHidden.addAll(DashboardCard.hiddenOptions(dashboardShown))
+                                }
+                                TodayCustomizeTab.KEY_METRICS -> {
+                                    keyShown.clear()
+                                    keyShown.addAll(KeyMetric.defaultOrder)
+                                    keyHidden.clear()
+                                    keyDetailed = false
+                                    keyWindowDays = 14
+                                }
+                                TodayCustomizeTab.ADDED -> {
+                                    hostedShown.clear()
+                                    hostedShown.addAll(HostedCard.defaultSelection)
+                                    hostedHidden.clear()
+                                    hostedHidden.addAll(HostedCard.canonicalOrder.filter { it !in hostedShown })
+                                }
+                            }
                         },
                         colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
                     ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
                     Spacer(Modifier.weight(1f))
                     Button(
-                        onClick = { onSave(shown.toList()) },
+                        onClick = {
+                            onSaveLayout(layoutShown.toList() + layoutHidden.toList(), layoutHidden.toList())
+                            onSaveDashboard(dashboardShown.toList())
+                            onSaveKeyMetrics(keyShown.toList(), keyDetailed, keyWindowDays)
+                            onSaveHosted(hostedShown.toList())
+                            onDismiss()
+                        },
+                        enabled = canSave,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Palette.accent,
                             contentColor = Palette.surfaceBase,
@@ -4964,87 +4999,6 @@ private fun LazyItemScope.TodayReorderableSection(
                 )
             },
     ) { content() }
-}
-
-/**
- * Today section editor. Uses the same Shown / Hidden rows as the Key Metrics and Your Cards editors.
- * Hiding is reversible and persists separately from the full order registry.
- */
-@Composable
-private fun TodayLayoutEditorDialog(
-    initialOrder: List<TodaySection>,
-    initialHidden: List<TodaySection>,
-    onDismiss: () -> Unit,
-    onEditAdded: () -> Unit,
-    onSave: (List<TodaySection>, List<TodaySection>) -> Unit,
-) {
-    val hiddenSet = remember(initialHidden) { initialHidden.toSet() }
-    val shown = remember {
-        mutableStateListOf<TodaySection>().apply { addAll(initialOrder.filterNot { it in hiddenSet }) }
-    }
-    val hidden = remember {
-        mutableStateListOf<TodaySection>().apply { addAll(initialOrder.filter { it in hiddenSet }) }
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(color = Palette.surfaceOverlay, shape = RectangleShape) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.today_customize_title), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(
-                        stringResource(R.string.today_customize_description),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                }
-
-                EditableVisibilityRows(
-                    shown = shown,
-                    hidden = hidden,
-                    itemTitle = { uiString(it.titleRes) },
-                    itemSubtitle = {
-                        if (it == TodaySection.LIVE_SESSION) {
-                            stringResource(R.string.today_customize_live_session_availability)
-                        } else null
-                    },
-                )
-
-                // #today-hosted-cards: hand-off to the editor that chooses WHICH Trends/Sleep cards the
-                // "Added Cards" section hosts (the section row above only reorders/hides the section).
-                TextButton(
-                    onClick = onEditAdded,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Palette.accent),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(Metrics.iconSmall))
-                    Spacer(Modifier.width(Metrics.space6))
-                    Text(stringResource(R.string.today_customize_edit_added_cards), style = NoopType.body)
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = {
-                            shown.clear()
-                            shown.addAll(TodaySection.defaultOrder)
-                            hidden.clear()
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = { onSave(shown.toList() + hidden.toList(), hidden.toList()) },
-                        enabled = shown.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.accent,
-                            contentColor = Palette.surfaceBase,
-                        ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
-                }
-            }
-        }
-    }
 }
 
 /**
@@ -7738,100 +7692,4 @@ private fun trendWindowLabel(days: Int): String = when (days) {
     7 -> uiString(R.string.today_trend_7_days)
     30 -> uiString(R.string.today_trend_30_days)
     else -> uiString(R.string.today_trend_14_days)
-}
-
-@Composable
-private fun KeyMetricsEditorDialog(
-    initial: List<KeyMetric>,
-    initialDetailed: Boolean = false,
-    initialWindowDays: Int = 14,
-    onDismiss: () -> Unit,
-    onSave: (List<KeyMetric>, Boolean, Int) -> Unit,
-) {
-    val titles = KeyMetric.entries.associateWith { uiString(it.titleRes) }
-    // Today shows only the selected day's values; Trends adds the graph over the chosen window.
-    // Keep the existing detailed preference so saved layouts retain their behavior.
-    var detailed by remember { mutableStateOf(initialDetailed) }
-    var windowDays by remember { mutableStateOf(initialWindowDays) }
-    val shown = remember { mutableStateListOf<KeyMetric>().apply { addAll(initial) } }
-    val hidden = remember {
-        mutableStateListOf<KeyMetric>().apply {
-            addAll(KeyMetric.defaultOrder.filter { it !in initial })
-        }
-    }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = Palette.surfaceOverlay,
-            shape = RectangleShape,
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4), style = NoopType.title2, color = Palette.textPrimary)
-                    Text(
-                        uiString(R.string.l10n_today_screen_choose_which_tiles_show_on_your_a4e3acfb),
-                        style = NoopType.subhead,
-                        color = Palette.textSecondary,
-                    )
-                }
-
-                SegmentedPillControl(
-                    items = listOf(false, true),
-                    selection = detailed,
-                    label = { if (it) uiString(R.string.nav_trends) else uiString(R.string.nav_today) },
-                    onSelect = { detailed = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    accessibilityLabel = uiString(R.string.l10n_today_screen_edit_key_metrics_f95e61a4),
-                )
-                // The detailed graphs' trailing window — 1 week / 2 weeks / 1 month (the NOOP signature
-                // segmented pill, same control the trend screens use). Only shown while Detailed is on.
-                if (detailed) {
-                    SegmentedPillControl(
-                        items = listOf(7, 14, 30),
-                        selection = windowDays,
-                        label = { when (it) {
-                            7 -> uiString(R.string.today_range_1_week)
-                            14 -> uiString(R.string.today_range_2_weeks)
-                            else -> uiString(R.string.today_range_1_month)
-                        } },
-                        onSelect = { windowDays = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        accessibilityLabel = uiString(R.string.nav_trends),
-                    )
-                }
-                HorizontalDivider(color = Palette.hairline, thickness = 1.dp)
-
-                EditableVisibilityRows(
-                    shown = shown,
-                    hidden = hidden,
-                    itemTitle = { titles.getValue(it) },
-                )
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        onClick = {
-                            shown.clear()
-                            shown.addAll(KeyMetric.defaultOrder)
-                            hidden.clear()
-                            detailed = false
-                            windowDays = 14
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Palette.textSecondary),
-                    ) { Text(uiString(R.string.l10n_today_screen_reset_44c57abd), style = NoopType.body) }
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = { onSave(shown.toList(), detailed, windowDays) },
-                        enabled = shown.isNotEmpty(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Palette.accent,
-                            contentColor = Palette.surfaceBase,
-                        ),
-                    ) { Text(uiString(R.string.l10n_today_screen_done_e9b450d1), style = NoopType.captionNumber) }
-                }
-            }
-        }
-    }
 }
