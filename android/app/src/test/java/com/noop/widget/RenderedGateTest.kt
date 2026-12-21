@@ -1,5 +1,6 @@
 package com.noop.widget
 
+import com.noop.ui.AccentColor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -136,15 +137,29 @@ class RenderedGateTest {
     }
 
     /**
-     * The appearance is an input the widgets read at composition, not one the snapshot carries, and
-     * nothing refreshes them when it changes — a theme flip reaches the screen only because a push
-     * updated them. Leaving it out of the key would have left a widget in the wrong colours until
-     * something unrelated moved, which is a regression this gate would have INTRODUCED.
+     * The appearance is an input the widgets read at composition, not one the snapshot carries. A theme
+     * flip reaches the screen only because a push updated them, so leaving it out of the key would have
+     * left a widget in the wrong colours until something unrelated moved.
      */
     @Test
     fun aThemeFlipSends() {
         RenderedGate.changed(snap(), dark = false)
         assertTrue(RenderedGate.changed(snap(), dark = true))
         assertFalse("and settles again once sent", RenderedGate.changed(snap(), dark = true))
+    }
+
+    /**
+     * Same reasoning for the accent preset. [WidgetSnapshotStore.requestRefresh] pushes after the
+     * setting changes, but this gate decides whether that push carries anything: without the accent in
+     * the key the forced refresh would be declined as unchanged and the widget would keep the old hue.
+     */
+    @Test
+    fun anAccentFlipSends() {
+        RenderedGate.changed(snap(), dark = false, accent = AccentColor.ORANGE)
+        assertTrue(RenderedGate.changed(snap(), dark = false, accent = AccentColor.COBALT))
+        assertFalse(
+            "and settles again once sent",
+            RenderedGate.changed(snap(), dark = false, accent = AccentColor.COBALT),
+        )
     }
 }

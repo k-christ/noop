@@ -33,4 +33,46 @@ class TodayModeSplitTest {
         assertTrue("the detail page is empty", secondary.isNotEmpty())
         assertEquals(TodaySection.entries.toSet(), primaryTodaySections + secondary)
     }
+
+    /** The render loop, the detail page and the "More from today" entry all read this one helper. */
+    @Test
+    fun `the section list applies the mode, the hidden set and the visibility gate`() {
+        val order = listOf(
+            TodaySection.WORKOUTS,
+            TodaySection.HERO,
+            TodaySection.HEART_RATE,
+            TodaySection.SYNTHESIS,
+        )
+        assertEquals(
+            listOf(TodaySection.HERO, TodaySection.SYNTHESIS),
+            todaySectionsFor(TodayMode.Primary, order, hidden = emptySet()),
+        )
+        assertEquals(
+            listOf(TodaySection.WORKOUTS, TodaySection.HEART_RATE),
+            todaySectionsFor(TodayMode.Detail, order, hidden = emptySet()),
+        )
+        assertEquals(
+            listOf(TodaySection.HERO),
+            todaySectionsFor(TodayMode.Primary, order, hidden = setOf(TodaySection.SYNTHESIS)),
+        )
+        assertEquals(
+            emptyList<TodaySection>(),
+            todaySectionsFor(TodayMode.Primary, order, hidden = emptySet(), isVisible = { false }),
+        )
+    }
+
+    /** A detail entry must not appear when every secondary section is gated off for this day. */
+    @Test
+    fun `a fully gated detail page is empty`() {
+        val secondary = TodaySection.entries - primaryTodaySections
+        assertEquals(
+            emptyList<TodaySection>(),
+            todaySectionsFor(
+                TodayMode.Detail,
+                order = TodaySection.defaultOrder,
+                hidden = emptySet(),
+                isVisible = { it !in secondary },
+            ),
+        )
+    }
 }

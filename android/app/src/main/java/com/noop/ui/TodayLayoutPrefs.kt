@@ -52,6 +52,22 @@ enum class TodaySection(val raw: String, @StringRes val titleRes: Int) {
 }
 
 /**
+ * The sections one Today page renders, in the user's saved order: hidden ones dropped, then the
+ * dashboard/detail split applied, then the caller's visibility gate. Shared by the render loop and by
+ * the "More from today" entry, so the entry cannot promise a page the gate then leaves empty.
+ */
+internal fun todaySectionsFor(
+    mode: TodayMode,
+    order: List<TodaySection>,
+    hidden: Collection<TodaySection>,
+    isVisible: (TodaySection) -> Boolean = { true },
+): List<TodaySection> =
+    order
+        .filterNot { it in hidden }
+        .filter { (mode == TodayMode.Primary) == (it in primaryTodaySections) }
+        .filter(isVisible)
+
+/**
  * Display-only persistence for the Today section order and explicit hidden set. Every known section remains
  * in the order registry, while visibility is stored separately so hiding stays reversible.
  * SharedPreferences isn't reactive, so Today reads this into remembered state and refreshes it after save.

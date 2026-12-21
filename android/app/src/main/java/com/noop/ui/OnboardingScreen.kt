@@ -3,6 +3,7 @@ package com.noop.ui
 import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
+import com.noop.widget.WidgetSnapshotStore
 import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
@@ -929,6 +930,7 @@ private fun AppearanceStep() {
                                 // Persist + flip live — the rest of the onboarding (and the app) re-themes
                                 // instantly, so the user sees their choice land before tapping Continue.
                                 AppearancePrefs.set(context, it)
+                                WidgetSnapshotStore.requestRefresh(context)
                             },
                         )
                     }
