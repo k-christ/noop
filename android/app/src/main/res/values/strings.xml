@@ -2855,4 +2855,8 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Today your way, heart rate any app can read, and Italian</string>
     <string name="animation_label">Animation</string>
     <string name="l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61">A hard-edged new look, in your accent</string>
+    <string name="more_search">Search</string>
+    <string name="more_no_results">No results.</string>
+    <string name="settings_developer_mode">Developer mode</string>
+    <string name="settings_developer_mode_detail">Show the Advanced tools in More: Test Centre, sensor capture, model comparison and steps calibration.</string>
 </resources>

@@ -2842,4 +2842,8 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Dziś po swojemu, tętno dostępne dla każdej aplikacji i język włoski</string>
     <string name="animation_label">Animacja</string>
     <string name="l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61">Nowy, ostry wygląd w Twoim akcencie</string>
+    <string name="more_search">Szukaj</string>
+    <string name="more_no_results">Brak wyników.</string>
+    <string name="settings_developer_mode">Tryb programisty</string>
+    <string name="settings_developer_mode_detail">Pokazuje zaawansowane narzędzia w „Więcej”: centrum testów, przechwytywanie czujników, porównanie modeli i kalibrację kroków.</string>
 </resources>

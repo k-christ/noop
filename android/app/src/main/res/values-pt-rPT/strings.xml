@@ -2818,4 +2818,8 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Hoje à sua maneira, frequência cardíaca para qualquer aplicação e italiano</string>
     <string name="animation_label">Animação</string>
     <string name="l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61">Um novo visual de arestas vivas, no teu destaque</string>
+    <string name="more_search">Pesquisar</string>
+    <string name="more_no_results">Sem resultados.</string>
+    <string name="settings_developer_mode">Modo de programador</string>
+    <string name="settings_developer_mode_detail">Mostra as ferramentas avançadas em Mais: centro de testes, captura de sensores, comparação de modelos e calibração de passos.</string>
 </resources>

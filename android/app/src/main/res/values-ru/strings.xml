@@ -2731,4 +2731,8 @@
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">«Сегодня» на ваш вкус, пульс для любого приложения и итальянский язык</string>
     <string name="animation_label">Анимация</string>
     <string name="l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61">Новый строгий облик в вашем акценте</string>
+    <string name="more_search">Поиск</string>
+    <string name="more_no_results">Ничего не найдено.</string>
+    <string name="settings_developer_mode">Режим разработчика</string>
+    <string name="settings_developer_mode_detail">Показывает расширенные инструменты в «Ещё»: центр тестирования, запись датчиков, сравнение моделей и калибровку шагов.</string>
 </resources>

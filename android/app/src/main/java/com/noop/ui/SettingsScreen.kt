@@ -650,6 +650,9 @@ fun SettingsScreen(
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
     var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
+    // Developer mode reveals the Advanced group in More. Off by default; it is read again when More is
+    // opened, so flipping it here is enough.
+    var developerMode by remember { mutableStateOf(NoopPrefs.developerMode(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
@@ -2827,6 +2830,18 @@ fun SettingsScreen(
                     Text("poop", style = NoopType.title2, color = Palette.textPrimary)
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
+
+                SettingsRowDivider()
+
+                SettingsToggleRow(
+                    title = uiString(R.string.settings_developer_mode),
+                    detail = uiString(R.string.settings_developer_mode_detail),
+                    checked = developerMode,
+                    onCheckedChange = {
+                        developerMode = it
+                        NoopPrefs.setDeveloperMode(context, it)
+                    },
+                )
 
                 // Project home — poop's code, releases, issues and wiki live on GitHub.
                 val projectHomeInteraction = remember { MutableInteractionSource() }

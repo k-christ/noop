@@ -33,6 +33,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -276,9 +280,11 @@ private data class TodayLiveSnapshot(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
-fun TodayScreen(
+internal fun TodayScreen(
     viewModel: AppViewModel,
-    onQuickActions: () -> Unit = {},
+    // The four fast actions that used to live behind the header "+": one callback so Today does not
+    // need to know the NavController, only which destination was chosen.
+    onQuickAction: (Destination) -> Unit = {},
     updateStore: UpdateStore? = null,
     onOpenUpdates: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
@@ -1280,15 +1286,11 @@ fun TodayScreen(
         listState = todayListState,
     ) {
         item {
-        // Today header (iOS iOS TodayView.scene parity), a full structural rebuild to mirror the
-        // iOS Today element-for-element (NOT the old numeric-date + recording-light + bell header):
+        // Today header, mirroring the iOS Today layout:
         //   LEFT  — a tappable title block: the big bold day title ("Today" / "Yesterday" / the
         //           weekday) over a human date line ("Friday, 3 July"). Tap opens the day picker.
-        //   RIGHT — exactly the iOS four controls, in order: a filled HEART (→ Support), the PROFILE
-        //           AVATAR (→ Settings), a "+" ADD button (→ quick actions), and the strap BATTERY READ-OUT.
-        // The recording-status light and the notifications BELL are GONE from the header (iOS has neither);
-        // the Updates inbox is relocated into the "+" quick-actions sheet (AppRoot), so the feature stays one
-        // tap away without sitting in the Today header. Staggered in as the first section (index 0).
+        //   RIGHT — the sync chip, the profile avatar (→ Settings), the updates bell (→ the inbox) and
+        //           the strap battery read-out (→ Devices). Staggered in as the first section (index 0).
         val dayTitle = when (selectedDayOffset) {
             0 -> uiString(R.string.today_day_today)
             1 -> uiString(R.string.today_day_yesterday)
@@ -1333,7 +1335,7 @@ fun TodayScreen(
                 // something already connected.
                 onRescan = if (liveSnap.connected) null else requestScan,
                 onPickDay = { offset -> selectedDayOffset = offset },
-                onQuickActions = onQuickActions,
+                onOpenUpdates = onOpenUpdates,
                 onOpenSettings = onOpenSettings,
                 onOpenDevices = onOpenDevices,
             )
@@ -1620,6 +1622,7 @@ fun TodayScreen(
                                     onOpenMetric = onOpenMetric,
                                 )
                             }
+                            TodayQuickActions(onAction = onQuickAction)
                             // Honest "why is Effort 0?" caption — only when today's Effort is a real
                             // near-zero (HR present but never crossed the cardio zone). Effort accrues over
                             // a day and must never visibly drop: floor the in-progress value at the day's
@@ -2310,33 +2313,6 @@ private fun CustomizeDisc(onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun QuickActionDisc(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            // Sit level with the avatar / battery read-out in the header cluster (shared size).
-            .size(HeaderClusterControl)
-            .pressFeedback(interaction)
-            .clip(RectangleShape)
-            .background(Palette.surfaceRaised)
-            .border(1.dp, Palette.hairline, RectangleShape)
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = uiString(R.string.l10n_today_screen_quick_actions_e47e8042) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            Icons.Filled.Add,
-            contentDescription = null,
-            tint = Palette.textPrimary,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
 
 // MARK: - Scoring-guide affordances (ⓘ + first-run card)
 
@@ -2448,7 +2424,7 @@ private fun TodayHeader(
     scanning: Boolean = false,
     onRescan: (() -> Unit)? = null,
     onPickDay: (Int) -> Unit,
-    onQuickActions: () -> Unit,
+    onOpenUpdates: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDevices: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2559,9 +2535,19 @@ private fun TodayHeader(
             ) {
                 ProfileAvatar(size = HeaderClusterControl)
             }
-            // (b) Quick-add (+), the accented primary. Mirrors iOS's add button (a glyph in a
-            // square button → the quick-actions menu). Sized to match the rest of the cluster (shared HeaderClusterControl).
-            QuickActionDisc(onClick = onQuickActions)
+            // (b) Updates inbox bell. The inbox is a real feature and the bell is where a reader looks
+            // for it; it used to hide behind the quick-actions "+".
+            IconButton(
+                onClick = onOpenUpdates,
+                modifier = Modifier.size(HeaderClusterControl),
+            ) {
+                Icon(
+                    Icons.Filled.Notifications,
+                    contentDescription = uiString(R.string.l10n_app_root_updates_c76d1807),
+                    tint = Palette.textSecondary,
+                    modifier = Modifier.size(Metrics.iconSmall),
+                )
+            }
             // (c) Active-device battery read-out showing the % (iOS battery read-out). Tap → Devices.
             // Not drawn when the active device is neither the strap nor a meter with a charge of its own to
             // show: an empty "Strap battery" meter under a streaming meter is a control asserting something
@@ -3049,6 +3035,59 @@ private fun ScoreHeroRow(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** One fast action in the Today row. */
+private data class TodayQuickAction(
+    val labelRes: Int,
+    val icon: ImageVector,
+    val dest: Destination,
+)
+
+/** The four actions the header "+" used to hide: Live, Workout, Journal, Breathe. */
+private val todayQuickActions = listOf(
+    TodayQuickAction(R.string.action_live_hr, Icons.Filled.FavoriteBorder, Destination.Live),
+    TodayQuickAction(R.string.action_start_workout, Icons.Filled.FitnessCenter, Destination.Workouts),
+    TodayQuickAction(R.string.action_log_journal, Icons.Filled.Edit, Destination.Insights),
+    TodayQuickAction(R.string.action_breathe, Icons.Filled.Air, Destination.Breathe),
+)
+
+/** A slim row of square shortcut tiles under the hero, replacing the floating quick-actions sheet. */
+@Composable
+private fun TodayQuickActions(onAction: (Destination) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
+    ) {
+        todayQuickActions.forEach { action ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RectangleShape)
+                    .background(Palette.surfaceRaised)
+                    .border(1.dp, Palette.hairline, RectangleShape)
+                    .clickable { onAction(action.dest) }
+                    .padding(vertical = Metrics.space10)
+                    .semantics { contentDescription = uiString(action.labelRes) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Metrics.space4),
+            ) {
+                Icon(
+                    action.icon,
+                    contentDescription = null,
+                    tint = Palette.accent,
+                    modifier = Modifier.size(Metrics.iconSmall),
+                )
+                Text(
+                    uiString(action.labelRes),
+                    style = NoopType.footnote,
+                    color = Palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
