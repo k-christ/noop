@@ -254,7 +254,7 @@ private fun RhythmVisualization(
     // only on-screen cards compose + are accessibility-walked, with the LazyColumn's `spacedBy(20.dp)`
     // reproducing the eager column's inter-card spacing exactly. The Poincaré PlotCard is the heavy one.
     LazyScreenScaffold(
-        title = uiString(R.string.l10n_rhythm_screen_rhythm_c715bb28),
+        title = uiString(R.string.nav_rhythm),
         subtitle = "An experimental picture of your beat-to-beat timing",
         trailing = if (onClose != null) {
             {
