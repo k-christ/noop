@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
@@ -190,7 +191,7 @@ internal fun NightNavHeader(
         val bedText = timeFmt.format(Date(currentDraft.startTs * 1000L))
         val wakeText = timeFmt.format(Date(currentDraft.endTs * 1000L))
         val validated = currentDraft.validatedWindow(System.currentTimeMillis() / 1000L)
-        val blockShape2 = RoundedCornerShape(Metrics.cornerSm)
+        val blockShape2 = RectangleShape
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {
                 showTimeChoice = false
@@ -504,7 +505,7 @@ internal fun NightNavHeader(
     }
 
     // #1311: nightLabel is now the calendar-aware label passed in (was nightRelativeLabel(offset)).
-    val blockShape = RoundedCornerShape(Metrics.cornerSm)
+    val blockShape = RectangleShape
     val clockParts = clock?.split(" · ", limit = 2)
     val dateLabel = clockParts?.getOrNull(0)
     val timeLabel = clockParts?.getOrNull(1)

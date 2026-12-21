@@ -1,4 +1,8 @@
 package com.noop.ui
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -14,8 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -203,8 +205,8 @@ private fun MoverCard(r: RankedEffect, outcome: InsightsOutcome) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .clip(CircleShape)
-                            .drawBehind { drawCircle(tintColor) },
+                            .clip(RectangleShape)
+                            .drawBehind { drawRect(tintColor) },
                     )
                     Text(
                         r.behavior,
@@ -391,13 +393,13 @@ private fun HonestyBanner(text: String, accent: Color) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
             .padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).drawBehind { drawCircle(accent) })
+        Box(modifier = Modifier.size(8.dp).clip(RectangleShape).drawBehind { drawRect(accent) })
         Text(text, style = NoopType.footnote, color = Palette.textSecondary)
     }
 }
@@ -453,7 +455,7 @@ private fun DoseCurveChart(points: List<DoseCurvePoint>, accent: Color, modifier
         }
         drawPath(
             area,
-            brush = Brush.verticalGradient(listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0.03f))),
+            color = accent.copy(alpha = 0.10f),
         )
 
         // The curve line.
@@ -464,11 +466,13 @@ private fun DoseCurveChart(points: List<DoseCurvePoint>, accent: Color, modifier
                 if (i == 0) moveTo(x, y) else lineTo(x, y)
             }
         }
-        drawPath(line, color = accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(line, color = accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter))
 
         // Dose markers.
         points.forEachIndexed { i, pt ->
-            drawCircle(accent, radius = 2.5.dp.toPx(), center = Offset(xFor(i), yFor(pt.outcomeDelta)))
+            val mx = xFor(i)
+            val my = yFor(pt.outcomeDelta)
+            drawRect(accent, topLeft = Offset(mx - 2.5.dp.toPx(), my - 2.5.dp.toPx()), size = Size(5.dp.toPx(), 5.dp.toPx()))
         }
     }
 }

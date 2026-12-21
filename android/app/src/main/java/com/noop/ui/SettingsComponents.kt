@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Icon
@@ -64,8 +65,8 @@ internal fun SettingsDisclosureGroup(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .liquidPress(headerInteraction)
-                .clip(RoundedCornerShape(12.dp))
+                .pressFeedback(headerInteraction)
+                .clip(RectangleShape)
                 .clickable(
                     interactionSource = headerInteraction,
                     indication = null,

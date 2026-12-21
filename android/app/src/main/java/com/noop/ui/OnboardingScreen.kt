@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -28,9 +30,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoGraph
@@ -252,14 +252,14 @@ private fun OnboardingTopBar(page: Int, total: Int, progress: Float) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
-                .clip(RoundedCornerShape(50))
+                .clip(RectangleShape)
                 .background(Palette.hairline),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(animated)
                     .height(3.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RectangleShape)
                     .background(Palette.accent),
             )
         }
@@ -356,15 +356,14 @@ private fun WelcomeStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            // The NOOP mark centred on a flat brushed-titanium hero tile (the metallic titanium ramp, a
-            // reset token — no gold). Clean and flat: a hairline rim, no bloom.
+            // The NOOP mark centred on a flat raised tile with a hairline rim.
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(150.dp)) {
                 Box(
                     modifier = Modifier
                         .size(150.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(*Palette.titaniumGradient.toTypedArray()))
-                        .border(1.dp, Palette.hairline, CircleShape),
+                        .clip(RectangleShape)
+                        .background(Palette.surfaceRaised)
+                        .border(1.dp, Palette.hairline, RectangleShape),
                 )
                 BrandMark(size = 104.dp)
             }
@@ -921,11 +920,10 @@ private fun AppearanceStep() {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     ProfileFieldRow(label = uiString(R.string.l10n_onboarding_screen_theme_a797e309)) {
                         SegmentedPillControl(
-                            items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
+                            items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK),
                             selection = mode,
                             label = { appearance ->
                                 when (appearance) {
-                                    AppearanceMode.SYSTEM -> uiString(R.string.onboarding_system)
                                     AppearanceMode.LIGHT -> uiString(R.string.l10n_onboarding_screen_light_a36ef8ab)
                                     AppearanceMode.DARK -> uiString(R.string.l10n_onboarding_screen_dark_ae1ef014)
                                 }
@@ -950,7 +948,6 @@ private fun AppearanceStep() {
                         )
                         Text(
                             when (mode) {
-                                AppearanceMode.SYSTEM -> uiString(R.string.onboarding_theme_follow_system)
                                 AppearanceMode.LIGHT -> uiString(R.string.onboarding_theme_light_description)
                                 AppearanceMode.DARK -> uiString(R.string.onboarding_theme_dark_description)
                             },
@@ -983,12 +980,12 @@ private fun ThemeSwatch(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(76.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RectangleShape)
                 .background(tokens.surfaceBase)
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = if (selected) Palette.accent else tokens.hairline,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RectangleShape,
                 )
                 .padding(12.dp),
             contentAlignment = Alignment.CenterStart,
@@ -1003,22 +1000,19 @@ private fun ThemeSwatch(
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .clip(CircleShape)
-                        .background(Palette.accent),
+                        .background(Palette.accentFill),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Box(
                         modifier = Modifier
                             .width(46.dp)
                             .height(7.dp)
-                            .clip(RoundedCornerShape(50))
                             .background(tokens.surfaceRaised),
                     )
                     Box(
                         modifier = Modifier
                             .width(32.dp)
                             .height(7.dp)
-                            .clip(RoundedCornerShape(50))
                             .background(tokens.hairlineStrong),
                     )
                 }
@@ -1155,9 +1149,9 @@ private fun IconBadge(icon: ImageVector, tint: Color, size: Int) {
     Box(
         modifier = Modifier
             .size(size.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.13f))
-            .border(1.dp, tint.copy(alpha = 0.28f), CircleShape),
+            .border(1.dp, tint.copy(alpha = 0.28f), RectangleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.42f).dp))
@@ -1169,9 +1163,9 @@ private fun IconSquare(icon: ImageVector, tint: Color) {
     Box(
         modifier = Modifier
             .size(42.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.13f))
-            .border(1.dp, tint.copy(alpha = 0.22f), RoundedCornerShape(11.dp)),
+            .border(1.dp, tint.copy(alpha = 0.22f), RectangleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))

@@ -23,15 +23,14 @@ class StepsDetailIntegrationTest {
         }
 
     @Test
-    fun `steps force bars even when the preference is line`() {
-        assertTrue(vitalChartIsBars("steps_est", TrendChartStyle.LINE))
-        assertTrue(vitalChartIsBars("steps_est", TrendChartStyle.BAR))
+    fun `steps force bars`() {
+        assertTrue(vitalChartIsBars("steps_est"))
     }
 
     @Test
-    fun `other vitals retain the chart preference`() {
-        assertFalse(vitalChartIsBars("hrv", TrendChartStyle.LINE))
-        assertTrue(vitalChartIsBars("hrv", TrendChartStyle.BAR))
+    fun `other vitals use lines`() {
+        assertFalse(vitalChartIsBars("hrv"))
+        assertFalse(vitalChartIsBars("recovery"))
     }
 
     @Test

@@ -138,7 +138,7 @@ fun BodyClockDialCard(
                 // reading as a thin wireframe against a busy background; a real track gives the ring
                 // presence and makes the highlighted segment obvious as a portion of a whole day.
                 drawCircle(color = Palette.surfaceInset, radius = night, center = centre,
-                    style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round))
+                    style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Butt))
                 // The rim hairline is the circle the TICKS belong to. It no longer doubles as the
                 // reference arc's circle: that arc moved inward to its own band (#2350).
                 drawCircle(color = Palette.hairline, radius = outer, center = centre,
@@ -201,7 +201,7 @@ fun BodyClockDialCard(
                         // the numbers mean what they say.
                         style = Stroke(
                             width = width,
-                            cap = if (dashed) StrokeCap.Butt else StrokeCap.Round,
+                            cap = StrokeCap.Butt,
                             pathEffect = if (dashed) {
                                 // Each dash must be LONGER than the stroke is wide, or it renders as a
                                 // radial hash rather than a dashed line (#2350). The remedy is the DASH,
@@ -276,7 +276,7 @@ private fun LegendItem(colour: androidx.compose.ui.graphics.Color, dashed: Boole
                 start = Offset(0f, size.height / 2f),
                 end = Offset(size.width, size.height / 2f),
                 strokeWidth = 3.dp.toPx(),
-                cap = if (dashed) StrokeCap.Butt else StrokeCap.Round,
+                cap = StrokeCap.Butt,
                 pathEffect = if (dashed) {
                     PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
                 } else {

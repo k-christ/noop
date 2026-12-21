@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -6,7 +9,6 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -340,7 +342,7 @@ private fun SummaryCard(
  */
 @Composable
 private fun StatusChip(label: RhythmRegularity) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     // Calm, non-alarm icons: a check for steady, a heart for any variation (never a warning triangle),
     // an info glyph when unread. No red, no alarm (§11).
     val icon = when (label) {
@@ -392,13 +394,8 @@ private fun PlotCard(points: List<RhythmScreener.PoincarePoint>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Metrics.chartHeight + 24.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(Metrics.cornerSm)),
+                    .clip(RectangleShape),
             ) {
-                ScenicHeroBackground(
-                    modifier = Modifier.fillMaxSize(),
-                    domain = DomainTheme.Rest,
-                    starCount = 36,
-                )
                 PoincarePlot(
                     points = points,
                     modifier = Modifier.fillMaxSize().padding(8.dp),
@@ -461,7 +458,11 @@ private fun PoincarePlot(
                 val x = map(p.x)
                 // Canvas y grows downward; invert so a higher NN[i+1] sits higher.
                 val y = s - map(p.y)
-                drawCircle(color = tint.copy(alpha = 0.55f), radius = r, center = Offset(x, y))
+                drawRect(
+                    color = tint.copy(alpha = 0.55f),
+                    topLeft = Offset(x - r, y - r),
+                    size = Size(r * 2f, r * 2f),
+                )
             }
         }
     }

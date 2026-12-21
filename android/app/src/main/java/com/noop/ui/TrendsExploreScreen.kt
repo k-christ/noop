@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
@@ -474,7 +475,7 @@ private fun DeepTimelineEntry(onClick: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RectangleShape)
                     .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -508,7 +509,7 @@ private fun MetricDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val grouped = remember(metrics) { metrics.groupBy { it.category } }
-    val shape = RoundedCornerShape(Metrics.cornerSm)
+    val shape = RectangleShape
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -525,7 +526,7 @@ private fun MetricDropdown(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(selected.accent))
+            Box(modifier = Modifier.size(10.dp).clip(RectangleShape).background(selected.accent))
             Column(modifier = Modifier.weight(1f)) {
                 Overline(selected.category, color = Palette.textTertiary)
                 Text(selected.title, style = NoopType.headline, color = Palette.textPrimary)
@@ -559,7 +560,7 @@ private fun MetricDropdown(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(Palette.accent))
+                    Box(modifier = Modifier.size(6.dp).clip(RectangleShape).background(Palette.accent))
                     Overline(category, color = Palette.accent)
                 }
                 items.forEach { metric ->
@@ -571,7 +572,7 @@ private fun MetricDropdown(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(metric.accent))
+                                Box(modifier = Modifier.size(8.dp).clip(RectangleShape).background(metric.accent))
                                 Text(
                                     metric.title,
                                     style = NoopType.body,
@@ -762,9 +763,9 @@ private fun ExploreGlowEndCap(values: List<Double>, tipColor: Color) {
         val usableH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
         val norm = ((clean.last() - minV) / span).toFloat().coerceIn(0f, 1f)
         val center = Offset(size.width, topPad + (1f - norm) * usableH)
-        drawCircle(color = tipColor.copy(alpha = 0.30f), radius = 9f, center = center)
-        drawCircle(color = tipColor.copy(alpha = 0.65f), radius = 5.5f, center = center)
-        drawCircle(color = Palette.tipCore, radius = 2.4f, center = center)
+        drawRect(color = tipColor.copy(alpha = 0.30f), topLeft = Offset(center.x - 9f, center.y - 9f), size = Size(18f, 18f))
+        drawRect(color = tipColor.copy(alpha = 0.65f), topLeft = Offset(center.x - 5.5f, center.y - 5.5f), size = Size(11f, 11f))
+        drawRect(color = Palette.tipCore, topLeft = Offset(center.x - 2.4f, center.y - 2.4f), size = Size(4.8f, 4.8f))
     }
 }
 

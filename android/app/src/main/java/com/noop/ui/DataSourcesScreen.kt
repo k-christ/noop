@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import android.content.Context
 import android.content.SharedPreferences
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.FileUpload
@@ -331,7 +332,7 @@ private fun SourceCard(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RectangleShape)
                         .background(tint.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -372,7 +373,7 @@ private fun BackupButton(
     tint: Color = Palette.accent,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RectangleShape
     val ink = if (enabled) tint else tint.copy(alpha = Palette.disabledOpacity)
     Row(
         modifier = modifier

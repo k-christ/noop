@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -18,8 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
@@ -318,16 +319,11 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
     // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_insights_screen_insights_b4510362),
         subtitle = "Interrogate what affects what.",
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // --- "What moves you" deep-link into the v5 Insights Hub (ranked, lag-aware ranked-effect feed +
@@ -543,7 +539,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
         tint = Palette.chargeColor,
         modifier = Modifier
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .semantics {
                 contentDescription =
                     uiString(R.string.l10n_insights_screen_what_moves_you_ranked_patterns_in_7d89e628)
@@ -556,7 +552,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RectangleShape)
                     .background(Palette.accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -806,8 +802,8 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .clip(CircleShape)
-                            .drawBehind { drawCircle(tintColor) },
+                            .clip(RectangleShape)
+                            .drawBehind { drawRect(color = tintColor) },
                     )
                     Text(
                         e.behavior,
@@ -1118,7 +1114,7 @@ private fun ActiveExperimentCard(
             // `snapshot.progress` in the accent tint. Static (animated = false) — a scrolling explorer must
             // not carry a live Canvas clock. Same fraction, same tint, same accessibility label as the
             // hand-drawn track it replaces.
-            LiquidTube(
+            MeterBar(
                 frac = snapshot.progress.toDouble(),
                 tint = Palette.accent,
                 height = 6.dp,
@@ -1187,9 +1183,9 @@ private fun ExperimentField(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(8.dp))
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1210,9 +1206,9 @@ private fun ExperimentMeasure(
     Column(
         modifier = modifier
             .heightIn(min = 92.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(8.dp))
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1243,11 +1239,11 @@ private fun ExperimentBehaviourPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceBase)
-                .border(1.dp, Palette.hairline, RoundedCornerShape(6.dp))
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .clickable(interactionSource = interaction, indication = null) { expanded = true }
-                .liquidPress(interaction)
+                .pressFeedback(interaction)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .semantics { contentDescription = uiString(R.string.l10n_insights_screen_experiment_behaviour_selection_bcb29b58, selection) },
             verticalAlignment = Alignment.CenterVertically,
@@ -1532,17 +1528,14 @@ private fun RBar(r: Double, color: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .drawBehind {
                 val half = size.width / 2f
                 val mag = (abs(r).coerceAtMost(1.0)).toFloat() * half
                 // Inset track.
-                drawLine(
+                drawRect(
                     color = Palette.surfaceInset,
-                    start = Offset(size.height / 2f, size.height / 2f),
-                    end = Offset(size.width - size.height / 2f, size.height / 2f),
-                    strokeWidth = size.height,
-                    cap = StrokeCap.Round,
+                    size = Size(size.width, size.height),
                 )
                 // Centre tick.
                 drawLine(
@@ -1553,16 +1546,11 @@ private fun RBar(r: Double, color: Color) {
                 )
                 // Value fill from centre outward.
                 if (mag > 0f) {
-                    val start = if (r >= 0) Offset(half, size.height / 2f)
-                    else Offset(half - mag, size.height / 2f)
-                    val end = if (r >= 0) Offset(half + mag, size.height / 2f)
-                    else Offset(half, size.height / 2f)
-                    drawLine(
+                    val startX = if (r >= 0) half else half - mag
+                    drawRect(
                         color = color,
-                        start = start,
-                        end = end,
-                        strokeWidth = size.height,
-                        cap = StrokeCap.Round,
+                        topLeft = Offset(startX, 0f),
+                        size = Size(mag, size.height),
                     )
                 }
             },

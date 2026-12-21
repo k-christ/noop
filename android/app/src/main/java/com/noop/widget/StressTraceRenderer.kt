@@ -2,10 +2,8 @@ package com.noop.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Shader
 
 /**
  * Draws the stress trace to a Bitmap, because Glance cannot draw one.
@@ -80,26 +78,17 @@ internal object StressTraceRenderer {
         // at the very bottom of the full box, past the bottom of the chart and into the marks.
         fun px(p: StressTrace.Pt) = p.x to (inset + p.y / h.toFloat() * usableH)
 
-        // One shader for every segment: Y encodes the score, so vertical position IS the ramp.
-        val ramp = LinearGradient(
-            0f, 0f, 0f, chartH,
-            intArrayOf(tenseColor, steadyColor, calmColor),
-            floatArrayOf(0f, 0.5f, 1f),
-            Shader.TileMode.CLAMP,
-        )
         val stroke = Paint().apply {
             isAntiAlias = true
-            isDither = true   // 565 bands a smooth ramp without it
             style = Paint.Style.STROKE
             strokeWidth = strokePx
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            shader = ramp
+            strokeCap = Paint.Cap.BUTT
+            strokeJoin = Paint.Join.MITER
+            color = steadyColor
         }
         val dot = Paint().apply {
             isAntiAlias = true
-            isDither = true
-            shader = ramp
+            color = steadyColor
         }
 
         // Fill first, so every stroke sits on top of its own area rather than under the next one's.
@@ -108,10 +97,7 @@ internal object StressTraceRenderer {
         // to avoid saying.
         val fill = Paint().apply {
             isAntiAlias = true
-            isDither = true
-            shader = LinearGradient(
-                0f, 0f, 0f, chartH, fillTopColor, backgroundColor, Shader.TileMode.CLAMP,
-            )
+            color = fillTopColor
         }
         for (seg in segments) {
             if (seg.size < 2) continue
@@ -133,7 +119,8 @@ internal object StressTraceRenderer {
             // as the sparse day it is.
             if (seg.size == 1) {
                 val (x, y) = px(seg[0])
-                canvas.drawCircle(x.coerceAtLeast(strokePx), y, strokePx, dot)
+                val dx = x.coerceAtLeast(strokePx)
+                canvas.drawRect(dx - strokePx, y - strokePx, dx + strokePx, y + strokePx, dot)
                 continue
             }
             val path = Path()
@@ -155,12 +142,10 @@ internal object StressTraceRenderer {
             }
             for (p in highPoints) {
                 val (x, y) = px(p)
-                canvas.drawCircle(
-                    x.coerceIn(strokePx, w - strokePx),
-                    (y - strokePx * 2f).coerceAtLeast(strokePx),
-                    strokePx * 0.9f,
-                    dotPaint,
-                )
+                val hx = x.coerceIn(strokePx, w - strokePx)
+                val hy = (y - strokePx * 2f).coerceAtLeast(strokePx)
+                val r = strokePx * 0.9f
+                canvas.drawRect(hx - r, hy - r, hx + r, hy + r, dotPaint)
             }
         }
 
@@ -174,7 +159,6 @@ internal object StressTraceRenderer {
             // FLOOR, for a degenerate series with no width to spread across. It is the width the mark
             // used to have unconditionally, kept so the smallest mark is no less visible than before.
             val minWidth = (strokePx * 3f).coerceAtLeast(1f)
-            val radius = markBand / 2f
             val top = h - markBand
             val right = w.toFloat()
             for (span in movingSpans) {
@@ -184,7 +168,7 @@ internal object StressTraceRenderer {
                 // end of the day keeps its width instead of being trimmed away by the box.
                 val x1 = maxOf(hi, minOf(lo + minWidth, right))
                 val x0 = minOf(lo, maxOf(x1 - minWidth, 0f))
-                canvas.drawRoundRect(x0, top, x1, h.toFloat(), radius, radius, markPaint)
+                canvas.drawRect(x0, top, x1, h.toFloat(), markPaint)
             }
         }
         return bmp

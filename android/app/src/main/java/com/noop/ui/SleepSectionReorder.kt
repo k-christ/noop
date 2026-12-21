@@ -151,7 +151,7 @@ fun LazyItemScope.SleepReorderableSection(
                         } else {
                             settle.value
                         }
-                        shadowElevation = if (isDragging) 12f else 6f
+                        shadowElevation = 0f
                         scaleX = 1.01f
                         scaleY = 1.01f
                     }

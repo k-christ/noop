@@ -311,9 +311,9 @@ private fun GuardianRing(
                 ),
                 label = uiString(R.string.l10n_live_session_screen_guardianbreathscale_38b62ee7),
             )
-            RingCanvas(ringColor, breath, inBandFraction, arcColor = if (stale) ringColor else teal)
+            GuardianMeterCanvas(ringColor, breath, inBandFraction, arcColor = if (stale) ringColor else teal)
         } else {
-            RingCanvas(ringColor, 0f, inBandFraction, arcColor = if (stale) ringColor else teal)
+            GuardianMeterCanvas(ringColor, 0f, inBandFraction, arcColor = if (stale) ringColor else teal)
         }
         // Long-press reveal — the ONLY number this screen can show, and only from a live smoothed read.
         if (revealedBpm != null) {
@@ -326,48 +326,46 @@ private fun GuardianRing(
 }
 
 @Composable
-private fun RingCanvas(
+private fun GuardianMeterCanvas(
     ringColor: Color,
     breath: Float,
     inBandFraction: Float,
     arcColor: Color,
 ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val centre = Offset(size.width / 2f, size.height / 2f)
-        val outerR = min(size.width, size.height) / 2f - 3.dp.toPx()
+        val inset = 6.dp.toPx()
+        val frame = Size((size.width - inset * 2f).coerceAtLeast(1f), (size.height - inset * 2f).coerceAtLeast(1f))
 
-        // Thin outer arc — the in-band hour filling up. Track first, then the honest progress.
-        val arcStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-        drawCircle(
+        // Outer instrument frame + honest in-band progress along its bottom edge.
+        drawRect(
             color = Palette.hairline,
-            radius = outerR,
-            center = centre,
-            style = Stroke(width = 3.dp.toPx()),
+            topLeft = Offset(inset, inset),
+            size = frame,
+            style = Stroke(width = 1.dp.toPx()),
         )
-        if (inBandFraction > 0f) {
-            drawArc(
+        val progressW = frame.width * inBandFraction.coerceIn(0f, 1f)
+        if (progressW > 0f) {
+            val barH = 4.dp.toPx()
+            drawRect(
                 color = arcColor,
-                startAngle = -90f,
-                sweepAngle = 360f * inBandFraction,
-                useCenter = false,
-                topLeft = Offset(centre.x - outerR, centre.y - outerR),
-                size = Size(outerR * 2f, outerR * 2f),
-                style = arcStroke,
+                topLeft = Offset(inset, inset + frame.height - barH),
+                size = Size(progressW, barH),
             )
         }
 
-        // The main state ring, breathing scale ±4%, with a faint inner wash that swells with the breath.
-        val ringR = (outerR - 26.dp.toPx()) * (1f + 0.04f * breath)
-        drawCircle(
-            color = ringColor.copy(alpha = ringColor.alpha * (0.05f + 0.06f * breath)),
-            radius = ringR - 10.dp.toPx(),
-            center = centre,
+        // The main state block, breathing scale ±4%, with a faint square halo that swells with the breath.
+        val block = frame.minDimension * (0.46f + 0.04f * breath)
+        val halo = block * 1.22f
+        drawRect(
+            color = ringColor.copy(alpha = (0.07f + 0.07f * breath) * ringColor.alpha),
+            topLeft = Offset((size.width - halo) / 2f, (size.height - halo) / 2f),
+            size = Size(halo, halo),
         )
-        drawCircle(
+        drawRect(
             color = ringColor,
-            radius = ringR,
-            center = centre,
-            style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round),
+            topLeft = Offset((size.width - block) / 2f, (size.height - block) / 2f),
+            size = Size(block, block),
+            style = Stroke(width = 12.dp.toPx()),
         )
     }
 }

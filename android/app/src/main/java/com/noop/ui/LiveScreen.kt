@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bluetooth
@@ -109,8 +110,6 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     val effortScale = UnitPrefs.effortScale(context)
     // Same day-cycle gate as the liquid Today (LiquidScreenSky.kt): the time-of-day sky settles behind the
     // top content when the user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // The runtime Bluetooth permission gates scanning. If it isn't granted, the Connect button
     // REQUESTS it (rather than silently doing nothing), then connects once allowed. Shared with
@@ -208,10 +207,8 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
         // behind the header + hero and the cards float over the flat canvas below. Reuses the shared
         // LiquidScreenSky() slot verbatim; when the day-cycle background is off, the scaffold paints the
         // plain surface instead (matching the liquid Today's showDayCycleBackground gate).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
@@ -261,8 +258,8 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                    .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .background(Palette.surfaceRaised, RectangleShape)
+                    .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RectangleShape)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
@@ -760,8 +757,8 @@ private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .liquidPress(manageInteraction)
+                    .clip(RectangleShape)
+                    .pressFeedback(manageInteraction)
                     .clickable(
                         interactionSource = manageInteraction,
                         indication = null,
@@ -949,9 +946,9 @@ private fun BodyConsole(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LIVE_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIVE_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -997,7 +994,7 @@ private fun HeartReadout(
             // The live HR GAUGE as a liquid VESSEL — fills to bpm/hrMax in the zone tint, sloshing live once
             // a real HR is streaming (animated only when bpm != null, so an idle console poses static and
             // doesn't churn an empty canvas). Mirrors the liquid Today HeroScoreVessel idiom.
-            LiquidVessel(
+            HeroMeter(
                 value = fraction,
                 tint = tint,
                 animated = bpm != null,
@@ -1011,9 +1008,8 @@ private fun HeartReadout(
                     CountUpText(
                         value = bpm.toDouble(),
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(64f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(64f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 } else {
@@ -1084,7 +1080,7 @@ private fun RRStrip(rrRecent: List<Int>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (values.size >= 2) {
             // Live thread — flows (glint + pulse) as new intervals land. Heart-pink (LiquidThread default).
-            LiquidThread(
+            LiveThread(
                 bpm = values.map { it.toDouble() },
                 animated = true,
                 height = 58.dp,
@@ -1103,7 +1099,7 @@ private fun RRStrip(rrRecent: List<Int>) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .background(Palette.hairline),
                 )
             }
@@ -1124,7 +1120,7 @@ private fun RRStrip(rrRecent: List<Int>) {
  *  cyan/amber — matching the rrStrip's "Waiting for R-R intervals." treatment above. */
 @Composable
 private fun LiveProofMetric(modifier: Modifier, label: String, value: String, tint: Color, offline: Boolean = false) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RectangleShape
     Column(
         modifier = modifier
             .clip(shape)

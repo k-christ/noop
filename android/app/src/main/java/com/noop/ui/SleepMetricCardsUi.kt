@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -257,11 +258,10 @@ private fun DebtDeltaBars(ledger: SleepDebtLedger) {
                     val cx = slot * i + slot / 2f
                     // Surplus grows upward from the centre, deficit downward.
                     val top = if (d >= 0.0) midY - h else midY
-                    drawRoundRect(
+                    drawRect(
                         color = if (d >= 0.0) accentColor else deficitColor,
                         topLeft = Offset(cx - barW / 2f, top),
                         size = Size(barW, h),
-                        cornerRadius = CornerRadius(2f, 2f),
                     )
                 }
             },
@@ -297,46 +297,20 @@ internal fun StagesHostCard(m: SleepModel) {
             (if (m.realSegments != null) " · approx. stages (on-device)" else "")
         val real = m.realSegments?.takeIf { it.size >= 2 }
         if (real != null) {
-            val chartStyle = UnitPrefs.sleepChartStyle(LocalContext.current)
-            val filledSegments = m.hypnogramSegments?.takeIf { it.size >= 2 }
-            if (chartStyle != SleepChartStyle.CLASSIC && filledSegments != null) {
-                SleepChartCard(
-                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                    subtitle = subtitle,
-                    trailing = durationText(s.asleep),
-                    tint = Palette.restColor,
-                    // #1536: the stage LEGEND that used to sit here is gone, and the rows below now
-                    // take the chart's ramp. Those two go together. The legend decoded the hypnogram
-                    // above it, which is real work — but it listed the stages in a different order than
-                    // the rows, and the rows were drawing FIXED theme tokens while the chart drew ramp
-                    // colours, so on Oura/Garmin three things in one card disagreed. Making the rows
-                    // ramp-aware leaves them naming and colouring every stage correctly, which IS the
-                    // key; a separate legend above a correct key is the redundancy that was reported.
-                    footer = { StageBreakdownRows(s) },
-                ) {
-                    FilledHypnogram(
-                        segments = filledSegments,
-                        onsetTs = null,
-                        wakeTs = null,
-                        filled = chartStyle.isFilled,
-                    )
-                }
-            } else {
-                SleepChartCard(
-                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                    subtitle = subtitle,
-                    trailing = durationText(s.asleep),
-                    tint = Palette.restColor,
-                    footer = {},
-                ) {
-                    StageTimeline(
-                        realSegments = real,
-                        s = s,
-                        onsetTs = null,
-                        wakeTs = null,
-                        motionEpochs = emptyList(),
-                    )
-                }
+            SleepChartCard(
+                title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
+                subtitle = subtitle,
+                trailing = durationText(s.asleep),
+                tint = Palette.restColor,
+                footer = {},
+            ) {
+                StageTimeline(
+                    realSegments = real,
+                    s = s,
+                    onsetTs = null,
+                    wakeTs = null,
+                    motionEpochs = emptyList(),
+                )
             }
         } else {
             SleepChartCard(
@@ -425,13 +399,13 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
             modifier = Modifier
                 .fillMaxWidth()
                 .height(Metrics.progressHeight)
-                .clip(RoundedCornerShape(Metrics.cornerPill))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset)
                 .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_label_minutes_vs_your_typical_bar_b8f6a482, label) }
                 .drawBehind {
                     // last-night fill
                     if (fillFrac > 0f) {
-                        drawRoundRectFill(color, fillFrac)
+                        drawSquareFill(color, fillFrac)
                     }
                     // typical marker
                     if (markerFrac != null) {
@@ -441,7 +415,7 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
                             start = Offset(x, 0f),
                             end = Offset(x, size.height),
                             strokeWidth = 2f,
-                            cap = StrokeCap.Round,
+                            cap = StrokeCap.Butt,
                         )
                     }
                 },
@@ -449,14 +423,9 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
     }
 }
 
-private fun DrawScope.drawRoundRectFill(color: Color, frac: Float) {
-    val w = (size.width * frac).coerceAtLeast(size.height)
-    val r = size.height / 2f
-    drawRoundRect(
-        color = color,
-        size = Size(w, size.height),
-        cornerRadius = CornerRadius(r, r),
-    )
+private fun DrawScope.drawSquareFill(color: Color, frac: Float) {
+    val w = (size.width * frac).coerceAtLeast(2f)
+    drawRect(color = color, size = Size(w, size.height))
 }
 
 // MARK: - 4. 14-day asleep-hours trend
@@ -618,7 +587,7 @@ private fun TrendLegend(items: List<Pair<String, Color>>) {
                     modifier = Modifier
                         .width(Metrics.legendLineWidth)
                         .height(Metrics.legendLineHeight)
-                        .clip(RoundedCornerShape(Metrics.cornerPill))
+                        .clip(RectangleShape)
                         .background(color),
                 )
                 Text(label, style = NoopType.footnote, color = Palette.textTertiary)
@@ -726,7 +695,7 @@ private fun SparkTile(
     val clickMod = if (onClick != null) {
         modifier
             .heightIn(min = Metrics.tileHeight)
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     } else {
         modifier.heightIn(min = Metrics.tileHeight)
@@ -833,12 +802,12 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                 Text(uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, score.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
             }
 
-            // Gradient progress bar: slept / needed.
+            // Flat progress bar: slept / needed.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Metrics.progressHeight)
-                    .clip(RoundedCornerShape(Metrics.cornerPill))
+                    .clip(RectangleShape)
                     .background(Palette.surfaceInset)
                     .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_hours_vs_needed_progress_bar_score_4baad051, score.roundToInt()) },
             ) {
@@ -846,8 +815,8 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                     modifier = Modifier
                         .fillMaxWidth((sleptH / neededH).coerceIn(0.0, 1.0).toFloat())
                         .height(Metrics.progressHeight)
-                        .clip(RoundedCornerShape(Metrics.cornerPill))
-                        .background(Brush.horizontalGradient(listOf(Palette.restDeep, Palette.restBright))),
+                        .clip(RectangleShape)
+                        .background(Palette.restColor),
                 )
             }
 
@@ -856,7 +825,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
             val strainBuffer = (neededH - healthyMin).coerceAtLeast(0.0)
             val debtRepay = debtH.coerceAtLeast(0.0)
             val totalBar = (healthyMin + strainBuffer + debtRepay).coerceAtLeast(1.0)
-            Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RoundedCornerShape(Metrics.cornerPill))) {
+            Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RectangleShape)) {
                 Box(modifier = Modifier.weight((healthyMin / totalBar).toFloat()).fillMaxHeight().background(Palette.metricPurple))
                 if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.strain066))
                 if (debtRepay > 0) Box(modifier = Modifier.weight((debtRepay / totalBar).toFloat()).fillMaxHeight().background(Palette.statusCritical))
@@ -887,7 +856,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
 @Composable
 private fun SleepLegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-        Box(modifier = Modifier.size(Metrics.space6).clip(RoundedCornerShape(50)).background(color))
+        Box(modifier = Modifier.size(Metrics.space6).clip(RectangleShape).background(color))
         Text(label, style = NoopType.footnote, color = Palette.textTertiary)
     }
 }
@@ -1034,7 +1003,7 @@ internal fun SleepConsistencyCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(Metrics.cornerSm))
+                    .clip(RectangleShape)
                     .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_consistency_nightly_bed_and_wake_14526f89) }
                     .drawBehind {
                         val yAxisW = 52f
@@ -1074,11 +1043,10 @@ internal fun SleepConsistencyCard(
                             val topY = minOf(rawBedY, rawWakeY).coerceIn(0f, chartH)
                             val botY = maxOf(rawBedY, rawWakeY).coerceIn(0f, chartH)
                             val barH = (botY - topY).coerceAtLeast(4f)
-                            drawRoundRect(
+                            drawRect(
                                 color = accentColor.copy(alpha = 0.65f),
                                 topLeft = Offset(cx - barW / 2f, topY),
                                 size = Size(barW, barH),
-                                cornerRadius = CornerRadius(barW / 4f),
                             )
                         }
 

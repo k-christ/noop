@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -131,11 +132,6 @@ fun HowNoopWorksScreen(onClose: () -> Unit) {
             // A scenic Charge-tinted hero behind the title region, the same premium backdrop
             // ScoringGuideScreen opens over, so the two explainers feel like one family.
             Box {
-                ScenicHeroBackground(
-                    modifier = Modifier.matchParentSize(),
-                    domain = DomainTheme.Charge,
-                    starCount = 28,
-                )
                 Header(onClose = onClose)
             }
             Hairline()
@@ -219,7 +215,7 @@ private fun LegendDot(section: PrimerSection) {
     Box(
         modifier = Modifier
             .size(8.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .background(section.accent),
     )
 }

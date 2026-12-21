@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Pause
@@ -176,15 +177,6 @@ fun IntervalsScreen(vm: AppViewModel) {
         IntervalPhase.Rest -> Palette.restColor
         IntervalPhase.Done -> Palette.statusPositive
     }
-    // Deep→bright ramp for the active phase, fed to the hero progress BevelGauge's arc.
-    val phaseStops = when (phase) {
-        IntervalPhase.Work -> Palette.effortGradientStops
-        IntervalPhase.Rest -> Palette.restGradientStops
-        IntervalPhase.Done -> listOf(
-            0f to Palette.statusPositive.copy(alpha = 0.6f),
-            1f to Palette.statusPositive,
-        )
-    }
     val atCleanStart = !running && remaining == phaseDuration &&
         currentRound == 1 && phase == IntervalPhase.Work && elapsed == 0
 
@@ -233,9 +225,8 @@ fun IntervalsScreen(vm: AppViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Metrics.cardRadius)),
+                .clip(RectangleShape),
         ) {
-            ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
             NoopCard(padding = 24.dp, tint = phaseColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     // Phase chip + round chip line — both frosted.
@@ -255,7 +246,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                     ) {
                         BevelGauge(
                             fraction = if (isFinished) 1.0 else intervalProgress,
-                            stops = phaseStops,
+                            stops = listOf(0f to phaseColor),
                             tipColor = phaseColor,
                             numberText = if (isFinished) "✓" else remaining.toString(),
                             captionText = if (isFinished) "SESSION DONE" else "SECONDS",
@@ -353,7 +344,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                     )
                 }
 
-                // Slim total-session progress bar — filled with the Effort world gradient.
+                // Slim total-session progress bar — flat phase colour.
                 val animatedSession by animateFloatAsState(
                     targetValue = sessionProgress.toFloat(),
                     animationSpec = tween(900, easing = Motion.easeOut),
@@ -363,7 +354,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset),
                 ) {
                     if (animatedSession > 0f) {
@@ -371,10 +362,8 @@ fun IntervalsScreen(vm: AppViewModel) {
                             modifier = Modifier
                                 .fillMaxWidth(animatedSession)
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    Brush.horizontalGradient(*Palette.effortGradientStops.toTypedArray()),
-                                ),
+                                .clip(RectangleShape)
+                                .background(phaseColor),
                         )
                     }
                 }
@@ -432,7 +421,7 @@ fun IntervalsScreen(vm: AppViewModel) {
 /** Frosted phase pill (WORK / REST / DONE) tinted to the active world. */
 @Composable
 private fun PhaseChip(label: String, color: Color) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         label,
         style = NoopType.number(15f, weight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -449,7 +438,7 @@ private fun PhaseChip(label: String, color: Color) {
 /** Frosted round chip — "ROUND n / N". */
 @Composable
 private fun RoundChip(currentRound: Int, rounds: Int) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Row(
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier
@@ -558,7 +547,7 @@ private fun StepperButton(
     tint: Color,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RectangleShape
     val content = if (enabled) tint else Palette.textTertiary.copy(alpha = Palette.disabledOpacity)
     OutlinedButton(
         onClick = onClick,

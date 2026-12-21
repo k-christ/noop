@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material3.HorizontalDivider
@@ -106,8 +106,6 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
     // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
     // so turning it off falls back to the flat theme canvas on every liquid screen alike.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
     // metricSeries store is the Android analogue of the macOS `repo.series(key:source:)`.
@@ -200,10 +198,8 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
         // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
         // surface below. The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
         // Gated on the "Day-cycle background" setting like Today; off passes null (the flat-canvas path).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         when {
             model != null -> StressContent(
@@ -382,9 +378,9 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(Metrics.cardPadding),
     ) {
         Column(
@@ -419,7 +415,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidVessel(
+                    HeroMeter(
                         value = fraction,
                         tint = bandColor,
                         animated = true,
@@ -430,9 +426,8 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                     CountUpText(
                         value = model.score,
                         format = { String.format(Locale.US, "%.1f", it) },
-                        style = NoopType.number(30f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(30f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
@@ -727,8 +722,6 @@ internal fun StressTodayCard(
     // #2106: the movement marks read as data, not chrome, so they take the same tone the WIDGET
     // already uses for them rather than the tertiary one the axis labels use.
     val markTone = Palette.textSecondary
-    val calm = StressRamp.CALM
-    val steady = StressRamp.STEADY
     val tense = StressRamp.TENSE
 
     NoopCard(tint = Palette.stressColor, modifier = modifier) {
@@ -815,19 +808,17 @@ internal fun StressTodayCard(
                             val hasMarks = points.any { it.moving }
                             val markBand = if (hasMarks) (strokeW * 2.5f).coerceAtMost(h / 6f) else 0f
                             val chartH = (h - markBand).coerceAtLeast(1f)
-                            // Amber at the top through green to blue at the bottom: because the domain is
-                            // fixed, vertical position IS the level, so one shader colours every run by the
-                            // score it actually carries.
-                            val gradient = Brush.verticalGradient(listOf(tense, steady, calm),
-                                                                  startY = 0f, endY = chartH)
+                                    // The curve is drawn in the single accent; high hours carry the critical status tone.
+                            val lineColor = Palette.accent
 
                             StressTrace.segments(points, w, chartH).forEach { run ->
                                 if (run.isEmpty()) return@forEach
                                 if (run.size == 1) {
-                                    // Brushed, not a flat colour: the dot has to carry the level the same way
-                                    // the line does, or a lone HIGH hour would draw the calm-day green.
-                                    drawCircle(brush = gradient, radius = strokeW,
-                                               center = Offset(run[0].x.coerceAtLeast(strokeW), run[0].y))
+                                    val mx = run[0].x.coerceAtLeast(strokeW)
+                                    val my = run[0].y
+                                    drawRect(color = lineColor,
+                                             topLeft = Offset(mx - strokeW, my - strokeW),
+                                             size = Size(strokeW * 2f, strokeW * 2f))
                                     return@forEach
                                 }
                                 val line = Path().apply {
@@ -842,15 +833,18 @@ internal fun StressTodayCard(
                                     lineTo(run[0].x, chartH)
                                     close()
                                 }
-                                drawPath(fill, brush = gradient, alpha = StrandAlpha.chartFillSoft)
-                                drawPath(line, brush = gradient,
-                                         style = Stroke(width = strokeW, cap = StrokeCap.Round,
-                                                        join = StrokeJoin.Round))
+                                drawPath(fill, color = lineColor, alpha = StrandAlpha.chartFillSoft)
+                                drawPath(line, color = lineColor,
+                                         style = Stroke(width = strokeW, cap = StrokeCap.Butt,
+                                                        join = StrokeJoin.Miter))
                             }
                             // Hours in the HIGH band, dotted above the line exactly as the screen marks them.
                             StressTrace.highPoints(points, w, chartH).forEach {
-                                drawCircle(color = tense, radius = strokeW,
-                                           center = Offset(it.x, (it.y - strokeW * 2f).coerceAtLeast(strokeW)))
+                                val hx = it.x
+                                val hy = (it.y - strokeW * 2f).coerceAtLeast(strokeW)
+                                drawRect(color = tense,
+                                         topLeft = Offset(hx - strokeW, hy - strokeW),
+                                         size = Size(strokeW * 2f, strokeW * 2f))
                             }
                             // The stretches the motion gate masked: exertion raises heart rate on its own, so
                             // the hour is marked rather than scored.
@@ -869,11 +863,10 @@ internal fun StressTodayCard(
                             StressTrace.movingSpans(points, w).forEach { span ->
                                 val x1 = maxOf(span.endInclusive, minOf(span.start + minMarkW, w))
                                 val x0 = minOf(span.start, maxOf(x1 - minMarkW, 0f))
-                                drawRoundRect(
+                                drawRect(
                                     color = markTone,
                                     topLeft = Offset(x0, markY - markH / 2f),
                                     size = Size(x1 - x0, markH),
-                                    cornerRadius = CornerRadius(markH / 2f, markH / 2f),
                                 )
                             }
                         }
@@ -981,7 +974,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
         modifier = Modifier
             .fillMaxWidth()
             .height(100.dp)
-            .clip(RoundedCornerShape(Metrics.cornerSm))
+            .clip(RectangleShape)
             .semantics { contentDescription = daytimeLineDescription(hours) }
             .pointerInput(hours) {
                 // Single gesture handler: first touch shows the crosshair; dragging scrubs
@@ -1016,41 +1009,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                     val botPad = 8.dp.toPx()
                     val usable = (h - topPad - botPad).coerceAtLeast(1f)
 
-                    // The ramp runs DOWN the chart, not across the day (#2431).
-                    //
-                    // This was `Brush.horizontalGradient`, the same blue/green/amber ramp the hero
-                    // PipBar and the totals bar use. Those are horizontal BARS, where length carries the
-                    // value, so a ramp along x is right for them. Here the value is on y, so along x it
-                    // coloured by time of day instead: a calm 9pm hour drew amber and a tense 7am one
-                    // drew blue. The colour said nothing about the score while looking exactly as though
-                    // it did, and it contradicted the 0-1 LOW / 1-2 MEDIUM / 2-3 HIGH legend this screen
-                    // prints under the chart. The iOS side moved to a vertical ramp in #2053; this one
-                    // never followed.
-                    //
-                    // `yForC` already maps the 0-3 level onto y, so a vertical ramp over the same band
-                    // makes vertical position the level. Amber at the top, blue at the bottom, matching
-                    // the gauge higher up this file.
-                    //
-                    // The bounds are `yForC`'s own, not the whole canvas and not `h - botPad`: the
-                    // canvas would sit a pad out from the level it claims at both ends, and `h - botPad`
-                    // parts company with `yForC` once `usable` hits its 1px floor on a very short chart.
-                    //
-                    // The stops are mirrored about the midpoint (`1f - at`), which both flips the ramp
-                    // and keeps the fractions. A bare colour list would be spaced EVENLY, tracking
-                    // `StressRamp.color` only while the stops sit at 0/0.5/1. That matters because the
-                    // lone-hour dot below is coloured by `StressRamp.color(level)` while the line is
-                    // coloured by position: mirroring makes the two sample the same ramp at the same
-                    // place for any spacing, so reweighting the stops later cannot quietly put the dot
-                    // and the line back into disagreement.
-                    val levelStops = StressRamp.stops
-                        .map { (at, color) -> (1f - at) to color }
-                        .reversed()
-                        .toTypedArray()
-                    val gradient = Brush.verticalGradient(
-                        *levelStops,
-                        startY = topPad,
-                        endY = topPad + usable,
-                    )
+                    val lineColor = Palette.accent
                     val chartLeft = yAxisPx
                     val chartW = (w - chartLeft).coerceAtLeast(1f)
                     val stepX = if (levels.size > 1) chartW / (levels.size - 1) else chartW
@@ -1097,11 +1056,13 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                             drawLine(color = hairline, start = Offset(chartLeft, y), end = Offset(w, y), strokeWidth = 1f)
                             drawContext.canvas.nativeCanvas.drawText(lvl.toInt().toString(), chartLeft - 6f, y + 8f, labelPaint)
                         }
-                        // Gradient line + fill — contiguous runs (null levels break the line).
+                        // Flat line + fill — contiguous runs (null levels break the line).
                         runs.forEach { r ->
-                            if (r.fill != null) drawPath(r.fill, brush = gradient, alpha = StrandAlpha.chartFillSoft + 0.10f)
-                            if (r.line != null) drawPath(r.line, brush = gradient, style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                            if (r.dot != null && r.dotColor != null) drawCircle(color = r.dotColor, radius = dotR, center = r.dot)
+                            if (r.fill != null) drawPath(r.fill, color = lineColor, alpha = StrandAlpha.chartFillSoft + 0.10f)
+                            if (r.line != null) drawPath(r.line, color = lineColor, style = Stroke(width = strokeW, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
+                            if (r.dot != null && r.dotColor != null) {
+                                drawRect(color = r.dotColor, topLeft = Offset(r.dot.x - dotR, r.dot.y - dotR), size = Size(dotR * 2f, dotR * 2f))
+                            }
                         }
                     }
                 },
@@ -1138,9 +1099,11 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
             val lvl = pt.level
             if (lvl != null) {
                 val dotY = yFor(lvl, topPad, usable)
-                // Ring dot at the scrubbed point.
-                drawCircle(color = stressColor, radius = 5.dp.toPx(), center = Offset(scrubX, dotY))
-                drawCircle(color = Palette.tipCore, radius = 2.5.dp.toPx(), center = Offset(scrubX, dotY))
+                // Square marker at the scrubbed point.
+                val sr = 5.dp.toPx()
+                drawRect(color = stressColor, topLeft = Offset(scrubX - sr, dotY - sr), size = Size(sr * 2f, sr * 2f))
+                val ir = 2.5.dp.toPx()
+                drawRect(color = Palette.tipCore, topLeft = Offset(scrubX - ir, dotY - ir), size = Size(ir * 2f, ir * 2f))
 
                 // Tooltip pill: "9 am · 1.4" — avoid String.format; use integer tenths.
                 val tenths = (lvl * 10).roundToInt().coerceIn(0, 30)
@@ -1151,11 +1114,15 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                 val pillH = 34f
                 val pillX = (scrubX - pillW / 2f).coerceIn(chartLeft, w - pillW)
                 val pillY = (dotY - pillH - 10.dp.toPx()).coerceAtLeast(topPad)
-                drawRoundRect(
-                    color = stressColor.copy(alpha = 0.18f),
+                drawRect(
+                    color = Palette.surfaceRaised,
                     topLeft = Offset(pillX, pillY),
                     size = Size(pillW, pillH),
-                    cornerRadius = CornerRadius(pillH / 2),
+                )
+                drawRect(
+                    color = stressColor.copy(alpha = 0.65f),
+                    topLeft = Offset(pillX, pillY),
+                    size = Size(pillW, 2f),
                 )
                 drawContext.canvas.nativeCanvas.drawText(label, pillX + pillW / 2f, pillY + pillH * 0.68f, tooltipPaint)
             }
@@ -1221,7 +1188,7 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
         Box(
             modifier = Modifier
                 .size(Metrics.legendSwatch)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .background(if (hours > 0) band.color else Palette.surfaceInset),
         )
         Text(
@@ -1230,7 +1197,7 @@ private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
             color = if (hours > 0) band.color else Palette.textTertiary,
             modifier = Modifier.width(72.dp),
         )
-        LiquidTube(
+        MeterBar(
             frac = frac,
             tint = band.color,
             height = Metrics.progressHeight,
@@ -1548,7 +1515,7 @@ private fun androidx.compose.foundation.layout.RowScope.BandLegend(range: String
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .background(color),
         )
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -1645,11 +1612,11 @@ internal enum class StressBand(val title: String, val tone: StrandTone) {
 // screen. Never the gold or red→green recovery ramp.
 
 private object StressRamp {
-    val CALM = Palette.accent           // calm WHOOP blue — low
-    val STEADY = Palette.statusPositive // balanced WHOOP green — baseline
-    val TENSE = Palette.statusWarning   // high WHOOP amber — high
+    val CALM = Palette.statusPositive   // low stress — positive
+    val STEADY = Palette.accent         // balanced — accent
+    val TENSE = Palette.statusCritical  // high stress — critical
 
-    /** The 3-stop ramp, evenly spaced (blue → green → amber). */
+    /** The 3-stop ramp, evenly spaced (positive → accent → critical). */
     val stops: List<Pair<Float, Color>> = listOf(
         0.00f to CALM,
         0.50f to STEADY,

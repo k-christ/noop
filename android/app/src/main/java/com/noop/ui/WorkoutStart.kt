@@ -328,11 +328,10 @@ private fun Modifier.simpleVerticalScrollbar(state: ScrollState, width: Dp = 3.d
             val thumbH = (viewport / contentH) * viewport
             val thumbY = (state.value.toFloat() / state.maxValue) * (viewport - thumbH)
             val w = width.toPx()
-            drawRoundRect(
+            drawRect(
                 color = Palette.textTertiary.copy(alpha = 0.5f),
                 topLeft = Offset(size.width - w, thumbY),
                 size = Size(w, thumbH),
-                cornerRadius = CornerRadius(w / 2, w / 2),
             )
         }
     }

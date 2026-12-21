@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
@@ -342,7 +343,7 @@ private fun WeightRow(label: String, percent: String, fraction: Float, color: Co
 /** A thin, rounded proportional meter on the inset well. */
 @Composable
 private fun Meter(fraction: Float, color: Color) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Box(
         modifier = Modifier
             .fillMaxWidth()

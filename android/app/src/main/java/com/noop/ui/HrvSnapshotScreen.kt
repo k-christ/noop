@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -218,14 +219,9 @@ fun HrvSnapshotScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp)
-                        .clip(RoundedCornerShape(Metrics.cardRadius)),
+                        .clip(RectangleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ScenicHeroBackground(
-                        modifier = Modifier.matchParentSize(),
-                        domain = DomainTheme.Rest,
-                        starCount = 48,
-                    )
                     CaptureDial(
                         fraction = captureFraction(phase, secondsRemaining),
                         value = dialValue(phase, runningRmssd, result),
@@ -347,7 +343,7 @@ private enum class HrvPhase { Idle, Capturing, Done }
 
 // MARK: - Capture dial
 
-/** The centre dial: a progress ring around the live RMSSD / countdown. */
+/** The centre read-out: live RMSSD / countdown over a flat square segmented meter. */
 @Composable
 private fun CaptureDial(fraction: Float, value: String, unit: String, sub: String?) {
     val animatedFraction by animateFloatAsState(
@@ -359,52 +355,31 @@ private fun CaptureDial(fraction: Float, value: String, unit: String, sub: Strin
         sub != null -> "Capturing. $value milliseconds RMSSD so far. $sub."
         else -> "$value $unit"
     }
-    Box(
+    Column(
         modifier = Modifier
-            .size(190.dp)
+            .width(190.dp)
             .clearAndSetSemantics { contentDescription = a11y },
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val stroke = 10.dp.toPx()
-            val inset = stroke / 2f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            // Track.
-            drawArc(
-                color = Palette.restColor.copy(alpha = 0.20f),
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            // Progress — Rest-world sweep, 12 o'clock origin.
-            drawArc(
-                brush = Brush.sweepGradient(listOf(Palette.restDeep, Palette.restBright)),
-                startAngle = -90f,
-                sweepAngle = 360f * animatedFraction,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = NoopType.number(48f), color = Palette.metricPurple)
+        Text(value, style = NoopType.display(48f), color = Palette.textPrimary)
+        Text(
+            unit,
+            style = NoopType.footnote.copy(letterSpacing = 0.8.sp),
+            color = Palette.textTertiary,
+        )
+        SquareSegmentedMeter(
+            fraction = animatedFraction,
+            tint = Palette.restColor,
+            modifier = Modifier.fillMaxWidth(),
+            height = 14.dp,
+        )
+        if (sub != null) {
             Text(
-                unit,
-                style = NoopType.footnote.copy(letterSpacing = 0.8.sp),
+                sub,
+                style = NoopType.footnote,
                 color = Palette.textTertiary,
             )
-            if (sub != null) {
-                Text(
-                    sub,
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
         }
     }
 }
@@ -468,7 +443,7 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
 
 @Composable
 private fun NotBondedHint() {
-    val shape = RoundedCornerShape(Metrics.cardRadius)
+    val shape = RectangleShape
     Row(
         modifier = Modifier
             .fillMaxWidth()

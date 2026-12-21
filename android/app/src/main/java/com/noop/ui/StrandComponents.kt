@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.app.DatePickerDialog
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -45,7 +46,7 @@ internal fun ThreeDaySelectorBar(
     onSelect: (Int) -> Unit,
 ) {
     val base = LocalDate.now()
-    val blockShape = RoundedCornerShape(Metrics.cornerSm)
+    val blockShape = RectangleShape
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.selectorSpacing)) {
         listOf(2, 1, 0).forEach { offset ->
             val day = base.minusDays(offset.toLong())
@@ -147,7 +148,7 @@ internal fun DayNavBar(
         else -> selectedDay.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US))
     }
     val date = selectedDay.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US))
-    val blockShape = RoundedCornerShape(Metrics.cornerSm)
+    val blockShape = RectangleShape
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -195,7 +196,7 @@ internal fun InsetChartPlaceholder(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(Metrics.cornerSm))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset),
         contentAlignment = Alignment.Center,
     ) {

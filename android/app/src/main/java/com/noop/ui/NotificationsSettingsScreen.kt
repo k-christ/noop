@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Alarm
@@ -620,7 +621,7 @@ private fun CallsCard(
 @Composable
 private fun DeliveryNote() {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RectangleShape
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -645,7 +646,7 @@ private fun DeliveryNote() {
         }
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(RectangleShape)
                 .clickable {
                     runCatching {
                         context.startActivity(
@@ -720,7 +721,7 @@ private fun AppRow(
             .fillMaxWidth()
             .height(48.dp)
             // An enabled app reads as a selected row: a soft accentMuted wash behind it.
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RectangleShape)
             .then(if (enabled) Modifier.background(Palette.accentMuted) else Modifier)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -730,7 +731,7 @@ private fun AppRow(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset),
             contentAlignment = Alignment.Center,
         ) {
@@ -775,7 +776,7 @@ private fun PatternMenu(
     onSelect: (BuzzPattern) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Box {
         Row(
             modifier = Modifier
@@ -824,7 +825,7 @@ private fun PatternMenu(
 
 @Composable
 private fun TestIconButton(enabled: Boolean, appName: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RectangleShape
     val tint = if (enabled) Palette.accent else Palette.textTertiary
     Box(
         modifier = Modifier
@@ -842,7 +843,7 @@ private fun TestIconButton(enabled: Boolean, appName: String, onClick: () -> Uni
 
 @Composable
 private fun PillButton(label: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     val tint = if (enabled) Palette.accent else Palette.textTertiary
     Row(
         modifier = Modifier
@@ -869,7 +870,7 @@ internal fun TimeChip(
     onPicked: (Int) -> Unit,
 ) {
     var showPicker by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     val hour = minutes / 60
     val minute = minutes % 60
     Text(
@@ -896,9 +897,9 @@ internal fun TimeChip(
         Dialog(onDismissRequest = { showPicker = false }) {
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RectangleShape)
                     .background(Palette.surfaceOverlay)
-                    .border(1.dp, Palette.hairline, RoundedCornerShape(20.dp))
+                    .border(1.dp, Palette.hairline, RectangleShape)
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -927,7 +928,7 @@ internal fun TimeChip(
                         style = NoopType.body,
                         color = Palette.textSecondary,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RectangleShape)
                             .clickable { showPicker = false }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
@@ -936,7 +937,7 @@ internal fun TimeChip(
                         style = NoopType.body,
                         color = Palette.accent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RectangleShape)
                             .clickable {
                                 onPicked(state.hour * 60 + state.minute)
                                 showPicker = false

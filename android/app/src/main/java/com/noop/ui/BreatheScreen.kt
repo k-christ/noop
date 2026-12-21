@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -461,9 +462,6 @@ fun BreatheScreen(viewModel: AppViewModel) {
     // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
         subtitle = "Haptic-paced breathing · find your pace · calm down",
@@ -471,10 +469,8 @@ fun BreatheScreen(viewModel: AppViewModel) {
         // into the theme canvas behind the header + top card and bleeds full-width up behind the status bar
         // via the scaffold's topBackground plumbing. The Android equivalent of the iOS
         // `ScreenScaffold(topBackground: liquidScaffoldSky())`; the cards float OVER it on the flat canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Mode switch — Breathe / Resonance / Calm me.
         SegmentedPillControl(
@@ -553,9 +549,9 @@ fun BreatheScreen(viewModel: AppViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                .clip(RectangleShape)
+                .background(Palette.surfaceRaised)
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .padding(24.dp),
         ) {
             Column(
@@ -600,7 +596,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                         .height(280.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LiquidVessel(
+                    HeroMeter(
                         value = orbProgress.toDouble(),
                         tint = Palette.restBright,
                         animated = running,
@@ -612,9 +608,8 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     ) {
                         Text(
                             bpm?.toString() ?: "—",
-                            style = NoopType.number(40f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(40f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                         )
                         Text("BPM", style = NoopType.footnote.copy(letterSpacing = 0.8.sp), color = Palette.textTertiary)
                     }
@@ -860,7 +855,7 @@ private fun CoherenceCard(rmssd: Double?) {
             // Normalized bar — RMSSD 0..120ms → 0..1 — as a liquid tube (a genuine single-value fill).
             // Static (animated = false): it settles to the level, no per-frame clock, matching the pilot's
             // tube usage on non-live contributor bars.
-            LiquidTube(
+            MeterBar(
                 frac = frac.toDouble(),
                 tint = Palette.restBright,
                 animated = false,
@@ -924,7 +919,7 @@ internal fun leadingSignedPercent(s: String): Int? {
 
 @Composable
 private fun HapticHint() {
-    val shape = RoundedCornerShape(Metrics.cardRadius)
+    val shape = RectangleShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1289,7 +1284,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
                     modifier = Modifier
                         .weight(1f)
                         .height(8.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset),
                 ) {
                     val frac = ((s.rsaAmplitude ?: 0.0) / maxOf(maxRsa, 0.0001)).toFloat()
@@ -1297,7 +1292,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
                         modifier = Modifier
                             .fillMaxWidth(frac.coerceIn(0.04f, 1f))
                             .height(8.dp)
-                            .clip(RoundedCornerShape(50))
+                            .clip(RectangleShape)
                             .background(Palette.restBright.copy(alpha = if (s.scored) 0.9f else 0.25f)),
                     )
                 }
@@ -1500,7 +1495,7 @@ private fun calmDidNotFall(
 private fun ProgressBar(frac: Float) {
     // The sweep progress as a liquid tube — a single-value fill. Static (animated = false): it settles to
     // the current sweep fraction with no per-frame clock, matching the pilot's tube usage.
-    LiquidTube(
+    MeterBar(
         frac = frac.toDouble(),
         tint = Palette.restBright,
         animated = false,

@@ -353,8 +353,6 @@
     <string name="l10n_compare_screen_p_a_metric_title_p_b_06c36e56">%1$s ↔ %2$s</string>
     <string name="l10n_compare_screen_p_n_overlapping_days_strengthword_p_8a8f56c7">%1$s dias sobrepostos · %2$s %3$s correlação</string>
     <string name="l10n_compare_screen_s_metric_format_s_realmin_unitsystem_0da2a1f2">%1$s-%2$s</string>
-    <string name="l10n_components_dothalo_3332546c">dotHalo</string>
-    <string name="l10n_components_dotscale_5bc02101">dotScale</string>
     <string name="l10n_coupled_screen_calibrating_calibrationnights_of_baselines_minnightsseed_nights_1a7e8f8e">A calibrar, %1$s de %2$s noites</string>
     <string name="l10n_coupled_screen_hoursminutes_asleepmin_slept_732a5b21">%1$s dormiu</string>
     <string name="l10n_coupled_screen_hoursminutes_needmin_needed_7fc1eb15">%1$s necessário</string>
@@ -779,9 +777,7 @@
     <string name="l10n_settings_screen_12_hour_41c18ba0">12 horas</string>
     <string name="l10n_settings_screen_24_hour_18e86819">24 horas</string>
     <string name="l10n_settings_screen_advancedchevron_f22dfa01">avançadoChevron</string>
-    <string name="l10n_settings_screen_bottom_bar_overlay_f257c96f">Sobreposição da barra inferior</string>
     <string name="l10n_settings_screen_clock_04f6b3ea">Relógio</string>
-    <string name="l10n_settings_screen_hide_bar_when_scrolling_b077d9f3">Ocultar a barra ao deslocar</string>
     <string name="l10n_settings_screen_note_a2481d6c">· %1$s</string>
     <string name="l10n_settings_screen_repo_note_0a694b50">%1$s, %2$s</string>
     <string name="l10n_skin_temp_cards_screen_cycle_awareness_ffb94783">Consciência do ciclo</string>
@@ -937,7 +933,6 @@
     <string name="l10n_test_centre_screen_test_modes_e21f1d3c">Modos de teste</string>
     <string name="l10n_test_centre_screen_this_is_exactly_what_your_report_77278bdd">É exatamente isso que o teu relatório conterá. Nada sai deste telefone até tocar em Partilhar.</string>
     <string name="l10n_test_centre_screen_this_restarts_the_roughly_4_night_33cce377">Isto reinicia a acumulação de aproximadamente 4 noites para a Carga e a tua linha de base de HRV. A tua histórico permanece.</string>
-    <string name="l10n_time_of_day_background_atmospherephase_5ce21300">atmosferaFase</string>
     <string name="l10n_today_screen_arrange_today_6b699147">Organize hoje</string>
     <string name="l10n_today_screen_calibrating_37c2c9bd">A calibrar</string>
     <string name="l10n_today_screen_no_new_nights_from_your_strap_for_stale_days_8863bcfe">Nenhuma noite nova na tua bracelete durante %1$d dias. Verifique se está ligado e a guardar dados.</string>
@@ -1346,10 +1341,7 @@
     <string name="l10n_compare_screen_remove_title_ddb5361c">Remover %1$s</string>
     <string name="l10n_components_chunks_chunks_pulled_cec186cf">%1$s pedaços puxados</string>
     <string name="l10n_components_decrease_accessibility_df5f1511">Diminuir %1$s</string>
-    <string name="l10n_components_glowring_fraction_5bcc7cd7">fracção do anel luminoso</string>
-    <string name="l10n_components_glowring_value_ac0e87de">valor do anel luminoso</string>
     <string name="l10n_components_increase_accessibility_0949c0e9">Aumentar %1$s</string>
-    <string name="l10n_components_ringfill_59cd4fb9">ringFill</string>
     <string name="l10n_components_close_bbfa773e">Fechar</string>
     <string name="l10n_components_copy_af74f7c5">Cópia</string>
     <string name="l10n_connection_help_allow_nearby_devices_f7c74880">Permitir dispositivos próximos</string>
@@ -1419,8 +1411,6 @@
     <string name="l10n_journal_reminder_journal_57d7f743">Diário</string>
     <string name="l10n_journal_reminder_logged_today_0071a46c">Registado hoje</string>
     <string name="l10n_journal_reminder_tap_a_day_to_catch_up_10d16728">Toque num dia para atualizar</string>
-    <string name="l10n_liquid_primitives_liquidpressalpha_2c4048a8">liquidPressAlpha</string>
-    <string name="l10n_liquid_primitives_liquidpressscale_7520ddb3">LiquidPressScale</string>
     <string name="l10n_live_screen_avg_cdc93143">Média</string>
     <string name="l10n_live_screen_buzz_edbd47b2">Zumbido</string>
     <string name="l10n_live_screen_can_t_connect_your_strap_s_cf78be83">Não é possível ligar – o emparelhamento da tua bracelete foi redefinido</string>
@@ -1441,7 +1431,6 @@
     <string name="l10n_live_screen_take_an_hrv_reading_20ecb2d2">Faça uma leitura da VFC</string>
     <string name="l10n_live_screen_w_sport_name_uppercase_e59bc678">● %1$s</string>
     <string name="l10n_live_screen_whoop_5_0_mg_pairs_with_b93143f2">O WHOOP 5.0/MG emparelha com uma aplicação de cada vez. Se uma verificação não encontrar nada, desemparelhe-o em the official WHOOP app and fully close that app, then Connect again.</string>
-    <string name="l10n_noop_button_noopbutton_scale_1bee88be">Botão Noop. escala</string>
     <string name="l10n_noop_button_save_changes_179359b3">Guardar alterações</string>
     <string name="l10n_noop_motion_countuptext_749c73fb">ContagemUpText</string>
     <string name="l10n_noop_motion_staggeredappear_7e1a3335">escalonadoAppear</string>
@@ -1452,16 +1441,14 @@
     <string name="l10n_rhythm_screen_not_now_e4571490">Agora não</string>
     <string name="l10n_rhythm_screen_this_is_a_wellness_visualization_not_3409b935">Esta é uma visualização de bem-estar, não um teste de rastreio. Não diz para consultar um médico e não refere nenhuma condição. Este não é um conselho legal ou médico.</string>
     <string name="l10n_rhythm_screen_turn_on_rhythm_2275168c">Ative o ritmo</string>
-    <string name="l10n_settings_screen_1f_cardopacity_100_toint_51f10397">%1$s%%</string>
     <string name="l10n_settings_screen_a_standalone_companion_for_your_whoop_7a132b5a">Um companheiro independente para o teu WHOOP. Tudo fica neste telemóvel: o teu histórico, a tua transmissão em direto, os teus números. Nada é carregado.</string>
     <string name="l10n_settings_screen_a_transparent_cardiorespiratory_recipe_that_recovers_eebe00c2">Uma receita cardiorrespiratória transparente que recupera melhor o REM profundo e o REM do que os mais antigos V1 staging, and is now the default. It only changes how already-detected nights are split into stages (detection and scores are unchanged); turn it off to fall back to V1. Takes effect on the next nights staged.</string>
     <string name="l10n_settings_screen_about_6b21fb79">Sobre</string>
     <string name="l10n_settings_screen_advanced_4d064726">Avançado</string>
     <string name="l10n_settings_screen_age_ff9f1ff3">Idade</string>
-    <string name="l10n_settings_screen_app_icon_abde7a74">Ícone do aplicativo</string>
     <string name="l10n_settings_screen_appearance_41def7a0">Aspeto</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">Reduzir movimento no poop</string>
-    <string name="l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57">Mantém parados os medidores líquidos, o céu e a resposta à inclinação, e desliga o sensor de movimento que os anima. Poupa bateria. O Modo de Baixo Consumo e a definição de sistema «Reduzir movimento» já fazem isto.</string>
+    <string name="l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57">Acalma as animações e desliga o sensor de movimento que as alimenta. Poupa bateria. O modo de poupança e a definição do sistema «Reduzir movimento» já fazem isto.</string>
     <string name="l10n_settings_screen_auto_detect_workouts_bed4cf2a">Detecção automática de treinos</string>
     <string name="l10n_settings_screen_automatic_backups_8a772f3c">Cópia de seguranças automáticos</string>
     <string name="l10n_settings_screen_backup_restore_a1616284">Cópia de segurança e restauro</string>
@@ -1471,10 +1458,8 @@
     <string name="l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d">Avise a hora na tua bracelete</string>
     <string name="l10n_settings_screen_cancel_77dfd213">Cancelar</string>
     <string name="l10n_settings_screen_restore_3cbe6d6b">Restaurar</string>
-    <string name="l10n_settings_screen_card_transparency_c5c7b4f3">Transparência do cartão</string>
     <string name="l10n_settings_screen_charge_d4e1aee4">Carga</string>
     <string name="l10n_settings_screen_charge_effort_and_rest_and_how_d2c423a4">Carga, Esforço e Descanso, e como diferem do WHOOP</string>
-    <string name="l10n_settings_screen_chart_colours_525f4a37">Cores do gráfico</string>
     <string name="l10n_settings_screen_check_for_updates_736b9062">Verifique se existem atualizações</string>
     <string name="l10n_settings_screen_checking_820d6004">Verificando…</string>
     <string name="l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2">Verifica o GitHub para obter a versão mais recente quando toca. Nada mais é enviado.</string>
@@ -1484,7 +1469,6 @@
     <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">Contador de ticks por etapa. Deixe em 1,0, a menos que os teus passos sejam altos. Num WHOOP 5/MG podem correr muito alto (10× ou mais), por isso isto vai até 30. Caminhe 1.000 passos conhecidos e divida a contagem do poop pela contagem real para obter o teu valor.</string>
     <string name="l10n_settings_screen_show_cycle_awareness_59709019">Mostrar consciência do ciclo</string>
     <string name="l10n_settings_screen_cycle_awareness_ffb94783">Consciência do ciclo</string>
-    <string name="l10n_settings_screen_day_cycle_background_8c254f01">Histórico do ciclo diário</string>
     <string name="l10n_settings_screen_diagnostics_3af2279f">Diagnóstico</string>
     <string name="l10n_settings_screen_disconnect_ed28e068">Desconectar</string>
     <string name="l10n_settings_screen_download_a479c9c3">Transferir</string>
@@ -1494,7 +1478,6 @@
     <string name="l10n_settings_screen_export_csv_6bce63a3">Exportar CSV…</string>
     <string name="l10n_settings_screen_export_raw_log_matched_pair_d65390bf">Exportar dados brutos + registo (par correspondente)</string>
     <string name="l10n_settings_screen_export_raw_sensor_data_csv_a171b81e">Exportar dados brutos do sensor (CSV)</string>
-    <string name="l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc">Estende o céu por trás de todo o ecrã Hoje, pelo que reduzir a transparência do cartão permite que este seja apresentado em todos os cartões. Necessita do histórico do ciclo diário ativado.</string>
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">Sinta a hora atual como uma sequência de zumbidos (#460). Não faz nada a menos que a tua bracelete esteja ligada.</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">Sinalizadores aceites, mas a sequência de ativação não inicia uma transmissão em direto separada. Os registos profundos chegam como parte da sincronização normal do histórico (#494).</string>
     <string name="l10n_settings_screen_for_a_whoop_4_0_which_df865854">Para um WHOOP 4.0, que não envia contagem de passos: o poop estima os passos do movimento, calibrados para o teu telemóvel. Toque para ver o quão próximo está e ajuste-o.</string>
@@ -1502,7 +1485,6 @@
     <string name="l10n_settings_screen_health_wellness_93475778">Saúde e bem-estar</string>
     <string name="l10n_settings_screen_height_3f608b49">Altura</string>
     <string name="l10n_settings_screen_how_noop_works_3396b27a">Como funciona o poop</string>
-    <string name="l10n_settings_screen_how_see_through_the_cards_heart_436105b9">Quão transparentes são os cartões (frequência cardíaca, métricas principais, sinais vitais de recuperação,…). Esquerda = sólida, direita = clara.</string>
     <string name="l10n_settings_screen_how_your_scores_work_21a0e2be">Como funcionam as tuas pontuações</string>
     <string name="l10n_settings_screen_hrv_window_e74320b8">Janela de VFC</string>
     <string name="l10n_settings_screen_hydration_tracking_579a2b32">Rastreio de hidratação</string>
@@ -1555,8 +1537,6 @@
     <string name="l10n_settings_screen_share_5_mg_capture_for_the_e41ac6bd">Partilhe a captura 5/MG (para o esforço de descodificação)</string>
     <string name="l10n_settings_screen_share_on_device_signals_with_the_b3fd747e">Partilhe sinais no dispositivo com o Treinador</string>
     <string name="l10n_settings_screen_share_strap_log_for_bug_reports_b9802500">Partilhar o registo da bracelete (para relatórios de erros)</string>
-    <string name="l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417">Mostra uma cena suave do nascer do sol, do dia, do anoitecer e da noite atrás do ecrã Hoje. Desligue-o para obter um ecrã escuro e liso. Os teus cartões permanecem exatamente legíveis.</string>
-    <string name="l10n_settings_screen_sky_behind_cards_efbe5cb8">Céu atrás de cartas</string>
     <string name="l10n_settings_screen_sleep_sorting_scores_recording_and_where_832378b5">Classificação do sono, pontuações, gravação e de onde vêm os teus números.</string>
     <string name="l10n_settings_screen_sleep_staging_v2_3a007e4a">Estadiamento do sono V2</string>
     <string name="l10n_settings_screen_sleep_staging_v2_a4176770">Estadiamento do sono (V2)</string>
@@ -1573,7 +1553,6 @@
     <string name="l10n_settings_screen_theme_a797e309">Tema</string>
     <string name="l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d">É um arquivo simples, não encriptado — quem tiver o ficheiro pode abri-lo com qualquer ferramenta zip. Guarda-o num sítio de confiança.</string>
     <string name="l10n_settings_screen_this_restarts_the_roughly_4_night_c610a93d">Isto reinicia a acumulação de aproximadamente 4 noites para a Carga e a tua linha de base de HRV. A tua histórico permanece. Usa-o se uma má primeira semana, como usá-lo durante uma doença, definir a tua linha de base.</string>
-    <string name="l10n_settings_screen_trend_charts_19085c81">Gráficos de tendências</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Tentar sincronizar o histórico sem emparelhamento (experimental)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Tentar sincronizar o histórico sem emparelhamento</string>
     <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Experimente as sondagens de protocolo WHOOP 5/MG</string>
@@ -1936,11 +1915,9 @@
     <string name="onboarding_notifications_status_body">O poop mantém a ligação Bluetooth aberta em segundo plano para que os teus dados se mantenham atualizados. Uma única notificação de baixa prioridade indica que a bracelete está ligada, sem te incomodar.</string>
     <string name="onboarding_notifications_alerts">Os alertas no pulso, como os lembretes de esforço e o teu alarme inteligente, também chegam como notificações.</string>
     <string name="onboarding_notifications_permission">Quando o Android pedir, permite as notificações para que o poop te possa manter informado.</string>
-    <string name="onboarding_appearance_subtitle">Por predefinição, o poop segue o tema do sistema, mas também podes escolher Claro ou Escuro. Podes alterar esta opção a qualquer momento em Definições → Aspeto.</string>
-    <string name="onboarding_system">Sistema</string>
-    <string name="onboarding_theme_follow_system">É utilizada a definição de tema claro ou escuro do teu telemóvel.</string>
-    <string name="onboarding_theme_light_description">Destaques em azul-escuro sobre um fundo claro e acolhedor.</string>
-    <string name="onboarding_theme_dark_description">Destaques em azul-escuro sobre um fundo azul-acinzentado escuro.</string>
+    <string name="onboarding_appearance_subtitle">Escolhe Claro ou Escuro. Podes alterar esta opção a qualquer momento em Definições → Aspeto.</string>
+    <string name="onboarding_theme_light_description">Monocromático sobre papel quente com um destaque de sinal.</string>
+    <string name="onboarding_theme_dark_description">Monocromático sobre um fundo quase preto com um destaque de sinal.</string>
     <string name="recording_chip_title_recording">Gravação</string>
     <string name="recording_chip_title_last_synced">Última sincronização há %1$dm</string>
     <string name="recording_chip_title_not_recording">Não está a gravar</string>
@@ -1986,17 +1963,12 @@
     <string name="l10n_settings_screen_ecg_gate_turn_on">Ativar bloqueio (escrever \'1\')</string>
     <string name="l10n_settings_screen_ecg_gate_turn_off">Desativar bloqueio (escrever \'0\')</string>
     <string name="l10n_settings_screen_accent">Destaque</string>
-    <string name="l10n_settings_screen_preset">Predefinição</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_choose_language">Escolher idioma</string>
     <string name="settings_language_system">Predefinição do sistema</string>
-    <string name="settings_appearance_detail">Escolhe Claro, Escuro ou segue o teu sistema. Escuro é o característico quase preto; Claro mantém o mesmo visual limpo num ecrã luminoso.</string>
+    <string name="settings_appearance_detail">Escolhe Claro ou Escuro, um destaque e movimento reduzido. Os sinais seguem o destaque; o resto fica monocromático.</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Escuro</string>
-    <string name="settings_chart_default">Predefinição</string>
-    <string name="settings_chart_classic">Clássico</string>
-    <string name="settings_trend_line">Linha</string>
-    <string name="settings_trend_bars">Barras</string>
     <string name="spo2_strap_estimate_caption">estimativa da pulseira (não verificada)</string>
     <string name="spo2_toggle_on_no_data">ativado · ainda sem estimativa</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Esquecer dispositivo…</string>
@@ -2721,11 +2693,6 @@
     <string name="settings_day_cycle_midnight">00:00</string>
     <string name="settings_day_cycle_sleep_description">Predefinição. O ciclo segue o início do sono principal detetado. Se os dados de sono estiverem em falta ou não forem fiáveis, é usada a meia-noite local.</string>
     <string name="settings_day_cycle_midnight_description">Usa um dia civil local convencional das 00:00 às 00:00.</string>
-    <string name="l10n_settings_screen_bottom_bar_f84098a9">Barra inferior</string>
-    <string name="l10n_settings_screen_how_the_navigation_bar_looks_f186b099">O aspeto da barra de navegação — o seu tamanho e quanto do ecrã se vê através dela.</string>
-    <string name="l10n_settings_screen_bar_size_2304bfbb">Tamanho da barra</string>
-    <string name="l10n_settings_screen_bar_transparency_3f648fbb">Transparência da barra</string>
-    <string name="l10n_settings_screen_how_see_through_the_bar_is_ddb0c208">Quão transparente é a barra. O nível mais ténue continua a mostrar o contorno, por isso pode sempre ser encontrada.</string>
 
     <!-- Coach screen -->
     <string name="coach_clear_conversation_confirm">Apagar conversa?</string>
@@ -2805,8 +2772,6 @@
     <string name="l10n_live_screen_connected_waiting_for_live_heart_rate_01d216bb">Ligado, aguardando a frequência cardíaca em direto.</string>
     <string name="l10n_live_screen_live_heart_rate_is_flowing_from_f7f6c4fe">A frequência cardíaca em direto está a chegar do anel.</string>
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">Voltar a ligar termina a ligação atual, se existir, e liga-se novamente ao anel. Para emparelhar ou mudar de banda, abra Dispositivos.</string>
-    <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Indicadores em anel no Hoje</string>
-    <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Desligado repõe os indicadores líquidos.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Confiança baixa</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Esta noite obteve uma eficiência alta mas muito pouco sono profundo ou REM. É mais provável que seja uma falha de estimativa das fases do que um défice real de sono reparador. Os totais mantêm-se; leia a distribuição com cuidado.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Conta intervalos R-R a mais, por isso não há valor</string>
@@ -2827,9 +2792,6 @@
         <item quantity="one">%1$d minuto</item>
         <item quantity="other">%1$d minutos</item>
     </plurals>
-    <string name="l10n_settings_screen_gauge_numbers_db0d45e3">Números dos indicadores</string>
-    <string name="l10n_settings_screen_bold_19e07430">Negrito</string>
-    <string name="l10n_settings_screen_softer_9edfeba1">Mais suave</string>
     <string name="oura_notify_mask_full_title">Máscara de notificação Oura ff (experimental)</string>
     <string name="oura_notify_mask_full_desc">Envia a máscara SetNotification da aplicação oficial (1c 01 ff) em vez do 3f do poop na próxima ligação. O anel agrupa ~10 pacotes por notificação para a aplicação oficial e um para o poop (descarga 9× mais lenta); este é o primeiro candidato a interruptor. Desligado por predefinição; a ligação seguinte após desligar volta a 3f. Procure «-> notify_all(ff)» no registo da pulseira e compare os tamanhos das notificações na captura em bruto.</string>
     <string name="data_sources_whoop_live_subtitle">Emparelha diretamente com a tua bracelete via Bluetooth: sem aplicação WHOOP, sem cloud. A bracelete também pode anunciar a frequência cardíaca como um sensor Bluetooth padrão.</string>
@@ -2852,4 +2814,5 @@
     <string name="raw_diag_ecg_probe_running">Pode ainda estar a decorrer uma captura nesta pulseira. O veredicto vai para o strap log.</string>
     <string name="today_customize_live_session_availability">Aparece hoje quando as sessões em direto estão ativadas nas Definições ou existe uma sessão ativa.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">Hoje à sua maneira, frequência cardíaca para qualquer aplicação e italiano</string>
+    <string name="animation_label">Animação</string>
 </resources>

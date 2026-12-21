@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.ChevronRight
@@ -159,16 +161,12 @@ fun HealthScreen(
     // inside the helper) — never an animated sky behind a scrolling list. Gated on the shared "Day-cycle
     // background" pref (default ON) exactly like Today; OFF passes null so the scaffold paints the flat
     // surface canvas instead.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     LazyScreenScaffold(
         title = uiString(R.string.l10n_health_screen_health_monitor_c4abc3fc),
         subtitle = "Live vitals, streamed from the strap.",
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (today == null && !hasLiveHr) {
             // Even with no history yet, a freshly-connected strap can be told to sync now (#364) — the
@@ -405,7 +403,7 @@ private fun RecordRow(
     val interaction = remember { MutableInteractionSource() }
     NoopCard(
         modifier = Modifier
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -421,7 +419,7 @@ private fun RecordRow(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(Metrics.cornerSm))
+                    .clip(RectangleShape)
                     .background(tint.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -713,7 +711,7 @@ private fun FitnessAgeSection(vm: AppViewModel, days: List<DailyMetric>, profile
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RectangleShape)
                         .clickable(onClick = onOpenSettings)
                         .padding(vertical = Metrics.space8),
                     verticalAlignment = Alignment.CenterVertically,
@@ -876,9 +874,9 @@ private fun LiquidHeroCard(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(HEALTH_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(HEALTH_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(Metrics.cardPadding),
     ) {
         content()
@@ -904,7 +902,7 @@ private fun HealthHeroVessel(
     format: (Double) -> String = { it.roundToInt().toString() },
 ) {
     Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        HeroMeter(
             value = fraction.coerceIn(0.0, 1.0),
             tint = tint,
             animated = animated,
@@ -914,9 +912,8 @@ private fun HealthHeroVessel(
         CountUpText(
             value = value,
             format = format,
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(numberSp, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
@@ -1053,8 +1050,8 @@ private fun FitnessAgeHero(
             // "How accurate is this?" affordance — toggles the readiness checklist below the hero.
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(Metrics.cornerSm))
-                    .liquidPress(howAccurateInteraction)
+                    .clip(RectangleShape)
+                    .pressFeedback(howAccurateInteraction)
                     .clickable(
                         interactionSource = howAccurateInteraction,
                         indication = null,
@@ -1348,8 +1345,7 @@ private fun HeartRateSection(vm: AppViewModel, hrMax: Int) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(Metrics.cardRadius))
-                .timeOfDayBackground(),
+                .clip(RectangleShape)
         ) {
             NoopCard(padding = Metrics.space18, tint = Palette.metricRose) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1520,7 +1516,7 @@ private fun LiveHrTimeChart(
 
             val pts = samples.map { Offset(xFor(it.timeMs), yFor(it.bpm)) }
 
-            // Soft gradient fill under the curve (down to the plot baseline, above the axis strip).
+            // Flat fill under the curve (down to the plot baseline, above the axis strip).
             val fillPath = Path().apply {
                 moveTo(pts.first().x, plotBottom)
                 lineTo(pts.first().x, pts.first().y)
@@ -1530,15 +1526,7 @@ private fun LiveHrTimeChart(
             }
             drawPath(
                 path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        color.copy(alpha = StrandAlpha.chartFillStrong),
-                        color.copy(alpha = StrandAlpha.chartFillSoft),
-                        Color.Transparent,
-                    ),
-                    startY = 0f,
-                    endY = plotBottom,
-                ),
+                color = color.copy(alpha = StrandAlpha.chartFillSoft),
             )
 
             // The line itself.
@@ -1549,7 +1537,7 @@ private fun LiveHrTimeChart(
             drawPath(
                 path = linePath,
                 color = color,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
             )
 
             // Time x-axis: a faint baseline + evenly-spaced clock labels across the time span.
@@ -1558,7 +1546,7 @@ private fun LiveHrTimeChart(
                 start = Offset(0f, plotBottom),
                 end = Offset(size.width, plotBottom),
                 strokeWidth = 1f,
-                cap = StrokeCap.Round,
+                cap = StrokeCap.Butt,
             )
             val tickCount = 4
             drawContext.canvas.nativeCanvas.apply {
@@ -1590,7 +1578,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHrBaseline() {
         start = Offset(0f, y),
         end = Offset(size.width, y),
         strokeWidth = 1f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Butt,
     )
 }
 
@@ -1627,7 +1615,7 @@ private fun VitalsSection(
                     VitalTile(
                         modifier = Modifier
                             .weight(1f)
-                            .liquidPress(tileInteraction)
+                            .pressFeedback(tileInteraction)
                             .clickable(
                                 interactionSource = tileInteraction,
                                 indication = null,
@@ -1729,7 +1717,7 @@ private fun TileSparkline(values: List<Double>, color: Color, modifier: Modifier
         }
         val pts = values.mapIndexed { i, v -> Offset(xFor(i), yFor(v)) }
 
-        // Soft gradient fill under the curve.
+        // Flat fill under the curve.
         val fillPath = Path().apply {
             moveTo(pts.first().x, size.height)
             lineTo(pts.first().x, pts.first().y)
@@ -1737,38 +1725,26 @@ private fun TileSparkline(values: List<Double>, color: Color, modifier: Modifier
             lineTo(pts.last().x, size.height)
             close()
         }
-        drawPath(
-            path = fillPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    color.copy(alpha = StrandAlpha.chartFillSoft),
-                    Color.Transparent,
-                ),
-                startY = 0f,
-                endY = size.height,
-            ),
-        )
+        drawPath(path = fillPath, color = color.copy(alpha = StrandAlpha.chartFillSoft))
 
-        // The line, tinted lighter → full at the leading edge so it reads as building toward "now".
+        // The line.
         val linePath = Path().apply {
             moveTo(pts.first().x, pts.first().y)
             for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
         }
         drawPath(
             path = linePath,
-            brush = Brush.horizontalGradient(
-                colors = listOf(color.copy(alpha = 0.5f), color),
-                startX = 0f,
-                endX = size.width,
-            ),
-            style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            color = color,
+            style = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
         )
 
-        // Glowing "now" end-cap at the latest point: a soft halo + white core.
+        // Square "now" marker at the latest point.
         val end = pts.last()
-        drawCircle(color = color.copy(alpha = 0.30f), radius = 6f, center = end)
-        drawCircle(color = color.copy(alpha = 0.65f), radius = 3.5f, center = end)
-        drawCircle(color = Palette.tipCore, radius = 1.6f, center = end)
+        drawRect(
+            color = color,
+            topLeft = Offset(end.x - 2.5f, end.y - 2.5f),
+            size = Size(5f, 5f),
+        )
     }
 }
 
@@ -1953,8 +1929,6 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
     // when the setting is on (full-viewport when "Sky behind cards" is also on, so the transparent cards
     // reveal it the whole way down; the top band otherwise), the plain canvas when off. Same gates the
     // Today screen uses.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     ScreenScaffold(
         title = detail?.title ?: if (isStepsDetail) uiString(R.string.l10n_health_screen_steps_cdde4f20) else "Vital Signs",
         subtitle = when {
@@ -1963,10 +1937,8 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
             loadedPoints == 1 -> "Your latest reading — trend to follow."
             else -> "Historical trend from cached daily metrics."
         },
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards needs the full-viewport container too — the band container's status-bar
         // offset left the lower cards on plain canvas (tester report).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (isSeriesBacked && !seriesLoaded) {
             DataPendingNote(
@@ -2149,15 +2121,14 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
                 // Remembered like `dayLabels` beside it: densifying rebuilds a slot per day and formats a
                 // label for each, and on the ALL range that is hundreds of both. The slot count follows the
                 // RANGE rather than the metric, so a sparse series costs no more than a daily one.
-                val chartStyle = UnitPrefs.trendChartStyle(LocalContext.current)
                 // Folded over the FULL history, not the visible window: the reference is the reader's
                 // normal, which does not change because they narrowed the range to a week. Null for every
                 // metric but HRV and resting HR, and null until the baseline is trusted.
                 val baseline = remember(detail.readings, key) { vitalBaseline(key, detail.readings) }
-                val bars = remember(filteredReadings, stepsSeries, key, chartStyle) {
+                val bars = remember(filteredReadings, stepsSeries, key) {
                     when {
                         stepsSeries != null -> stepsSeries.points
-                        vitalChartIsBars(key, chartStyle) -> densifyByDay(filteredReadings)
+                        vitalChartIsBars(key) -> densifyByDay(filteredReadings)
                         else -> null
                     }
                 }

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
@@ -55,7 +56,6 @@ fun WhatsNewSheet(onClose: () -> Unit) {
             // A scenic Charge-tinted hero behind the title region — the same premium backdrop
             // the Today rings float over, so the changelog opens on-brand.
             Box {
-                ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Charge, starCount = 28)
                 Header(onClose = onClose)
             }
             Hairline()
@@ -198,7 +198,7 @@ private fun ReleaseCard(release: AppChangelog.Release, isLatest: Boolean = false
                         modifier = Modifier
                             .padding(top = 7.dp)
                             .size(5.dp)
-                            .clip(CircleShape)
+                            .clip(RectangleShape)
                             .background(Palette.accent),
                     )
                     Text(

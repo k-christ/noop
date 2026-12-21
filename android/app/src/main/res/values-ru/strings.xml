@@ -820,9 +820,7 @@
     <string name="l10n_scoring_guide_screen_vs_whoop_9a8126a7">относительно WHOOP</string>
     <string name="l10n_settings_screen_12_hour_41c18ba0">12-часовой</string>
     <string name="l10n_settings_screen_24_hour_18e86819">24-часовой</string>
-    <string name="l10n_settings_screen_bottom_bar_overlay_f257c96f">Наложение нижней панели</string>
     <string name="l10n_settings_screen_clock_04f6b3ea">Часы</string>
-    <string name="l10n_settings_screen_hide_bar_when_scrolling_b077d9f3">Скрывать панель при прокрутке</string>
     <string name="l10n_skin_temp_cards_screen_cycle_awareness_ffb94783">Осведомлённость о цикле</string>
     <string name="l10n_skin_temp_cards_screen_noop_can_read_a_coarse_menstrual_c79e4b85">poop может определить приблизительную фазу менструального цикла по ночной температуре кожи, entirely on your device. It is awareness only: not contraception, not a fertility predictor, not a medical service.</string>
     <string name="l10n_skin_temp_cards_screen_turn_on_cycle_awareness_7c2d328f">Включить учёт цикла</string>
@@ -1511,10 +1509,9 @@
     <string name="l10n_settings_screen_about_6b21fb79">О приложении</string>
     <string name="l10n_settings_screen_advanced_4d064726">Дополнительно</string>
     <string name="l10n_settings_screen_age_ff9f1ff3">Возраст</string>
-    <string name="l10n_settings_screen_app_icon_abde7a74">Значок приложения</string>
     <string name="l10n_settings_screen_appearance_41def7a0">Внешний вид</string>
     <string name="l10n_settings_screen_reduce_motion_in_noop_59a6180d">Уменьшить анимацию в poop</string>
-    <string name="l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57">Останавливает жидкостные шкалы, небо и отклик на наклон и отключает датчик движения, который их питает. Экономит заряд батареи. Режим энергосбережения и системная настройка «Уменьшение движения» уже делают это.</string>
+    <string name="l10n_settings_screen_holds_the_liquid_gauges_the_sky_41872b57">Замедляет анимацию и отключает датчик движения, который её запускает. Экономит батарею. Режим экономии и системная настройка «Уменьшить движение» уже делают это.</string>
     <string name="l10n_settings_screen_auto_detect_workouts_bed4cf2a">Автоопределение тренировок</string>
     <string name="l10n_settings_screen_automatic_backups_8a772f3c">Автоматические резервные копии</string>
     <string name="l10n_settings_screen_backup_restore_a1616284">Резервная копия и восстановление</string>
@@ -1527,10 +1524,8 @@
     <string name="l10n_settings_screen_buzz_the_time_on_your_strap_06fc879d">Отбивать время вибрацией на браслете</string>
     <string name="l10n_settings_screen_cancel_77dfd213">Отмена</string>
     <string name="l10n_settings_screen_restore_3cbe6d6b">Восстановить</string>
-    <string name="l10n_settings_screen_card_transparency_c5c7b4f3">Прозрачность карточек</string>
     <string name="l10n_settings_screen_charge_d4e1aee4">Заряд</string>
     <string name="l10n_settings_screen_charge_effort_and_rest_and_how_d2c423a4">Заряд, Усилие и Отдых — и чем они отличаются от WHOOP</string>
-    <string name="l10n_settings_screen_chart_colours_525f4a37">Цвета графиков</string>
     <string name="l10n_settings_screen_check_for_updates_736b9062">Проверить обновления</string>
     <string name="l10n_settings_screen_checking_820d6004">Проверка…</string>
     <string name="l10n_settings_screen_checks_github_for_the_latest_version_c10a81e2">Проверяет последнюю версию на GitHub по нажатию. Больше ничего не отправляется.</string>
@@ -1540,7 +1535,6 @@
     <string name="l10n_settings_screen_counter_ticks_per_step_leave_at_3ce8c1d5">Тиков счётчика на шаг. Оставьте 1.0, если только шаги не завышены. На WHOOP 5/MG они могут быть очень завышены (в 10 раз и более), поэтому предел здесь до 30. Пройдите известные 1000 шагов и разделите счёт poop на реальное число, чтобы получить своё значение.</string>
     <string name="l10n_settings_screen_show_cycle_awareness_59709019">Показывать осведомлённость о цикле</string>
     <string name="l10n_settings_screen_cycle_awareness_ffb94783">Осведомлённость о цикле</string>
-    <string name="l10n_settings_screen_day_cycle_background_8c254f01">Фон суточного цикла</string>
     <string name="l10n_settings_screen_diagnostics_3af2279f">Диагностика</string>
     <string name="l10n_settings_screen_disconnect_ed28e068">Отключить</string>
     <string name="l10n_settings_screen_download_a479c9c3">Скачать</string>
@@ -1550,7 +1544,6 @@
     <string name="l10n_settings_screen_export_csv_6bce63a3">Экспортировать CSV…</string>
     <string name="l10n_settings_screen_export_raw_log_matched_pair_d65390bf">Экспорт сырых данных + журнала (парный набор)</string>
     <string name="l10n_settings_screen_export_raw_sensor_data_csv_a171b81e">Экспортировать необработанные данные датчиков (CSV)</string>
-    <string name="l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc">Растягивает небо за всем экраном «Сегодня», поэтому при уменьшении прозрачности карточек оно будет просвечивать через каждую карточку. Требует включённого фона суточного цикла.</string>
     <string name="l10n_settings_screen_feel_the_current_time_as_a_8ca41db1">Почувствуйте текущее время как последовательность вибраций (#460). Ничего не делает, если браслет не подключён.</string>
     <string name="l10n_settings_screen_flags_accepted_but_the_enable_sequence_542b2595">Флаги приняты, но последовательность включения не запускает отдельный живой поток. Глубокие записи приходят в составе обычной синхронизации истории (#494).</string>
     <string name="l10n_settings_screen_for_a_whoop_4_0_which_df865854">Для WHOOP 4.0, который не передаёт количество шагов: poop оценивает шаги по данным движения, откалиброванным по вашему телефону. Нажмите, чтобы увидеть точность и настроить её.</string>
@@ -1558,7 +1551,6 @@
     <string name="l10n_settings_screen_health_wellness_93475778">Здоровье и самочувствие</string>
     <string name="l10n_settings_screen_height_3f608b49">Рост</string>
     <string name="l10n_settings_screen_how_noop_works_3396b27a">Как работает poop</string>
-    <string name="l10n_settings_screen_how_see_through_the_cards_heart_436105b9">Насколько прозрачны карточки (Пульс, Ключевые показатели, Показатели восстановления и др.). Слева = непрозрачно, справа = прозрачно.</string>
     <string name="l10n_settings_screen_how_your_scores_work_21a0e2be">Как работают ваши показатели</string>
     <string name="l10n_settings_screen_hrv_window_e74320b8">Окно ВСР</string>
     <string name="l10n_settings_screen_hydration_tracking_579a2b32">Отслеживание гидратации</string>
@@ -1611,8 +1603,6 @@
     <string name="l10n_settings_screen_share_5_mg_capture_for_the_e41ac6bd">Поделиться захватом 5/MG (для работы над декодированием)</string>
     <string name="l10n_settings_screen_share_on_device_signals_with_the_b3fd747e">Передавать сигналы с устройства ИИ-тренеру</string>
     <string name="l10n_settings_screen_share_strap_log_for_bug_reports_b9802500">Поделиться журналом браслета (для отчётов об ошибках)</string>
-    <string name="l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417">Показывает мягкую сцену рассвета, дня, сумерек и ночи на фоне экрана «Сегодня». Отключите для простого тёмного фона. Читаемость карточек не изменится.</string>
-    <string name="l10n_settings_screen_sky_behind_cards_efbe5cb8">Небо за карточками</string>
     <string name="l10n_settings_screen_sleep_sorting_scores_recording_and_where_832378b5">Сортировка сна, оценки, запись и то, откуда берутся ваши данные.</string>
     <string name="l10n_settings_screen_sleep_staging_v2_3a007e4a">Определение стадий сна V2</string>
     <string name="l10n_settings_screen_sleep_staging_v2_a4176770">Определение стадий сна (V2)</string>
@@ -1629,7 +1619,6 @@
     <string name="l10n_settings_screen_theme_a797e309">Тема</string>
     <string name="l10n_settings_screen_this_is_a_plain_unencrypted_archive_b0dfe63d">Это обычный незашифрованный архив — любой, у кого есть файл, может открыть его любым zip-инструментом. Храните его в надёжном месте.</string>
     <string name="l10n_settings_screen_this_restarts_the_roughly_4_night_c610a93d">Это заново запускает примерно 4-ночное накопление данных для Заряда и вашей нормы ВСР. История сохраняется. Используйте это, если неудачная первая неделя — например, ношение браслета во время болезни — сбила вашу норму.</string>
-    <string name="l10n_settings_screen_trend_charts_19085c81">Графики трендов</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_experimental_54c31ea2">Пробовать синхронизацию истории без сопряжения (эксперимент)</string>
     <string name="l10n_settings_screen_try_history_sync_without_pairing_33ae8594">Пробовать синхронизацию истории без сопряжения</string>
     <string name="l10n_settings_screen_try_whoop_5_mg_protocol_probes_1d584653">Попробовать экспериментальные функции протокола WHOOP 5/MG</string>
@@ -1935,11 +1924,9 @@
     <string name="onboarding_notifications_status_body">poop держит Bluetooth-соединение открытым в фоне, чтобы данные оставались актуальными. Одно уведомление с низким приоритетом показывает, что связь есть. Ничего назойливого.</string>
     <string name="onboarding_notifications_alerts">Оповещения на запястье (подсказки по нагрузке и умный будильник) тоже приходят как уведомления.</string>
     <string name="onboarding_notifications_permission">Когда Android спросит, разрешите уведомления, чтобы poop мог держать вас в курсе.</string>
-    <string name="onboarding_appearance_subtitle">poop по умолчанию следует системе, либо выберите светлую или тёмную тему. Это можно изменить в любой момент в Настройках → Внешний вид.</string>
-    <string name="onboarding_system">Системная</string>
-    <string name="onboarding_theme_follow_system">Следует светлой/тёмной настройке вашего телефона.</string>
-    <string name="onboarding_theme_light_description">Глубокий синий акцент на тёплой бумаге.</string>
-    <string name="onboarding_theme_dark_description">Глубокий синий акцент на тёмном сине-сером полотне.</string>
+    <string name="onboarding_appearance_subtitle">Выберите светлую или тёмную тему. Это можно изменить в любой момент в Настройках → Внешний вид.</string>
+    <string name="onboarding_theme_light_description">Монохром на тёплом бумажном фоне с сигнальным акцентом.</string>
+    <string name="onboarding_theme_dark_description">Монохром на почти чёрном фоне с сигнальным акцентом.</string>
     <string name="recording_chip_title_recording">Запись</string>
     <string name="recording_chip_title_last_synced">Синхронизировано %1$d мин назад</string>
     <string name="recording_chip_title_not_recording">Запись не идёт</string>
@@ -1983,17 +1970,12 @@
     <string name="l10n_settings_screen_ecg_gate_turn_on">Включить шлюз (записать «1»)</string>
     <string name="l10n_settings_screen_ecg_gate_turn_off">Выключить шлюз (записать «0»)</string>
     <string name="l10n_settings_screen_accent">Акцент</string>
-    <string name="l10n_settings_screen_preset">Пресет</string>
     <string name="settings_language">Язык</string>
     <string name="settings_choose_language">Выбрать язык</string>
     <string name="settings_language_system">Системный</string>
-    <string name="settings_appearance_detail">Выберите светлую, тёмную тему или системную. Тёмная — фирменный почти чёрный вид; светлая сохраняет тот же чистый стиль на светлом фоне.</string>
+    <string name="settings_appearance_detail">Выберите светлую или тёмную тему, один акцент и уменьшенное движение. Сигналы следуют акценту, остальное остаётся монохромным.</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
-    <string name="settings_chart_default">По умолчанию</string>
-    <string name="settings_chart_classic">Классические</string>
-    <string name="settings_trend_line">Линия</string>
-    <string name="settings_trend_bars">Столбцы</string>
     <string name="spo2_strap_estimate_caption">оценка браслета (не проверена)</string>
     <string name="spo2_toggle_on_no_data">переключатель ВКЛ · оценки пока нет</string>
     <string name="l10n_devices_screen_forget_device_d6eb6209">Забыть устройство…</string>
@@ -2655,11 +2637,6 @@
     <string name="settings_day_cycle_midnight">00:00</string>
     <string name="settings_day_cycle_sleep_description">По умолчанию цикл начинается с обнаруженного основного сна. Если данные о сне отсутствуют или ненадёжны, используется местная полночь.</string>
     <string name="settings_day_cycle_midnight_description">Используется обычный местный календарный день с 00:00 до 00:00.</string>
-    <string name="l10n_settings_screen_bottom_bar_f84098a9">Нижняя панель</string>
-    <string name="l10n_settings_screen_how_the_navigation_bar_looks_f186b099">Как выглядит панель навигации — её размер и насколько сквозь неё виден экран.</string>
-    <string name="l10n_settings_screen_bar_size_2304bfbb">Размер панели</string>
-    <string name="l10n_settings_screen_bar_transparency_3f648fbb">Прозрачность панели</string>
-    <string name="l10n_settings_screen_how_see_through_the_bar_is_ddb0c208">Насколько панель прозрачна. На самом слабом шаге её контур всё ещё виден, поэтому её всегда можно найти.</string>
     <string name="units_settings_blurb">Выберите единицы для параметров тела и дистанции тренировки отдельно. Данные всегда хранятся одинаково; эти настройки меняют только отображение.</string>
     <string name="units_body_measurements">Параметры тела</string>
     <string name="units_exercise_distance_pace">Дистанция и темп тренировки</string>
@@ -2702,8 +2679,6 @@
     <string name="l10n_live_screen_connected_waiting_for_live_heart_rate_01d216bb">Подключено, ожидание пульса в реальном времени.</string>
     <string name="l10n_live_screen_live_heart_rate_is_flowing_from_f7f6c4fe">Пульс в реальном времени поступает с кольца.</string>
     <string name="l10n_live_screen_reconnect_drops_the_current_link_if_afc27801">«Переподключить» разрывает текущее соединение, если оно есть, и снова подключается к кольцу. Чтобы выполнить сопряжение или сменить браслет, откройте раздел «Устройства».</string>
-    <string name="l10n_settings_screen_ring_gauges_on_today_7a532de2">Кольцевые шкалы в «Сегодня»</string>
-    <string name="l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e">Выключено возвращает жидкие шкалы.</string>
     <string name="l10n_sleep_screen_low_confidence_99d4ceae">Низкая достоверность</string>
     <string name="l10n_sleep_screen_this_night_scored_high_efficiency_but_a11d90eb">Этой ночью эффективность высокая, но глубокого сна и REM очень мало. Скорее всего, это ошибка определения фаз, а не реальная нехватка восстановительного сна. Итоги сохранены, читайте распределение с осторожностью.</string>
     <string name="l10n_health_screen_over_reports_r_r_so_no_9d050d53">Завышает число интервалов R-R, поэтому значение не показано</string>
@@ -2730,9 +2705,6 @@
         <item quantity="many">%1$d минут</item>
         <item quantity="other">%1$d минуты</item>
     </plurals>
-    <string name="l10n_settings_screen_gauge_numbers_db0d45e3">Цифры на шкалах</string>
-    <string name="l10n_settings_screen_bold_19e07430">Жирные</string>
-    <string name="l10n_settings_screen_softer_9edfeba1">Мягче</string>
     <string name="oura_notify_mask_full_title">Маска уведомлений Oura ff (экспериментально)</string>
     <string name="oura_notify_mask_full_desc">При следующем подключении отправляет маску SetNotification официального приложения (1c 01 ff) вместо 3f, которую использует poop. Для официального приложения кольцо упаковывает ~10 пакетов в одно уведомление, для poop — только один (выгрузка в 9× медленнее); это первый кандидат на переключатель. По умолчанию выключено; первое подключение после выключения снова использует 3f. Ищите «-> notify_all(ff)» в журнале браслета и сравните размеры уведомлений в сырой записи.</string>
     <string name="data_sources_whoop_live_subtitle">Подключается к браслету напрямую по Bluetooth: без приложения WHOOP и без облака. Браслет также может передавать пульс как стандартный Bluetooth-датчик.</string>
@@ -2755,4 +2727,5 @@
     <string name="raw_diag_ecg_probe_running">На этом ремешке запись может всё ещё идти. Результат попадёт в strap log.</string>
     <string name="today_customize_live_session_availability">Появляется сегодня, если сессии в реальном времени включены в Настройках или сеанс уже активен.</string>
     <string name="l10n_app_changelog_today_your_way_heart_rate_any_5e1308b3">«Сегодня» на ваш вкус, пульс для любого приложения и итальянский язык</string>
+    <string name="animation_label">Анимация</string>
 </resources>

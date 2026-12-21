@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -18,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.AlertDialog
@@ -108,7 +108,6 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
     // A scenic Effort-tinted backdrop behind the whole in-exercise screen — the live workout reads as
     // an Effort-world hero, not a flat panel.
     Box(modifier = Modifier.fillMaxSize().background(Palette.surfaceBase)) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Effort)
         // #845: the in-exercise content is fixed-height (HR hero + effort gauge + zone rail + stat row +
         // End button). On a tall, content-dense screen it ran PAST the available height: the old layout was a
         // plain fillMaxSize Column with a weighted Spacer pushing End down, so when content overflowed the
@@ -137,10 +136,10 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
-                        .background(Palette.metricRose.copy(alpha = 0.12f), RoundedCornerShape(50))
+                        .background(Palette.metricRose.copy(alpha = 0.12f), RectangleShape)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.metricRose))
+                    Box(Modifier.size(7.dp).clip(RectangleShape).background(Palette.metricRose))
                     Overline(
                         if (w.pausedAtMs != null) uiString(R.string.workout_action_paused)
                         else uiString(R.string.workout_action_recording),
@@ -344,7 +343,7 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
                 style = NoopType.captionNumber,
                 color = capsuleTint,
                 modifier = Modifier
-                    .background(capsuleTint.copy(alpha = 0.12f), RoundedCornerShape(50))
+                    .background(capsuleTint.copy(alpha = 0.12f), RectangleShape)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
@@ -358,12 +357,12 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
                         .height(if (active) 44.dp else 34.dp)
                         .background(
                             if (active) color else color.copy(alpha = 0.18f),
-                            RoundedCornerShape(8.dp),
+                            RectangleShape,
                         )
                         .border(
                             1.dp,
                             if (active) color else Palette.hairline,
-                            RoundedCornerShape(8.dp),
+                            RectangleShape,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

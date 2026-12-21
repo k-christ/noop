@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -20,8 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -396,8 +397,6 @@ fun CompareScreen(vm: AppViewModel) {
     // Liquid finish (pilot pattern): the time-of-day sky settles behind the top of the screen, gated on the
     // same day-cycle-background preference the liquid Today honours. Off = the flat dark canvas path.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     val maxSelection = 4
     val minSelection = 2
@@ -478,10 +477,8 @@ fun CompareScreen(vm: AppViewModel) {
         subtitle = "Overlay signals, draw conclusions.",
         // Liquid sky backdrop (LiquidScreenSky.kt) in the scaffold's topBackground slot, gated on the
         // day-cycle preference — the same pilot plumbing the liquid Today uses.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // ── Metric picker section (chips + range control)
@@ -631,7 +628,7 @@ private fun AddMetricMenu(
     Box {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(RectangleShape)
                 .clickableNoRippleLocal(enabled = !atMax) { expanded = true }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -741,7 +738,7 @@ private fun MetricChip(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     // liquidPress on the whole pick chip, driven by the SAME interactionSource that drives its only tap
     // target (the remove ✕) — so pressing to remove settles the chip inward, the pilot's tappable-card feel.
     // The remove gesture is unchanged (still the ✕ tap → onRemove).
@@ -749,7 +746,7 @@ private fun MetricChip(
     Row(
         modifier = modifier
             .clip(shape)
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .background(Palette.surfaceOverlay)
             .border(1.dp, color.copy(alpha = 0.4f), shape)
             .padding(horizontal = 11.dp, vertical = 8.dp),
@@ -759,7 +756,7 @@ private fun MetricChip(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .background(color),
         )
         Text(
@@ -776,7 +773,7 @@ private fun MetricChip(
             tint = Palette.textTertiary,
             modifier = Modifier
                 .size(18.dp)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -972,22 +969,23 @@ private fun OverlayChart(series: List<CompareSeries>, modifier: Modifier) {
 
                         built.forEach { b ->
                             if (b.singleDot != null) {
-                                // A single point still renders as a dot so the series is visible.
-                                drawCircle(b.color, radius = 3.5f, center = b.singleDot)
+                                // A single point still renders as a square marker so the series is visible.
+                                val d = b.singleDot
+                                drawRect(b.color, topLeft = Offset(d.x - 3.5f, d.y - 3.5f), size = Size(7f, 7f))
                                 return@forEach
                             }
                             if (b.path != null) {
                                 drawPath(
                                     path = b.path,
                                     color = b.color,
-                                    style = Stroke(width = 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                                    style = Stroke(width = 2.2f, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
                                 )
                             }
-                            // Bevel "now" end-cap on this series' latest point — soft halo + bright core + white centre.
+                            // Hard-edged "now" end-cap on this series' latest point.
                             b.last?.let { last ->
-                                drawCircle(color = b.color.copy(alpha = 0.30f), radius = 8f, center = last)
-                                drawCircle(color = b.color.copy(alpha = 0.65f), radius = 5f, center = last)
-                                drawCircle(color = tipCore, radius = 2.2f, center = last)
+                                drawRect(color = b.color.copy(alpha = 0.30f), topLeft = Offset(last.x - 8f, last.y - 8f), size = Size(16f, 16f))
+                                drawRect(color = b.color.copy(alpha = 0.65f), topLeft = Offset(last.x - 5f, last.y - 5f), size = Size(10f, 10f))
+                                drawRect(color = tipCore, topLeft = Offset(last.x - 2.2f, last.y - 2.2f), size = Size(4.4f, 4.4f))
                             }
                         }
                     }
@@ -1023,15 +1021,17 @@ private fun OverlayChart(series: List<CompareSeries>, modifier: Modifier) {
                 prepared.perSeries.forEach { preparedSeries ->
                     preparedSeries.pointsByDay[selected]?.let { point ->
                         val y = topPad + (1f - point.normalized) * usableH
-                        drawCircle(
+                        val outer = 5.dp.toPx()
+                        drawRect(
                             color = Palette.surfaceBase,
-                            radius = 5.dp.toPx(),
-                            center = Offset(x, y),
+                            topLeft = Offset(x - outer, y - outer),
+                            size = Size(outer * 2f, outer * 2f),
                         )
-                        drawCircle(
+                        val inner = 3.5.dp.toPx()
+                        drawRect(
                             color = preparedSeries.color,
-                            radius = 3.5.dp.toPx(),
-                            center = Offset(x, y),
+                            topLeft = Offset(x - inner, y - inner),
+                            size = Size(inner * 2f, inner * 2f),
                         )
                     }
                 }
@@ -1117,7 +1117,7 @@ private fun CompareChartTooltip(
     val context = LocalContext.current
     val unitSystem = UnitPrefs.system(context)
     val tempUnit = UnitPrefs.temperature(context)
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RectangleShape
     Column(
         modifier = modifier
             .width(220.dp)
@@ -1142,7 +1142,7 @@ private fun CompareChartTooltip(
                 Box(
                     modifier = Modifier
                         .size(7.dp)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(preparedSeries.color),
                 )
                 Text(
@@ -1194,7 +1194,7 @@ private fun Legend(series: List<CompareSeries>) {
                     modifier = Modifier
                         .width(14.dp)
                         .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(RectangleShape)
                         .background(s.color),
                 )
                 Text(
@@ -1286,8 +1286,8 @@ private fun PairCard(p: PairResult) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(p.a.color))
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(p.b.color))
+                    Box(modifier = Modifier.size(8.dp).clip(RectangleShape).background(p.a.color))
+                    Box(modifier = Modifier.size(8.dp).clip(RectangleShape).background(p.b.color))
                 }
                 Text(
                     uiString(R.string.l10n_compare_screen_p_a_metric_title_p_b_06c36e56, p.a.metric.title, p.b.metric.title),
@@ -1305,7 +1305,7 @@ private fun PairCard(p: PairResult) {
                 // up to six of these render in a scrolling list, so they pose once (the pilot's small-gauge
                 // static-raster rule) rather than each running a live clock.
                 Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                    LiquidVessel(
+                    HeroMeter(
                         value = abs(p.r).coerceIn(0.0, 1.0),
                         tint = tint,
                         animated = false,
@@ -1315,7 +1315,7 @@ private fun PairCard(p: PairResult) {
                         value = p.r,
                         format = { signedR(it) },
                         style = NoopType.number(12f, weight = FontWeight.Bold),
-                        color = Color.White,
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }

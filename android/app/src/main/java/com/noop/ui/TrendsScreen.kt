@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -14,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.IosShare
@@ -114,11 +116,8 @@ fun TrendsScreen(vm: AppViewModel) {
     // Day-cycle sky backdrop (#698). Default ON. When off, Trends drops the liquid sky and the scaffold
     // paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so this is read once
     // into local state (mirrors Today's showDayCycleBackground gate).
-    val trendsCtx = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(trendsCtx) }
     // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(trendsCtx) }
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
@@ -169,10 +168,8 @@ fun TrendsScreen(vm: AppViewModel) {
         // into the theme canvas behind the header + top rows, full-bleed via the scaffold's topBackground
         // plumbing. Static (LiquidSkyStatic, inside the helper) — never an animated sky behind a scrolling
         // list. Gated on the same day-cycle pref as Today; when off, the scaffold paints the flat canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down
         // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         if (days.isEmpty()) {
             item { EmptyTrends() }
@@ -437,7 +434,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
             onClick = { onStep(-1) },
             enabled = !atOldest,
             interactionSource = prevInteraction,
-            modifier = Modifier.liquidPress(prevInteraction),
+            modifier = Modifier.pressFeedback(prevInteraction),
         ) {
             Icon(
                 Icons.Filled.ChevronLeft,
@@ -458,7 +455,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
             onClick = { onStep(1) },
             enabled = !atNewest,
             interactionSource = nextInteraction,
-            modifier = Modifier.liquidPress(nextInteraction),
+            modifier = Modifier.pressFeedback(nextInteraction),
         ) {
             Icon(
                 Icons.Filled.ChevronRight,
@@ -758,9 +755,9 @@ private fun ChartCard(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                .clip(RectangleShape)
+                .background(Palette.surfaceRaised)
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .padding(Metrics.cardPadding),
         ) {
             body()
@@ -781,7 +778,7 @@ private fun ChartCard(
 private fun HeadlineVessel(value: Double, tint: Color) {
     val diameter = 44.dp
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        HeroMeter(
             value = (value / 100.0).coerceIn(0.0, 1.0),
             tint = tint,
             animated = true,
@@ -790,9 +787,8 @@ private fun HeadlineVessel(value: Double, tint: Color) {
         CountUpText(
             value = value,
             format = { "${it.roundToInt()}" },
-            style = NoopType.number(17f, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(17f, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
@@ -846,10 +842,6 @@ private fun ChartWithAxes(
     val maxV = values.max()
     val avgV = values.average()
     val minV = values.min()
-    // Trend chart style (line vs bar). Read here at the single chart choke point (every trend card routes
-    // through ChartWithAxes); SharedPreferences isn't reactive, but returning from Settings recomposes the
-    // Trends screen, which re-reads it — the same read-on-recompose the Effort scale toggle relies on.
-    val chartStyle = UnitPrefs.trendChartStyle(LocalContext.current)
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(
             modifier = Modifier.height(Metrics.chartHeight),
@@ -879,31 +871,18 @@ private fun ChartWithAxes(
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 Box(modifier = Modifier.fillMaxWidth().height(plotHeight)) {
-                    if (chartStyle == TrendChartStyle.BAR) {
-                        // Bar mode: value-ramp bars from the baseline. No GlowEndCap (the "now" halo is a
-                        // line idiom). selectionEnabled is OFF so BarChart mean-bins a dense window (the
-                        // multi-year "ALL" span) down to the pixel width — a clean silhouette instead of a
-                        // 1000-bar sub-pixel smear. The max/avg/min axis column + footer carry the numbers.
-                        BarChart(
-                            values = values,
-                            modifier = Modifier.fillMaxSize(),
-                            color = color,
-                            selectionEnabled = false,
-                        )
-                    } else {
-                        LineChart(
-                            values = values,
-                            modifier = Modifier.fillMaxSize(),
-                            color = color,
-                            fill = true,
-                            selectionEnabled = true,
-                            // #463: the pinpoint label goes through the SAME formatter as the axis column,
-                            // so a tapped Effort day can't print the stored 0-100 value beside a 0-21 axis.
-                            formatValue = formatY,
-                            selectionLabels = dates.map(::prettyAxisDate),
-                        )
-                        GlowEndCap(values = values, tipColor = tipColor)
-                    }
+                    LineChart(
+                        values = values,
+                        modifier = Modifier.fillMaxSize(),
+                        color = color,
+                        fill = true,
+                        selectionEnabled = true,
+                        // #463: the pinpoint label goes through the SAME formatter as the axis column,
+                        // so a tapped Effort day can't print the stored 0-100 value beside a 0-21 axis.
+                        formatValue = formatY,
+                        selectionLabels = dates.map(::prettyAxisDate),
+                    )
+                    GlowEndCap(values = values, tipColor = tipColor)
                 }
             }
             val axisLabels = trendAxisLabels(dates)
@@ -1140,9 +1119,9 @@ private fun GlowEndCap(values: List<Double>, tipColor: Color) {
         val norm = ((clean.last() - minV) / span).toFloat().coerceIn(0f, 1f)
         val y = topPad + (1f - norm) * usableH
         val center = Offset(x, y)
-        drawCircle(color = tipColor.copy(alpha = 0.30f), radius = 9f, center = center)
-        drawCircle(color = tipColor.copy(alpha = 0.65f), radius = 5.5f, center = center)
-        drawCircle(color = Palette.tipCore, radius = 2.4f, center = center)
+        drawRect(color = tipColor.copy(alpha = 0.30f), topLeft = Offset(center.x - 9f, center.y - 9f), size = Size(18f, 18f))
+        drawRect(color = tipColor.copy(alpha = 0.65f), topLeft = Offset(center.x - 5.5f, center.y - 5.5f), size = Size(11f, 11f))
+        drawRect(color = Palette.tipCore, topLeft = Offset(center.x - 2.4f, center.y - 2.4f), size = Size(4.8f, 4.8f))
     }
 }
 
@@ -1153,7 +1132,7 @@ private fun SparsePlaceholder(height: Dp = Metrics.chartHeight) {
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(Metrics.cornerSm))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset),
         contentAlignment = Alignment.Center,
     ) {

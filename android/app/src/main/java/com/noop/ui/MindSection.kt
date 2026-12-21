@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -197,7 +198,7 @@ fun MindSection(vm: AppViewModel) {
  *  no good/bad tinting anywhere on the scale. */
 @Composable
 private fun MoodFaceButton(face: MoodFace, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     val desc = "${face.word}, mood ${face.value.toInt()} of 5"
     Box(
         modifier = Modifier
@@ -219,7 +220,7 @@ private fun MoodFaceButton(face: MoodFace, selected: Boolean, onClick: () -> Uni
 /** Neutral text chip (the collapsed card's Edit affordance). */
 @Composable
 private fun MoodChip(label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         label,
         style = NoopType.caption,

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -202,9 +203,6 @@ fun CoupledScreen(
     // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
         subtitle = subtitleToday(),
@@ -214,10 +212,8 @@ fun CoupledScreen(
         // The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`; it replaces
         // the classic flat-canvas backdrop with the liquid day-of-sky (LiquidSkyStatic — no per-frame cost on
         // this scrolling column). The other liquid screens drop in the SAME LiquidScreenSky() slot verbatim.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         HeroCard(
             recovery = recovery,
@@ -322,10 +318,10 @@ private fun HeroCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidPress(interaction)
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -345,7 +341,7 @@ private fun HeroCard(
                     // recovery colour, with the number counting up over it (the Today HeroScoreVessel idiom).
                     // A carried (not-yet-rescored) morning reads dimmed, the Today #802 idiom. Empty (no score)
                     // draws an empty vessel and the centre stack shows the "No Data" token instead of a number.
-                    LiquidVessel(
+                    HeroMeter(
                         value = ((recovery ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
                         tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.chargeColor,
                         animated = animated,
@@ -396,9 +392,8 @@ private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level)
             CountUpText(
                 value = recovery,
                 format = { "${it.roundToInt()}%" },
-                style = NoopType.number(56f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White,
+                style = NoopType.number(56f, weight = FontWeight.Bold),
+                color = Palette.textPrimary,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         } else {
@@ -421,9 +416,9 @@ private fun ReadinessPill(word: String, level: ReadinessEngine.Level) {
         color = tint,
         modifier = Modifier
             .padding(top = 2.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.12f))
-            .border(1.dp, tint.copy(alpha = 0.32f), RoundedCornerShape(999.dp))
+            .border(1.dp, tint.copy(alpha = 0.32f), RectangleShape)
             .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
@@ -459,7 +454,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                     Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = NoopType.overline, color = Palette.effortColor)
                     Spacer(Modifier.size(4.dp))
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                        LiquidVessel(
+                        HeroMeter(
                             value = strainFrac,
                             tint = Palette.effortTint(strainFrac),
                             animated = true,
@@ -468,16 +463,15 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                         CountUpText(
                             value = dayStrain21,
                             format = { String.format(Locale.US, "%.1f", it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(30f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
                 } else {
                     // No scored effort yet: an empty (posed) vessel so the card never reads as broken, with
                     // the honest caption below it, mirroring the empty-hero treatment on Today.
-                    LiquidVessel(
+                    HeroMeter(
                         value = 0.0,
                         tint = Palette.effortColor,
                         animated = false,
@@ -533,7 +527,7 @@ private fun OptimalStat(title: String, recovery: Double?) {
         Text(optimalStrainRangeText(recovery), style = NoopType.number(20f), color = Palette.chargeColor)
         // animated = false matches the Swift call: the stat stack is a read-out, not an instrument, and a
         // posed tube costs nothing per frame.
-        LiquidTube(
+        MeterBar(
             frac = optimalUpperFraction(recovery),
             tint = Palette.chargeColor,
             height = 8.dp,
@@ -577,7 +571,7 @@ private fun SleepCard(
                 onClickLabel = "Open Sleep",
                 onClick = onOpenSleep,
             )
-            .liquidPress(interaction),
+            .pressFeedback(interaction),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -587,7 +581,7 @@ private fun SleepCard(
                 // The sleep-performance ring becomes a liquid VESSEL filled to the performance fraction in the
                 // rest tint, with the number counting up over it (the Today HeroScoreVessel idiom). Empty draws
                 // a posed empty vessel, no number.
-                LiquidVessel(
+                HeroMeter(
                     value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
                     tint = Palette.restColor,
                     animated = sleepPerformance != null,
@@ -598,9 +592,8 @@ private fun SleepCard(
                     CountUpText(
                         value = sleepPerformance,
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(26f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(26f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }

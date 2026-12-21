@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.app.TimePickerDialog
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
@@ -346,10 +347,8 @@ fun SleepScreen(
     // Day-cycle sky backdrop (#698). Default ON. When off, the screen drops the liquid sky and the
     // scaffold paints the plain dark surface canvas instead — the SAME gate the liquid Today honours.
     // SharedPreferences isn't reactive, so it's read once into local state (mirrors iOS @AppStorage).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
     // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
     // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // Morning-journal nudge: once per calendar day, when the freshest night ended within the last
     // 12 hours, invite the user to log how they felt. The shown-day is persisted so the sheet never
@@ -606,10 +605,8 @@ fun SleepScreen(
         // settles into the theme canvas behind the header + hero, bled full-width up behind the status bar
         // via the scaffold's topBackground plumbing. Gated on the day-cycle preference exactly like Today
         // (showDayCycleBackground ? sky : plain canvas). Replaces the classic per-hero scene backdrop.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down
         // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // #65: the transient UNDO banner after a suppressing delete. Restores the deleted row into its
         // ORIGINAL namespace + lifts the tombstone. Mirrors the macOS SleepView sleepUndoBanner.
@@ -1244,9 +1241,9 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
                 // vessel + white count-up number stay crisp. Rounded 26 corner + a faint white hairline give
                 // the frosted-glass edge of the liquid Today heroCard (fill rgba(13,14,20,.80), stroke
                 // white@0.11). Replaces the per-hero night atmosphere (the sky now lives at screen level).
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS)),
+                .clip(RectangleShape)
+                .background(Palette.surfaceRaised)
+                .border(1.dp, Palette.hairline, RectangleShape),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(Metrics.space24),
@@ -1300,7 +1297,7 @@ private fun RestHero(score: Double?, asleepMin: Double?, source: String, overlin
 @Composable
 private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diameter: Dp) {
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
+        HeroMeter(
             value = fraction.coerceIn(0.0, 1.0),
             tint = tint,
             animated = true,
@@ -1312,9 +1309,8 @@ private fun SleepHeroVessel(fraction: Double, value: Double, tint: Color, diamet
         CountUpText(
             value = value,
             format = { it.roundToInt().toString() },
-            style = NoopType.number(numberSp, weight = FontWeight.Bold)
-                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-            color = Color.White,
+            style = NoopType.number(numberSp, weight = FontWeight.Bold),
+            color = Palette.textPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }
@@ -1408,52 +1404,23 @@ private fun Hero(
             // else keeps the honest proportional strip + StageBreakdownRows footer.
             val real = display.realSegments?.takeIf { it.size >= 2 }
             if (real != null) {
-                // #sleep-chart-style: the opt-in FILLED stepped hypnogram when the user selected it AND the
-                // night has real timestamped segments; otherwise the classic per-stage-rows timeline (the
-                // default, unchanged for everyone who doesn't switch).
-                val chartStyle = UnitPrefs.sleepChartStyle(LocalContext.current)
-                val filledSegments = display.hypnogramSegments?.takeIf { it.size >= 2 }
-                if (chartStyle != SleepChartStyle.CLASSIC && filledSegments != null) {
-                    SleepChartCard(
-                        title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                        subtitle = subtitle,
-                        trailing = durationText(s.asleep),
-                        tint = Palette.restColor,
-                        // #1536: the stage LEGEND that used to sit here is gone, and the rows below now
-                        // take the chart's ramp. Those two go together. The legend decoded the hypnogram
-                        // above it, which is real work — but it listed the stages in a different order than
-                        // the rows, and the rows were drawing FIXED theme tokens while the chart drew ramp
-                        // colours, so on Oura/Garmin three things in one card disagreed. Making the rows
-                        // ramp-aware leaves them naming and colouring every stage correctly, which IS the
-                        // key; a separate legend above a correct key is the redundancy that was reported.
-                        footer = { StageBreakdownRows(s) },
-                    ) {
-                        FilledHypnogram(
-                            segments = filledSegments,
-                            onsetTs = windowOnsetTs ?: session?.effectiveStartTs,
-                            wakeTs = windowWakeTs ?: session?.endTs,
-                            filled = chartStyle.isFilled,
-                            )
-                    }
-                } else {
-                    SleepChartCard(
-                        title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                        subtitle = subtitle,
-                        trailing = durationText(s.asleep),
-                        tint = Palette.restColor,
-                        footer = {},
-                    ) {
-                        StageTimeline(
-                            realSegments = real,
-                            s = s,
-                            // #345: the axis spans the WHOLE night. The group hypnogram (#364 seams) runs to
-                            // the group's last wake; labelling the axis off the session fragment's endTs cut
-                            // the clock labels short on a split night.
-                            onsetTs = windowOnsetTs ?: session?.effectiveStartTs,
-                            wakeTs = windowWakeTs ?: session?.endTs,
-                            motionEpochs = motionEpochs,
-                        )
-                    }
+                SleepChartCard(
+                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
+                    subtitle = subtitle,
+                    trailing = durationText(s.asleep),
+                    tint = Palette.restColor,
+                    footer = {},
+                ) {
+                    StageTimeline(
+                        realSegments = real,
+                        s = s,
+                        // #345: the axis spans the WHOLE night. The group hypnogram (#364 seams) runs to
+                        // the group's last wake; labelling the axis off the session fragment's endTs cut
+                        // the clock labels short on a split night.
+                        onsetTs = windowOnsetTs ?: session?.effectiveStartTs,
+                        wakeTs = windowWakeTs ?: session?.endTs,
+                        motionEpochs = motionEpochs,
+                    )
                 }
             } else {
                 SleepChartCard(
@@ -2115,7 +2082,7 @@ private fun StageTimelineRow(
 ) {
     val segColor = if (dimmed) Palette.textTertiary.copy(alpha = 0.55f) else color
     val pctColor = if (dimmed) Palette.textTertiary else color
-    val shape = RoundedCornerShape(Metrics.stageRowCorner)
+    val shape = RectangleShape
     Column(
         verticalArrangement = Arrangement.spacedBy(Metrics.space6),
         modifier = Modifier
@@ -2164,8 +2131,7 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color) {
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
 
-        val trackRadius = CornerRadius(Metrics.stageSegCorner.toPx(), Metrics.stageSegCorner.toPx())
-        drawRoundRect(color = Palette.surfaceInset, size = Size(w, h), cornerRadius = trackRadius)
+        drawRect(color = Palette.surfaceInset, size = Size(w, h))
         clipRect(0f, 0f, w, h) {
             val step = 6.dp.toPx()
             var x = -h
@@ -2181,16 +2147,14 @@ private fun StageRowTrack(spans: List<Pair<Float, Float>>, color: Color) {
         }
 
         val minW = Metrics.stageSegMinWidth.toPx()
-        val segRadius = CornerRadius(Metrics.stageSegCorner.toPx(), Metrics.stageSegCorner.toPx())
         spans.forEach { (fracStart, fracWidth) ->
             if (!fracStart.isFinite() || !fracWidth.isFinite() || fracWidth <= 0f) return@forEach
             val segW = maxOf(w * fracWidth, minW).coerceAtMost(w)
             val x0 = (w * fracStart).coerceIn(0f, w - segW)
-            drawRoundRect(
+            drawRect(
                 color = color,
                 topLeft = Offset(x0, 0f),
                 size = Size(segW, h),
-                cornerRadius = segRadius,
             )
         }
     }

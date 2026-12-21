@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Add
@@ -130,8 +131,6 @@ fun DevicesScreen(
     // Liquid sky backdrop gate — the SAME "Day-cycle background" preference the liquid Today honours (#698,
     // default ON). Off falls back to the flat dark canvas, so the setting governs every liquid screen alike.
     val context = LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
 
     // The current device list, reloaded after each registry op. Null while the first read is in flight.
     var devices by remember { mutableStateOf<List<PairedDeviceRow>?>(null) }
@@ -179,10 +178,8 @@ fun DevicesScreen(
         // into the flat canvas behind the top of the screen so the frosted device cards float over it. The
         // static sky (LiquidSkyStatic inside the helper) carries no per-frame cost on this scrolling list.
         // Gated on the same "Day-cycle background" setting as Today; off passes null for the plain canvas.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // #802: the re-pair guide belongs HERE too, not only on Live. A strap that connects but never
         // finishes bonding leaves the user on this screen — it is where you go to fix a device — while the
@@ -194,8 +191,8 @@ fun DevicesScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                        .background(Palette.surfaceRaised, RectangleShape)
+                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RectangleShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
@@ -676,7 +673,7 @@ private fun StrapSwitcher(devices: List<PairedDeviceRow>, onSelect: (PairedDevic
     // #1300: a compact segmented switcher over the paired straps. The active one is highlighted; tapping
     // another opens the SAME "Make active?" confirmation the per-card action uses (via switchTarget) — no
     // accidental switch, history preserved. Switching-not-combining: scores stay single-owner-per-day.
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         devices.forEach { device ->
             val isActive = device.status == DeviceStatus.active.name
@@ -770,7 +767,7 @@ private fun DeviceCard(
     val interaction = remember { MutableInteractionSource() }
     val cardModifier = Modifier
         .alpha(if (dimmed) 0.6f else 1f)
-        .liquidPress(interaction)
+        .pressFeedback(interaction)
         .clickable(
             interactionSource = interaction,
             indication = null,
@@ -879,9 +876,9 @@ private fun DeviceCard(
         Box(
             modifier = cardModifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-                .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-                .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                .clip(RectangleShape)
+                .background(Palette.surfaceRaised)
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .padding(18.dp),
         ) {
             body()
@@ -910,7 +907,7 @@ private fun BatteryTube(pct: Int) {
         modifier = Modifier.semantics { contentDescription = uiString(R.string.l10n_devices_screen_battery_clamped_2494c8c9, clamped) },
     ) {
         Text(uiString(R.string.l10n_devices_screen_battery_4a9be042), style = NoopType.footnote, color = Palette.textTertiary)
-        LiquidTube(
+        MeterBar(
             frac = clamped / 100.0,
             tint = Palette.accent,
             animated = false,
@@ -1620,7 +1617,7 @@ private fun PickActiveDialog(
                         color = Palette.accent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RectangleShape)
                             .clickable { onPick(device) }
                             .padding(vertical = 10.dp),
                     )
@@ -1654,7 +1651,7 @@ internal fun SignalBars(rssi: Int) {
                 modifier = Modifier
                     .width(3.dp)
                     .height((6 + i * 3).dp)
-                    .clip(RoundedCornerShape(1.dp))
+                    .clip(RectangleShape)
                     .background(if (i < level) Palette.accent else Palette.hairlineStrong),
             )
         }

@@ -119,24 +119,10 @@ internal fun vitalBaseline(key: String, readings: List<VitalReading>): Double? {
 }
 
 /**
- * Whether this screen draws BARS rather than a line. Steps are the one domain override; every other
- * vital keeps the user's chart-style setting unchanged.
- *
- * #2011 chose bars per METRIC instead, forcing them for the daily scores because a line asserts continuity
- * between points and a daily score never travelled between its readings. The reasoning holds, but the rule
- * did not: this screen had never consulted the setting at all, so the override made a chosen `LINE` draw
- * bars anyway. It also left the inverse broken in the other direction, where a chosen `BAR` still got lines
- * here for every metric outside those three.
- *
- * Steps are discrete counts and their shared density contract requires daily, weekly or monthly bars.
- * For every other metric Trends already applies the same preference ([TrendsScreen] reads it too), so a
- * detail chart reached from a Today ring agrees with the trend chart rather than contradicting it.
- *
- * No source-specific key participates: the Android detail key represents the fachliche steps metric after
- * source resolution, so WHOOP, imports and estimates all receive the same chart contract.
+ * Whether this screen draws BARS rather than a line. Steps are discrete daily counts and keep bars;
+ * every other vital uses the standard line chart.
  */
-internal fun vitalChartIsBars(key: String, style: TrendChartStyle): Boolean =
-    key == "steps_est" || style == TrendChartStyle.BAR
+internal fun vitalChartIsBars(key: String): Boolean = key == "steps_est"
 
 /**
  * One slot per DAY across the window, rather than one per reading.

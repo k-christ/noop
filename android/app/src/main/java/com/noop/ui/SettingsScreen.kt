@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -102,7 +103,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -530,10 +530,6 @@ fun SettingsScreen(
     // Fixes a baseline poisoned by a bad first week (worn sick, or early nights that anchored too high).
     var showRecalibrateConfirm by remember { mutableStateOf(false) }
 
-    // Steps-estimate calibration screen (WHOOP 4.0), reached from the Profile card's "Steps estimate"
-    // tap-through. Mirrors the macOS StepsCalibrationSheet: honest explainer + current fit + a recent
-    // estimated-vs-phone table + a manual coefficient override. Full-screen Dialog like the guide above.
-    var showStepsCalibration by remember { mutableStateOf(false) }
     var dayCycleMode by remember { mutableStateOf(NoopPrefs.dayCycleMode(context)) }
 
     // Whether the "Advanced" disclosure (experimental probes, diagnostics, raw-sensor export, Trends
@@ -640,8 +636,6 @@ fun SettingsScreen(
     }
     val distanceUnitSystem = UnitPrefs.resolveDistance(unitSystem, distanceSystemRaw)
     var clockFormat by remember { mutableStateOf(ClockPrefs.preference(context)) }   // #1821
-    // #2346: gauge numeral weight, mirrored locally so the pill is live; AppearancePrefs is the store.
-    var gaugeNumerals by remember { mutableStateOf(AppearancePrefs.gaugeNumerals) }
     var temperatureRaw by remember {
         mutableStateOf(NoopPrefs.of(context).getString(NoopPrefs.KEY_TEMPERATURE_UNIT, "") ?: "")
     }
@@ -652,38 +646,19 @@ fun SettingsScreen(
     // Display-only; the stored value never changes. Mirrors into local state like the toggles above.
     var effortScale by remember { mutableStateOf(UnitPrefs.effortScale(context)) }
 
-    // Theme (System / Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
+    // Theme (Light / Dark) — drives NoopTheme; AppearancePrefs mirrors it in snapshot state.
     var themeMode by remember { mutableStateOf(AppearancePrefs.mode) }
     // App language owns the process resource locale; changing it recreates this Activity below so every
     // composable and non-composable resource lookup switches together.
     var appLanguage by remember { mutableStateOf(AppLanguagePrefs.selected(context)) }
-    // Chart colours (Titanium / Classic) — re-colours gauges + charts; ChartStylePrefs mirrors it live.
-    var chartStyle by remember { mutableStateOf(ChartStylePrefs.style) }
-    // Chrome accent (Mint / WHOOP Blue / Custom) — chrome only; AccentPrefs mirrors it in snapshot state.
+    // Chrome accent preset — AccentPrefs mirrors it in snapshot state.
     var accentColor by remember { mutableStateOf(AccentPrefs.color) }
-    var accentCustomHex by remember { mutableStateOf(AccentPrefs.customHex) }
-    // Trend charts (Line / Bar) — flips the Trends tab between the gradient line and value-ramp bars.
-    // Display-only; SharedPreferences isn't reactive, so mirror into local state and persist on select.
-    var trendChartStyle by remember { mutableStateOf(UnitPrefs.trendChartStyle(context)) }
-    var sleepChartStyle by remember { mutableStateOf(UnitPrefs.sleepChartStyle(context)) }
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
     var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
-    // Ring vs vessel gauges on Today (#2311 follow-up), default ON (rings). Unlike quietMotion directly
-    // above, this one is NOT live: Today reads it on entry, like the other Today-screen display toggles.
-    var todayRingGauges by remember { mutableStateOf(NoopPrefs.todayRingGauges(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
-    // Day-cycle background (#698) — the time-of-day scene behind Today. Default ON. SharedPreferences
-    // isn't reactive, so the Switch mirrors into local state; TodayScreen reads the same pref on entry.
-    var showDayCycleBackground by remember { mutableStateOf(NoopPrefs.showDayCycleBackground(context)) }
-    // "Sky behind cards" (opt-in, default OFF) — extend the day-cycle sky behind the whole Today scroll so
-    // Card transparency reveals it under every card. Mirrors into local state; TodayScreen reads on entry.
-    var skyBehindCards by remember { mutableStateOf(NoopPrefs.skyBehindCards(context)) }
-    // Card-surface opacity (0f = clear, 1f = solid), for the "Card transparency" slider. Live-previews via
-    // CardAppearance; saved on release.
-    var cardOpacity by remember { mutableStateOf(NoopPrefs.cardOpacityPercent(context) / 100f) }
 
     // CSV export — the 4-CSV WHOOP-format zip NOOP's own importer re-imports.
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -729,37 +704,9 @@ fun SettingsScreen(
         }
     }
 
-    // Custom background image (#custom-background) — two sources per the design: the modern Photo Picker
-    // (no storage permission) and the system file browser ("Browse"). Both read the bytes ONCE, downscale
-    // + persist a private JPEG off the main thread via BackgroundImageStore, which flips the live backdrop
-    // on every tab. We copy immediately, so no persistable-Uri grant is needed for the file source.
-    val setBackgroundFromUri: (Uri) -> Unit = { uri ->
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) { BackgroundImageStore.setImageFromUri(context, uri) }
-            if (!ok) {
-                Toast.makeText(context, "Couldn't use that image. Try another.", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    val backgroundPhotoLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> if (uri != null) setBackgroundFromUri(uri) }
-    val backgroundFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri -> if (uri != null) setBackgroundFromUri(uri) }
-
     ScreenScaffold(
         title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
         subtitle = "Your numbers, your strap, and how poop works. All on this phone.",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day sky settles
-        // into the theme canvas behind the top of the list, exactly like the liquid Today. This is a long,
-        // scroll-heavy list with NO hero gauge, so the liquid finish here is just the sky + liquidPress on
-        // the tappable rows. Gated on the same day-cycle background pref Today reads, so turning that off
-        // returns Settings to the plain dark canvas too.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Read the revision counter so every profile write recomposes this subtree
         // (SharedPreferences is not observable; `mutate` bumps `rev` after each write).
@@ -1057,8 +1004,8 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .liquidPress(stepsRowInteraction)
+                        .clip(RectangleShape)
+                        .pressFeedback(stepsRowInteraction)
                         .clickable(
                             interactionSource = stepsRowInteraction,
                             indication = null,
@@ -1320,58 +1267,13 @@ fun SettingsScreen(
                 )
             }
             SettingsRowDivider()
-            // #2346: how heavy the numeral over a gauge is drawn. A reporter found the Today gauges "too
-            // much in your face"; bold display numerals are the house style on BOTH platforms, so this is
-            // a preference rather than a defect and Bold stays the default. Only the WEIGHT is offered:
-            // the size is pinned to the iOS ratio and is not a per-platform knob. Twin of the Apple row.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_gauge_numbers_db0d45e3)) {
-                SegmentedPillControl(
-                    items = listOf(GaugeNumeralStyle.BOLD, GaugeNumeralStyle.SOFT),
-                    selection = gaugeNumerals,
-                    label = {
-                        when (it) {
-                            GaugeNumeralStyle.BOLD -> uiString(R.string.l10n_settings_screen_bold_19e07430)
-                            GaugeNumeralStyle.SOFT -> uiString(R.string.l10n_settings_screen_softer_9edfeba1)
-                        }
-                    },
-                    onSelect = {
-                        gaugeNumerals = it
-                        AppearancePrefs.setGaugeNumerals(context, it)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Theme presets — one-tap bundles coordinating accent + chart world + backdrop + card opacity.
-            // Derived (no stored value): tweaking any control below flips this to Custom.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_preset)) {
-                ThemePresetDropdown(
-                    current = ThemePreset.matching(
-                        accentColor, chartStyle, showDayCycleBackground, (cardOpacity * 100).roundToInt(),
-                    ),
-                    onSelect = { p ->
-                        val accent = p.accent
-                        val chart = p.chart
-                        if (accent != null && chart != null) {
-                            accentColor = accent
-                            chartStyle = chart
-                            showDayCycleBackground = p.backdrop
-                            cardOpacity = p.cardOpacity / 100f
-                            AccentPrefs.setColor(context, accent)
-                            ChartStylePrefs.set(context, chart)
-                            NoopPrefs.setShowDayCycleBackground(context, p.backdrop)
-                            NoopPrefs.setCardOpacityPercent(context, p.cardOpacity)
-                        }
-                    },
-                )
-            }
             SettingsRowDivider()
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_theme_a797e309)) {
                 SegmentedPillControl(
-                    items = listOf(AppearanceMode.SYSTEM, AppearanceMode.LIGHT, AppearanceMode.DARK),
+                    items = listOf(AppearanceMode.LIGHT, AppearanceMode.DARK),
                     selection = themeMode,
                     label = {
                         when (it) {
-                            AppearanceMode.SYSTEM -> uiString(R.string.settings_language_system)
                             AppearanceMode.LIGHT -> uiString(R.string.settings_theme_light)
                             AppearanceMode.DARK -> uiString(R.string.settings_theme_dark)
                         }
@@ -1382,30 +1284,10 @@ fun SettingsScreen(
                     },
                 )
             }
-            SettingsRowDivider()   // #79 parity: the hairline every other section has between FormRows (Android rows
-                           // were already 16dp-spaced, unlike iOS where they touched — this matches both)
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_chart_colours_525f4a37)) {
-                // Titanium = brand gold/amber/blue ramps; Classic = throwback red→green readiness scale
-                // (cool→hot zones, green→red stress). Re-colours every gauge/chart, in both schemes.
-                SegmentedPillControl(
-                    items = listOf(ChartStyle.TITANIUM, ChartStyle.CLASSIC),
-                    selection = chartStyle,
-                    label = {
-                        if (it == ChartStyle.CLASSIC) uiString(R.string.settings_chart_classic)
-                        else uiString(R.string.settings_chart_default)
-                    },
-                    onSelect = { style ->
-                        chartStyle = style
-                        ChartStylePrefs.set(context, style)
-                    },
-                )
-            }
             SettingsRowDivider()
-            // Chrome accent colour — links/buttons/selection tint only. The recovery/strain/sleep DATA
-            // colours follow "Chart colours", never this. Custom reveals RGB sliders.
             SettingsFormRow(label = uiString(R.string.l10n_settings_screen_accent)) {
                 SegmentedPillControl(
-                    items = listOf(AccentColor.MINT, AccentColor.WHOOP_BLUE, AccentColor.CUSTOM),
+                    items = AccentColor.entries,
                     selection = accentColor,
                     label = { it.label },
                     onSelect = { c ->
@@ -1414,63 +1296,6 @@ fun SettingsScreen(
                     },
                 )
             }
-            if (accentColor == AccentColor.CUSTOM) {
-                SettingsRowDivider()
-                AccentCustomPicker(
-                    hex = accentCustomHex,
-                    onHexChange = { hex ->
-                        accentCustomHex = hex
-                        AccentPrefs.setCustomHex(context, hex)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Trend chart style (line vs bar). Display-only: flips the Trends tab's charts between the
-            // gradient line and value-ramp bars. The plotted data is identical either way.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_trend_charts_19085c81)) {
-                SegmentedPillControl(
-                    items = listOf(TrendChartStyle.LINE, TrendChartStyle.BAR),
-                    selection = trendChartStyle,
-                    label = {
-                        if (it == TrendChartStyle.BAR) uiString(R.string.settings_trend_bars)
-                        else uiString(R.string.settings_trend_line)
-                    },
-                    onSelect = { style ->
-                        trendChartStyle = style
-                        UnitPrefs.setTrendChartStyle(context, style)
-                    },
-                )
-            }
-            SettingsRowDivider()
-            // Sleep chart style (#sleep-chart-style). Display-only: "Classic" keeps the per-stage-rows
-            // timeline; "Filled" swaps the Sleep tab's stage chart for a single stepped hypnogram with the
-            // stages stacked by depth and each column filled to the baseline. Same data either way; this only
-            // changes the drawing, and it falls back to Classic on a night with no timestamped segments.
-            // A full-width (adaptsToAvailableWidth) control can't share a SettingsFormRow's single line with
-            // a beside-label: it fills the width and starves the weighted label to a tall wrapped sliver,
-            // ballooning the row (the #1129 gap). Stack it — label on its own line, equal-width segments
-            // below — which is how a full-width segmented control is meant to be laid out.
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("Sleep chart", style = NoopType.body, color = Palette.textPrimary)
-                SegmentedPillControl(
-                    items = listOf(SleepChartStyle.CLASSIC, SleepChartStyle.FILLED),
-                    selection = sleepChartStyle,
-                    label = { if (it == SleepChartStyle.FILLED) "Fill" else "Classic" },
-                    onSelect = { style ->
-                        sleepChartStyle = style
-                        UnitPrefs.setSleepChartStyle(context, style)
-                    },
-                    // Three segments share the row width equally so the labels can't widen the card past
-                    // the screen (the component's own guidance for longer option sets).
-                    adaptsToAvailableWidth = true,
-                )
-            }
-            // In-app "Reduce motion in poop" (#941) — parity with the Apple quiet-motion toggle. Poses every
-            // looping surface still via the third rememberPoseStill() signal. (SettingsRowDivider, not the
-            // file-private RowDivider used elsewhere, which isn't visible here.)
             SettingsRowDivider()
             SettingsToggleRow(
                 title = uiString(R.string.l10n_settings_screen_reduce_motion_in_noop_59a6180d),
@@ -1481,373 +1306,6 @@ fun SettingsScreen(
                     NoopPrefs.setQuietMotion(context, it)
                 },
             )
-
-            // Which gauge Today draws (#2311 follow-up). Sits with the display toggles rather than in an
-            // experimental section: neither option is a prototype, one replaced the other. Like the
-            // day-cycle background below, the pref is read when Today is entered.
-            SettingsRowDivider()
-            SettingsToggleRow(
-                title = uiString(R.string.l10n_settings_screen_ring_gauges_on_today_7a532de2),
-                detail = uiString(R.string.l10n_settings_screen_off_returns_the_liquid_vessels_6bb9236e),
-                checked = todayRingGauges,
-                onCheckedChange = {
-                    todayRingGauges = it
-                    NoopPrefs.setTodayRingGauges(context, it)
-                },
-            )
-
-            // Day-cycle background (#698): the time-of-day scene behind Today. On by default. Off swaps it
-            // for a plain dark canvas for people who find the moving scene distracting. Takes effect next
-            // time Today is opened (the pref is read once on entry, like the other Today-screen toggles).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_day_cycle_background_8c254f01),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_shows_a_soft_sunrise_day_dusk_2d20b417),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    checked = showDayCycleBackground,
-                    onCheckedChange = {
-                        showDayCycleBackground = it
-                        NoopPrefs.setShowDayCycleBackground(context, it)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Sky behind cards (opt-in): extend the day-cycle sky behind the WHOLE Today scroll so the Card
-            // transparency slider reveals it under every card, not just the hero. Off = the sky stays a top
-            // band and lower cards fade toward the flat canvas. Needs the day-cycle background to be on.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_sky_behind_cards_efbe5cb8),
-                        style = NoopType.subhead,
-                        color = if (showDayCycleBackground) Palette.textPrimary else Palette.textTertiary,
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_extends_the_sky_behind_the_whole_39bb82cc),
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    enabled = showDayCycleBackground,
-                    checked = skyBehindCards && showDayCycleBackground,
-                    onCheckedChange = {
-                        skyBehindCards = it
-                        NoopPrefs.setSkyBehindCards(context, it)
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Transparent cards (#custom-background): a quick on/off over the SAME cardOpacityPercent —
-            // no separate pref, so it stays in lock-step with the slider below. Off = solid (100%); on =
-            // a sensible see-through default the slider then fine-tunes. Lets the custom background (or the
-            // sky) show through the cards. `checked` is derived from the opacity, so dragging the slider
-            // to solid flips this off automatically.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Transparent cards", style = NoopType.subhead, color = Palette.textPrimary)
-                    Text(
-                        "Let the background show through every card. Tune how much just below.",
-                        style = NoopType.footnote,
-                        color = Palette.textTertiary,
-                    )
-                }
-                Switch(
-                    checked = cardOpacity < 1f,
-                    onCheckedChange = { on ->
-                        cardOpacity = if (on) { if (cardOpacity >= 1f) 0.7f else cardOpacity } else 1f
-                        CardAppearance.opacity = cardOpacity
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Palette.surfaceBase,
-                        checkedTrackColor = Palette.accent,
-                        uncheckedThumbColor = Palette.textSecondary,
-                        uncheckedTrackColor = Palette.surfaceInset,
-                        uncheckedBorderColor = Palette.hairline,
-                    ),
-                )
-            }
-
-            // Card transparency: scale every frosted card's glass toward the background. Live-preview (the
-            // cards on THIS screen update as you drag) via CardAppearance; saved on release. Default solid.
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        uiString(R.string.l10n_settings_screen_card_transparency_c5c7b4f3),
-                        style = NoopType.subhead,
-                        color = Palette.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        uiString(R.string.l10n_settings_screen_1f_cardopacity_100_toint_51f10397, ((1f - cardOpacity) * 100).toInt()),
-                        style = NoopType.number(15f),
-                        color = Palette.accent,
-                    )
-                }
-                Text(
-                    uiString(R.string.l10n_settings_screen_how_see_through_the_cards_heart_436105b9),
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                )
-                Slider(
-                    // The slider shows TRANSPARENCY (0 = solid, 1 = fully clear); we store the OPACITY.
-                    value = 1f - cardOpacity,
-                    onValueChange = { t ->
-                        cardOpacity = 1f - t
-                        CardAppearance.opacity = cardOpacity   // live preview on every card on-screen
-                    },
-                    onValueChangeFinished = {
-                        NoopPrefs.setCardOpacityPercent(context, (cardOpacity * 100).toInt())
-                    },
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Palette.accent,
-                        activeTrackColor = Palette.accent,
-                        inactiveTrackColor = Palette.surfaceInset,
-                    ),
-                )
-            }
-        }
-
-        // The bar's own card. These four options are all about one piece of app-shell chrome, and living
-        // among the theme controls in Appearance meant two of them sat between unrelated rows while the
-        // other two had nowhere to go. Grouped, the size and transparency read as what they are: choices
-        // about the same bar the toggles above them move and hide.
-        SettingsCard(
-            icon = Icons.Filled.ViewAgenda,
-            title = uiString(R.string.l10n_settings_screen_bottom_bar_f84098a9),
-            blurb = uiString(R.string.l10n_settings_screen_how_the_navigation_bar_looks_f186b099),
-        ) {
-            // #1836: which bottom-bar layout to draw. Default OFF — the shipped reserved slot. The
-            // overlay lets a screen's own backdrop show through the bar's glass, which is what it was
-            // built for, but it is app-shell layout no test can judge, so it ships switchable.
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_bottom_bar_overlay_f257c96f)) {
-                Switch(
-                    checked = BottomBarStyleStore.overlay,
-                    onCheckedChange = { BottomBarStyleStore.set(context, it) },
-                )
-            }
-            SettingsRowDivider()
-            // #1839: hide the bar while scrolling down, bring it back on scrolling up. Only does anything
-            // with the overlay on, because in the slot layout the space is reserved and hiding the bar
-            // would leave an empty band — so the row is disabled rather than silently inert.
-            // Reduce Motion pins the bar visible (a bar that vanishes without animation reads as a
-            // glitch), so with it on the toggle would flip and change nothing. A switch that silently
-            // does nothing is worse than one that is plainly unavailable, so it greys out for the same
-            // reason it does without the overlay.
-            val autoHideAvailable = BottomBarStyleStore.overlay && !rememberReduceMotion()
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_hide_bar_when_scrolling_b077d9f3)) {
-                Switch(
-                    checked = BottomBarStyleStore.autoHide,
-                    enabled = autoHideAvailable,
-                    onCheckedChange = { BottomBarStyleStore.setAutoHide(context, it) },
-                )
-            }
-            // Reaching either control below means scrolling DOWN, which auto-hide reads as "hide the
-            // bar" - so a change made here landed on a bar the user could not see, and neither a slider
-            // drag nor a menu pick is a scroll, so nothing brought it back.
-            //
-            // Keyed on what the bar LOOKS like rather than on either control, so one rule covers both: a
-            // drag restarts this every frame and stays pinned throughout, a menu pick fires it once, and
-            // either way the bar is held a moment longer so the result is visible after the finger lifts.
-            LaunchedEffect(BottomBarStyleStore.scale, BottomBarStyleStore.opacityStep) {
-                BottomBarStyleStore.pinPreview(true)
-                delay(1_500)
-                BottomBarStyleStore.pinPreview(false)
-            }
-            SettingsRowDivider()
-            // Size. A dropdown of fixed multipliers rather than a slider: these are the sizes worth
-            // having, and a continuous control here mostly produces sizes a user cannot tell apart.
-            var sizeMenuOpen by remember { mutableStateOf(false) }
-            SettingsFormRow(label = uiString(R.string.l10n_settings_screen_bar_size_2304bfbb)) {
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable { sizeMenuOpen = true }
-                            .background(Palette.surfaceInset)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(scaleLabel(BottomBarStyleStore.scale), style = NoopType.subhead,
-                             color = Palette.textPrimary)
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null,
-                             tint = Palette.textSecondary)
-                    }
-                    DropdownMenu(expanded = sizeMenuOpen, onDismissRequest = { sizeMenuOpen = false }) {
-                        BOTTOM_BAR_SCALES.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(scaleLabel(option), color = Palette.textPrimary) },
-                                onClick = {
-                                    sizeMenuOpen = false
-                                    BottomBarStyleStore.setScale(context, option)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            SettingsRowDivider()
-            // Transparency, in the eight steps the store defines. The slider writes on every change so the
-            // bar updates live underneath the sheet - the whole point is seeing it against your own screen.
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(uiString(R.string.l10n_settings_screen_bar_transparency_3f648fbb), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(uiString(R.string.l10n_settings_screen_how_see_through_the_bar_is_ddb0c208), style = NoopType.footnote, color = Palette.textTertiary)
-                Slider(
-                    value = BottomBarStyleStore.opacityStep.toFloat(),
-                    // Live while dragging, persisted once on release: a drag emits a value per frame, and
-                    // writing each one records a decision the user makes once. Rounded, not truncated -
-                    // the snapped value can arrive as 5.9999998, which truncation would read as step 5.
-                    onValueChange = { BottomBarStyleStore.previewOpacityStep(it.roundToInt()) },
-                    onValueChangeFinished = {
-                        BottomBarStyleStore.setOpacityStep(context, BottomBarStyleStore.opacityStep)
-                    },
-                    valueRange = MIN_OPACITY_STEP.toFloat()..MAX_OPACITY_STEP.toFloat(),
-                    // Compose counts the stops BETWEEN the ends, so N notches is N-2. Derived, not
-                    // written out, so changing the notch count cannot leave this line disagreeing with it.
-                    steps = MAX_OPACITY_STEP - MIN_OPACITY_STEP - 1,
-                    colors = SliderDefaults.colors(
-                        thumbColor = Palette.accent,
-                        activeTrackColor = Palette.accent,
-                    ),
-                )
-            }
-        }
-        // --- Background image (#custom-background) ---
-        // An optional custom photo drawn full-bleed behind EVERY tab (including More), in place of the
-        // day-cycle sky (precedence: image > sky > flat canvas). Pick from Photos or Browse the files; the
-        // image is downscaled + kept on this phone only (NOOP is offline, so it's never uploaded), and left
-        // Stored only on this phone, like the avatar. Reads BackgroundImageStore snapshot state, so the
-        // controls + the live backdrop update the instant an image is set, removed, or re-scaled.
-        SettingsCard(
-            icon = Icons.Outlined.Image,
-            title = "Background image",
-            blurb = "Optional. Use your own photo behind every tab, in place of the day-cycle sky. " +
-                "Stored only on this phone. Pair it with Transparent cards above to let it show through.",
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                NoopButton(
-                    text = if (BackgroundImageStore.hasImage) "Replace from Photos" else "Choose from Photos",
-                    kind = NoopButtonKind.Secondary,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        backgroundPhotoLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                        )
-                    },
-                )
-                NoopButton(
-                    text = "Browse files",
-                    kind = NoopButtonKind.Secondary,
-                    modifier = Modifier.weight(1f),
-                    onClick = { backgroundFileLauncher.launch(arrayOf("image/*")) },
-                )
-            }
-
-            if (BackgroundImageStore.hasImage) {
-                // Recent presets: tap a thumbnail to re-apply that image + the scaling it was last shown
-                // with. The first (accent-ringed) one is the active background.
-                val recents = BackgroundImageStore.recents
-                if (recents.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Recent", style = NoopType.footnote, color = Palette.textSecondary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            recents.forEachIndexed { i, r ->
-                                BackgroundRecentThumb(
-                                    thumb = BackgroundImageStore.thumbnails.getOrNull(i),
-                                    mode = r.fillMode,
-                                    active = i == 0,
-                                    // Off-main: applyRecent re-decodes the full-size active image.
-                                    onClick = {
-                                        scope.launch { withContext(Dispatchers.IO) { BackgroundImageStore.applyRecent(context, i) } }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-                // Master gate + scaling only make sense once an image exists.
-                SettingsToggleRow(
-                    title = "Show custom background",
-                    detail = "Draw your photo behind every tab, replacing the day-cycle sky.",
-                    checked = BackgroundImageStore.enabled,
-                    onCheckedChange = { BackgroundImageStore.setEnabled(context, it) },
-                )
-                // Scaling label ABOVE a full-width segmented control — NOT a SettingsFormRow. In a
-                // label|control row the adaptsToAvailableWidth pill fills the width and starves the label
-                // to ~0px, which wrapped "Scaling" one letter per line and blew the row up to a tall
-                // empty gap. A stacked label sidesteps that entirely.
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Scaling", style = NoopType.footnote, color = Palette.textSecondary)
-                    SegmentedPillControl(
-                        items = BackgroundFillMode.entries,
-                        selection = BackgroundImageStore.fillMode,
-                        label = { mode ->
-                            when (mode) {
-                                BackgroundFillMode.FILL -> "Fill"
-                                BackgroundFillMode.FIT -> "Fit"
-                                BackgroundFillMode.STRETCH -> "Stretch"
-                                BackgroundFillMode.TILE -> "Tile"
-                            }
-                        },
-                        onSelect = { BackgroundImageStore.setFillMode(context, it) },
-                        // Four segments share the row width equally so the labels can't widen the card.
-                        adaptsToAvailableWidth = true,
-                    )
-                }
-                NoopButton(
-                    text = "Remove image",
-                    kind = NoopButtonKind.Tertiary,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        scope.launch { withContext(Dispatchers.IO) { BackgroundImageStore.clearImage(context) } }
-                    },
-                )
-            }
         }
 
         // --- Strap ---
@@ -2387,10 +1845,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(modelComparisonInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(modelComparisonInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.hairline, RectangleShape)
                         .clickable(
                             interactionSource = modelComparisonInteraction,
                             indication = null,
@@ -3380,10 +2838,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(projectHomeInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(projectHomeInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RectangleShape)
                         .clickable(
                             interactionSource = projectHomeInteraction,
                             indication = null,
@@ -3505,9 +2963,9 @@ fun SettingsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RectangleShape)
                                 .background(Palette.surfaceInset)
-                                .border(1.dp, Palette.accent.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+                                .border(1.dp, Palette.accent.copy(alpha = 0.3f), RectangleShape)
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -3555,10 +3013,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(whatsNewInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(whatsNewInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.hairline, RectangleShape)
                         .clickable(
                             interactionSource = whatsNewInteraction,
                             indication = null,
@@ -3595,10 +3053,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(scoringGuideInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(scoringGuideInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.hairline, RectangleShape)
                         .clickable(
                             interactionSource = scoringGuideInteraction,
                             indication = null,
@@ -3636,10 +3094,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(howNoopWorksInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(howNoopWorksInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.hairline, RectangleShape)
                         .clickable(
                             interactionSource = howNoopWorksInteraction,
                             indication = null,
@@ -3674,9 +3132,9 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), RectangleShape)
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top,
@@ -3715,10 +3173,10 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidPress(supportInteraction)
-                        .clip(RoundedCornerShape(10.dp))
+                        .pressFeedback(supportInteraction)
+                        .clip(RectangleShape)
                         .background(Palette.accent.copy(alpha = 0.10f))
-                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RoundedCornerShape(10.dp))
+                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RectangleShape)
                         .clickable(
                             interactionSource = supportInteraction,
                             indication = null,
@@ -3807,150 +3265,6 @@ fun SettingsScreen(
 
 private const val SUPPORT_EMAIL = "thenoopapp@gmail.com"
 
-/** sRGB [Color] for an HSV triple, via the framework converter (Material3 ships no HSV colour helper). */
-private fun hsvColor(h: Float, s: Float, v: Float): Color =
-    Color(android.graphics.Color.HSVToColor(floatArrayOf(h.coerceIn(0f, 360f), s.coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
-
-/** #accent: the CUSTOM chrome-accent picker — a standard HSV colour picker (a saturation × brightness square
- *  plus a hue rail), the recognisable "colour picker" UX with no third-party dependency. iOS uses the native
- *  SwiftUI `ColorPicker`; this is its Compose counterpart (Material3 ships none). Emits `#RRGGBB` on every
- *  change; the Palette accent updates live via [AccentPrefs]. Shown only when the accent picker is Custom. */
-@Composable
-private fun AccentCustomPicker(hex: String, onHexChange: (String) -> Unit) {
-    // Seed HSV from the current hex once (the picker only mounts while Custom is selected).
-    val seed = remember(Unit) {
-        FloatArray(3).also {
-            val c = AccentColor.parseHex(hex, Color(0xFF149A78))
-            android.graphics.Color.RGBToHSV(
-                (c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt(), it,
-            )
-        }
-    }
-    var hue by remember { mutableStateOf(seed[0]) }    // 0..360
-    var sat by remember { mutableStateOf(seed[1]) }    // 0..1
-    var value by remember { mutableStateOf(seed[2]) }  // 0..1
-    fun emit() {
-        val c = hsvColor(hue, sat, value)
-        onHexChange(
-            String.format("#%02X%02X%02X", (c.red * 255).roundToInt(), (c.green * 255).roundToInt(), (c.blue * 255).roundToInt()),
-        )
-    }
-    val density = LocalDensity.current
-
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Saturation (x) × brightness (y) square, tinted by the current hue.
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, Palette.hairline, RoundedCornerShape(12.dp)),
-        ) {
-            val wPx = constraints.maxWidth.toFloat()
-            val hPx = constraints.maxHeight.toFloat()
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.horizontalGradient(listOf(Color.White, hsvColor(hue, 1f, 1f))))
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            // Consume the down so the vertically-scrolling settings list can't steal a
-                            // drag inside the picker (esp. the square's vertical brightness axis).
-                            val down = awaitFirstDown().also { it.consume() }
-                            fun set(x: Float, y: Float) {
-                                sat = (x / wPx).coerceIn(0f, 1f)
-                                value = (1f - y / hPx).coerceIn(0f, 1f)
-                                emit()
-                            }
-                            set(down.position.x, down.position.y)
-                            drag(down.id) { set(it.position.x, it.position.y); it.consume() }
-                        }
-                    },
-            )
-            Box(
-                Modifier
-                    .offset(
-                        x = with(density) { (sat * wPx).toDp() } - 9.dp,
-                        y = with(density) { ((1f - value) * hPx).toDp() } - 9.dp,
-                    )
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(hsvColor(hue, sat, value))
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-        // Hue rail (0..360°).
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(50)),
-        ) {
-            val wPx = constraints.maxWidth.toFloat()
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.horizontalGradient((0..6).map { hsvColor(it * 60f, 1f, 1f) }))
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            // Consume the down so the vertically-scrolling settings list can't steal a
-                            // drag inside the picker (esp. the square's vertical brightness axis).
-                            val down = awaitFirstDown().also { it.consume() }
-                            fun set(x: Float) {
-                                hue = (x / wPx).coerceIn(0f, 1f) * 360f
-                                emit()
-                            }
-                            set(down.position.x)
-                            drag(down.id) { set(it.position.x); it.consume() }
-                        }
-                    },
-            )
-            Box(
-                Modifier
-                    .offset(x = with(density) { ((hue / 360f) * wPx).toDp() } - 11.dp)
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(hsvColor(hue, 1f, 1f))
-                    .border(2.dp, Color.White, CircleShape),
-            )
-        }
-    }
-}
-
-/** #theme: the theme-PRESET picker — a pill showing the current (derived) preset, opening a menu of the
- *  selectable presets. Picking one writes accent + chart world + backdrop + card opacity at once; the
- *  granular controls below stay available and flip this back to Custom when tweaked. */
-@Composable
-private fun ThemePresetDropdown(current: ThemePreset, onSelect: (ThemePreset) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .clickable { expanded = true }
-                .background(Palette.surfaceInset)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(current.label, style = NoopType.subhead, color = Palette.textPrimary)
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Palette.textSecondary)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ThemePreset.selectable.forEach { p ->
-                DropdownMenuItem(
-                    text = { Text(p.label, color = Palette.textPrimary) },
-                    onClick = {
-                        expanded = false
-                        onSelect(p)
-                    },
-                )
-            }
-        }
-    }
-}
-
 /** Compose may provide a themed ContextWrapper rather than the Activity directly. */
 private fun Context.hostingActivity(): Activity? {
     var current: Context = this
@@ -3959,53 +3273,4 @@ private fun Context.hostingActivity(): Activity? {
         current = current.baseContext
     }
     return current as? Activity
-}
-
-/** One recent-background preset: a small cropped thumbnail (accent-ringed when active) over its fill-mode
- *  label. Tapping re-applies that image + scaling via [BackgroundImageStore.applyRecent]. */
-@Composable
-private fun BackgroundRecentThumb(
-    thumb: ImageBitmap?,
-    mode: BackgroundFillMode,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(shape)
-                .border(
-                    width = if (active) 2.dp else 1.dp,
-                    color = if (active) Palette.accent else Palette.hairline,
-                    shape = shape,
-                )
-                .clickable(onClick = onClick),
-        ) {
-            if (thumb != null) {
-                Image(
-                    bitmap = thumb,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(Palette.surfaceInset))
-            }
-        }
-        Text(
-            text = when (mode) {
-                BackgroundFillMode.FILL -> "Fill"
-                BackgroundFillMode.FIT -> "Fit"
-                BackgroundFillMode.STRETCH -> "Stretch"
-                BackgroundFillMode.TILE -> "Tile"
-            },
-            style = NoopType.caption,
-            color = if (active) Palette.accent else Palette.textTertiary,
-        )
-    }
 }

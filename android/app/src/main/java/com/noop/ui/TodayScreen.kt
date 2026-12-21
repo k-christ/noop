@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,8 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
@@ -705,10 +705,8 @@ fun TodayScreen(
     // Day-cycle scene backdrop (#698). Default ON. When off, Today drops the SceneScreenBackground and
     // the scaffold paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so
     // this is read once into local state (mirrors iOS @AppStorage in TodayView).
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
     // "Sky behind cards" (opt-in, default OFF): extend the day-cycle sky behind the WHOLE scroll so the
     // Card-transparency slider reveals it under every card (no effect when the scene is off). Read once.
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
     var hydrationTotalMl by remember { mutableStateOf(0.0) }
     // #989: `days` only changes on a data refresh, which a hydration write never causes, so the card sat
     // stale after logging a drink until an unrelated sync landed. Keying on the store's mutationSeq too
@@ -1311,9 +1309,7 @@ fun TodayScreen(
         // LiquidScreenSky() slot verbatim.
         // #698, gated on the "Day-cycle background" setting (default ON). Off passes null, so the scaffold
         // paints the plain dark surface canvas instead, mirroring iOS's `showDayCycleBackground ? ... : nil`.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         item {
         // LIQUID Today header (iOS LiquidTodayView.scene parity), a full structural rebuild to mirror the
@@ -1633,10 +1629,10 @@ fun TodayScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
-                                        Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity),
-                                        RoundedCornerShape(LIQUID_HERO_RADIUS),
+                                        Palette.surfaceRaised,
+                                        RectangleShape,
                                     )
-                                    .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+                                    .border(1.dp, Palette.hairline, RectangleShape)
                                     .staggeredAppear(stagger),
                             ) {
                                 ScoreHeroRow(
@@ -2099,7 +2095,7 @@ private fun WorkoutInProgressCard(
         // Return to workout" as a single Button, not five stops; the decorative dot is omitted by clearing
         // child semantics. The whole card is the tap target.
         modifier = Modifier
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onReturn)
             .semantics(mergeDescendants = true) {
                 contentDescription = uiString(R.string.l10n_today_screen_workout_in_progress_sportlabel_elapsed_return_95ce4bda, sportLabel, elapsed, pausedSuffix)
@@ -2111,7 +2107,7 @@ private fun WorkoutInProgressCard(
                 Box(
                     modifier = Modifier
                         .size(Metrics.space8)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(Palette.metricRose)
                         .clearAndSetSemantics {},
                 )
@@ -2205,7 +2201,7 @@ private fun LiveSessionEntryCard(onOpen: () -> Unit) {
     NoopCard(
         tint = teal,
         modifier = Modifier
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .semantics(mergeDescendants = true) {
                 contentDescription = uiString(R.string.l10n_today_screen_title_beta_detail_6b39ae21, title, detail)
@@ -2286,10 +2282,10 @@ private fun RescanDisc(scanning: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(HeaderClusterControl)
-            .liquidPress(interaction)
-            .clip(CircleShape)
-            // The same translucent-white disc its siblings use: part of the header, not a call to action.
-            .background(Color.White.copy(alpha = if (scanning) 0.08f else 0.16f))
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2307,7 +2303,7 @@ private fun RescanDisc(scanning: Boolean, onClick: () -> Unit) {
             // so the same action now looks the same everywhere it appears.
             if (scanning) Icons.Filled.BluetoothSearching else Icons.Filled.Bluetooth,
             contentDescription = null,
-            tint = Color.White.copy(alpha = if (scanning) 0.45f else 1f),
+            tint = if (scanning) Palette.textTertiary else Palette.textPrimary,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -2335,11 +2331,10 @@ private fun CustomizeDisc(onClick: () -> Unit) {
         modifier = Modifier
             // Level with the avatar / + / battery ring (shared size), so the cluster reads as one row.
             .size(HeaderClusterControl)
-            .liquidPress(interaction)
-            .clip(CircleShape)
-            // The same translucent-white disc the + uses, rather than the frosted card surface #2010
-            // reached for: the point is to look like its siblings, not like a call to action.
-            .background(Color.White.copy(alpha = 0.16f))
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2351,7 +2346,7 @@ private fun CustomizeDisc(onClick: () -> Unit) {
         Icon(
             Icons.Filled.Tune,
             contentDescription = null,
-            tint = Color.White,
+            tint = Palette.textPrimary,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -2364,11 +2359,10 @@ private fun QuickActionDisc(onClick: () -> Unit) {
         modifier = Modifier
             // Sit level with the avatar / battery ring in the liquid header cluster (shared size).
             .size(HeaderClusterControl)
-            .liquidPress(interaction)
-            .clip(CircleShape)
-            // A translucent-white disc so the + reads on the day-of-sky like the rest of the liquid cluster,
-            // with a crisp white glyph. Mirrors iOS LiquidAddButton (a "plus" on Circle().fill(.white@0.16)).
-            .background(Color.White.copy(alpha = 0.16f))
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2380,7 +2374,7 @@ private fun QuickActionDisc(onClick: () -> Unit) {
         Icon(
             Icons.Filled.Add,
             contentDescription = null,
-            tint = Color.White,
+            tint = Palette.textPrimary,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -2556,18 +2550,15 @@ private fun LiquidTodayHeader(
         ) {
             Text(
                 dayTitle,
-                // ~28sp Bold rounded, matching iOS `StrandFont.rounded(28)`. A soft shadow so it reads on the
-                // day-of-sky. NoopType.number is the house tabular sans; Bold at 28 is the display day title.
-                style = NoopType.number(28f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.4f), offset = Offset(0f, 1f), blurRadius = 10f)),
-                color = Color.White,
+                style = NoopType.number(28f, weight = FontWeight.Bold),
+                color = Palette.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 humanDate,
-                style = NoopType.caption.copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.35f), offset = Offset(0f, 1f), blurRadius = 8f)),
-                color = Color.White.copy(alpha = 0.78f),
+                style = NoopType.caption,
+                color = Palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2599,7 +2590,7 @@ private fun LiquidTodayHeader(
             Box(
                 modifier = Modifier
                     .size(HeaderClusterControl)
-                    .clip(CircleShape)
+                    .clip(RectangleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -2720,7 +2711,7 @@ private fun ChipCapsule(
             // Match the round header controls' height so the pill sits the same size in the cluster
             // (#1207 follow-up); width stays content-driven. Content centres via the fixed height.
             .height(HeaderClusterControl)
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
             // After the clip, so the ripple stays inside the capsule.
             // onClickLabel rather than a contentDescription: the icon already describes the STATE
@@ -2769,11 +2760,10 @@ private fun LiquidBatteryRing(batteryPct: Double?, isRing: Boolean, onClick: () 
     Box(
         modifier = Modifier
             .size(HeaderClusterControl)
-            .liquidPress(interaction)
-            .clip(CircleShape)
-            // A translucent near-black disc + faint white rim, matching iOS (rgba(10,11,16,.5) + white@.15).
-            .background(Color(red = 10f / 255f, green = 11f / 255f, blue = 16f / 255f, alpha = 0.5f))
-            .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -2789,41 +2779,31 @@ private fun LiquidBatteryRing(batteryPct: Double?, isRing: Boolean, onClick: () 
                 pct < 35 -> Palette.statusWarning
                 else -> Palette.chargeColor
             }
-            Canvas(modifier = Modifier.size(HeaderClusterControl).padding(2.5.dp)) {
-                val strokePx = 3.dp.toPx()
-                val d = size.minDimension - strokePx
-                val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
-                // Track.
-                drawArc(
-                    color = Color.White.copy(alpha = 0.10f),
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = Size(d, d),
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+            Canvas(modifier = Modifier.matchParentSize()) {
+                val pad = 3.dp.toPx()
+                val barH = 3.dp.toPx()
+                val w = size.width - pad * 2f
+                drawRect(
+                    color = Palette.surfaceInset,
+                    topLeft = Offset(pad, size.height - pad - barH),
+                    size = Size(w, barH),
                 )
-                // Fill arc (min 2% so a near-flat battery still shows a cap), clockwise from 12 o'clock.
-                drawArc(
+                drawRect(
                     color = ringColor,
-                    startAngle = -90f,
-                    sweepAngle = (360f * (pct / 100.0).coerceIn(0.02, 1.0)).toFloat(),
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = Size(d, d),
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    topLeft = Offset(pad, size.height - pad - barH),
+                    size = Size(w * (pct / 100.0).coerceIn(0.02, 1.0).toFloat(), barH),
                 )
             }
             Text(
                 uiString(R.string.l10n_today_screen_pct_roundtoint_05ba4549, pct.roundToInt()),
                 style = NoopType.number(9f, weight = FontWeight.Bold),
-                color = Color.White.copy(alpha = 0.9f),
+                color = Palette.textPrimary,
             )
         } else {
             Icon(
                 Icons.AutoMirrored.Filled.BatteryUnknown,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.5f),
+                tint = Palette.textTertiary,
                 modifier = Modifier.size(15.dp),
             )
         }
@@ -2889,9 +2869,8 @@ private fun LiquidWordmark() {
         "poop".forEach { ch ->
             Text(
                 ch.toString(),
-                style = NoopType.number(16f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.25f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White.copy(alpha = 0.5f),
+                style = NoopType.number(16f, weight = FontWeight.Bold),
+                color = Palette.textTertiary,
             )
         }
     }
@@ -2965,7 +2944,7 @@ private fun ScoreHeroRow(
         // iOS parity: the hero rings float DIRECTLY on the SCREEN-level day-cycle scene (the scaffold's
         // topBackground), not on any per-hero atmosphere or the old scenic indigo gradient, matching
         // TodayView, which moved the scene to a screen-level SceneScreenBackground and dropped the
-        // per-hero scene/ScenicHeroBackground.
+        // per-hero backdrop.
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3176,12 +3155,12 @@ private fun HeroRingColumn(
     ) {
         if (onRingTap != null) {
             // liquidPress on the tappable Charge ring so it settles inward on press. Same interactionSource
-            // on the clickable + press. No CircleShape clip — the GlowRing is already round, and the clip
+            // on the clickable + press. No RectangleShape clip — the GlowRing is already round, and the clip
             // cut the outer bloom off at the arc edge (visible as a hard ring boundary on the hero row).
             val ringInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .liquidPress(ringInteraction)
+                    .pressFeedback(ringInteraction)
                     .clickable(
                         interactionSource = ringInteraction,
                         indication = null,
@@ -3206,7 +3185,7 @@ private fun HeroRingColumn(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
+                .clip(RectangleShape)
                 .clickable { onInfo() }
                 .padding(vertical = Metrics.space2),
             contentAlignment = Alignment.Center,
@@ -3303,54 +3282,17 @@ private fun HeroScoreVessel(
     // selectable again the forwarding has to come back, for that rendering only.
     onTap: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
-    val ringGauges = remember { NoopPrefs.todayRingGauges(context) }
-    if (ringGauges) {
-        GlowRing(
-            fraction = fraction.coerceIn(0.0, 1.0).toFloat(),
-            value = value,
-            color = tint,
-            diameter = diameter,
-            lineWidth = diameter * 0.10f,
-            modifier = modifier,
-            showsLabel = showsValue,
-            format = format,
-            targetRange = targetRange,
-        )
-    } else Box(modifier = modifier.size(diameter), contentAlignment = Alignment.Center) {
-        LiquidVessel(
-            value = fraction.coerceIn(0.0, 1.0),
-            tint = tint,
-            animated = animated,
-            modifier = Modifier.size(diameter),
-            onTap = onTap,
-        )
-        if (showsValue) {
-            // Count-up number over the vessel — white, tabular, a soft shadow for legibility, hit-transparent
-            // so the tap reaches the vessel (splash). Size ≈ diameter × 0.27 (iOS 96→26 ratio), capped.
-            val numberSp = (diameter.value * 0.27f).coerceIn(20f, 30f)
-            CountUpText(
-                value = value,
-                format = format,
-                // #2346: the weight follows the Appearance preference. BOLD is the shipped look and the
-                // default, so nothing moves unless someone asks; SOFT falls back to `NoopType.number`'s
-                // own default, the weight every other number in the app already uses. The SIZE is not a
-                // preference: it is pinned to the iOS 96-to-26 ratio a few lines up, and moving one
-                // platform alone would break that.
-                style = NoopType.number(
-                    numberSp,
-                    weight = if (AppearancePrefs.gaugeNumerals == GaugeNumeralStyle.SOFT) {
-                        FontWeight.SemiBold
-                    } else {
-                        FontWeight.Bold
-                    },
-                )
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        }
-    }
+    GlowRing(
+        fraction = fraction.coerceIn(0.0, 1.0).toFloat(),
+        value = value,
+        color = tint,
+        diameter = diameter,
+        lineWidth = diameter * 0.10f,
+        modifier = modifier,
+        showsLabel = showsValue,
+        format = format,
+        targetRange = targetRange,
+    )
 }
 
 /**
@@ -3462,7 +3404,7 @@ private fun SynthesisHeroCard(
             val expandedInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
-                    .liquidPress(expandedInteraction)
+                    .pressFeedback(expandedInteraction)
                     .clickable(
                         interactionSource = expandedInteraction,
                         indication = null,
@@ -3489,7 +3431,7 @@ private fun SynthesisHeroCard(
             NoopCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidPress(collapsedInteraction)
+                    .pressFeedback(collapsedInteraction)
                     .clickable(
                         interactionSource = collapsedInteraction,
                         indication = null,
@@ -3541,9 +3483,9 @@ private fun ReadinessHeroPill(word: String, level: ReadinessEngine.Level, onTap:
     val tone = readinessColor(level)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .background(tone.copy(alpha = 0.12f))
-            .border(1.dp, tone.copy(alpha = 0.32f), RoundedCornerShape(50))
+            .border(1.dp, tone.copy(alpha = 0.32f), RectangleShape)
             .clickable(onClickLabel = uiString(R.string.today_action_full_readiness), onClick = onTap)
             .padding(horizontal = 10.dp, vertical = 5.dp)
             .semantics { contentDescription = uiString(R.string.l10n_today_screen_readiness_word_749b3330, word) },
@@ -3774,25 +3716,14 @@ private fun HeroVitalRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
     ) {
-        // Ring or vessel per the Today gauge preference; both are static here.
-        val gaugeCtx = LocalContext.current
-        if (remember { NoopPrefs.todayRingGauges(gaugeCtx) }) {
-            GlowRing(
-                fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
-                value = 0.0,
-                color = tint,
-                diameter = 26.dp,
-                lineWidth = 2.6.dp,
-                showsLabel = false,
-            )
-        } else {
-            LiquidVessel(
-                value = fraction,
-                tint = tint,
-                animated = false,
-                modifier = Modifier.size(26.dp),
-            )
-        }
+        GlowRing(
+            fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
+            value = 0.0,
+            color = tint,
+            diameter = 26.dp,
+            lineWidth = 2.6.dp,
+            showsLabel = false,
+        )
         Text(label, style = NoopType.subhead, color = Palette.textSecondary, modifier = Modifier.weight(1f))
         Text(
             displayValue,
@@ -3995,12 +3926,9 @@ private fun HostedCardsSection(
                         // square ripple there would wash its corners, which is the defect the clip was
                         // added for in the first place.
                         if (card.leadsWithSectionHeader) {
-                            RoundedCornerShape(
-                                topStart = 0.dp, topEnd = 0.dp,
-                                bottomStart = Metrics.cardRadius, bottomEnd = Metrics.cardRadius,
-                            )
+                            RectangleShape
                         } else {
-                            RoundedCornerShape(Metrics.cardRadius)
+                            RectangleShape
                         }
                     )
                     .then(if (open != null) Modifier.clickable(onClick = open) else Modifier),
@@ -4452,7 +4380,7 @@ private fun DashboardCardRow(
     val displayValue = localizedMetricValue(value)
     // iOS `cardLink` corner is 20 (a touch rounder than the app-wide 18dp card), with the SAME neutral
     // surfaceRaised fill + plain hairline the frosted neutral surface already draws.
-    val rowShape = RoundedCornerShape(20.dp)
+    val rowShape = RectangleShape
     // liquidPress: the tappable card settles inward on press (the iOS LiquidPressStyle feel). The SAME
     // interactionSource feeds the clickable and the press modifier, so it responds to the actual touch.
     // It is applied OUTSIDE the frosted surface so the whole card (surface + content) scales/dims as one.
@@ -4460,7 +4388,7 @@ private fun DashboardCardRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .let { if (onClick != null) it.liquidPress(interaction) else it }
+            .let { if (onClick != null) it.pressFeedback(interaction) else it }
             .clip(rowShape)
             .frostedCardSurface(cornerRadius = 20.dp)
             .let {
@@ -4476,26 +4404,14 @@ private fun DashboardCardRow(
     ) {
         // A 30dp mini GlowRing filled to this card's fraction, tinted its domain colour — the
         // "small ring per icon" iOS shows. Static (GlowRing starts empty, springs to target once).
-        // Ring or vessel per the Today gauge preference. Static either way: the many small gauges
-        // cost nothing per frame, which is what the vessel's animated=false bought here too.
-        val cardGaugeCtx = LocalContext.current
-        if (remember { NoopPrefs.todayRingGauges(cardGaugeCtx) }) {
-            GlowRing(
-                fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
-                value = 0.0,
-                color = tint,
-                diameter = 30.dp,
-                lineWidth = 3.dp,
-                showsLabel = false,
-            )
-        } else {
-            LiquidVessel(
-                value = fraction,
-                tint = tint,
-                animated = false,
-                modifier = Modifier.size(30.dp),
-            )
-        }
+        GlowRing(
+            fraction = (fraction ?: 0.0).coerceIn(0.0, 1.0).toFloat(),
+            value = 0.0,
+            color = tint,
+            diameter = 30.dp,
+            lineWidth = 3.dp,
+            showsLabel = false,
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(1.dp),
@@ -4833,7 +4749,7 @@ private fun DashboardCardsEditorDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = Palette.surfaceOverlay,
-            shape = RoundedCornerShape(16.dp),
+            shape = RectangleShape,
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
@@ -4899,7 +4815,7 @@ private fun HostedCardsEditorDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(color = Palette.surfaceOverlay, shape = RoundedCornerShape(16.dp)) {
+        Surface(color = Palette.surfaceOverlay, shape = RectangleShape) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -5074,7 +4990,7 @@ private fun LazyItemScope.TodayReorderableSection(
                         } else {
                             settle.value
                         }
-                        shadowElevation = if (isDragging) 12f else 6f
+                        shadowElevation = 0f
                         scaleX = 1.01f
                         scaleY = 1.01f
                     }
@@ -5153,7 +5069,7 @@ private fun TodayLayoutEditorDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(color = Palette.surfaceOverlay, shape = RoundedCornerShape(16.dp)) {
+        Surface(color = Palette.surfaceOverlay, shape = RectangleShape) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -5278,7 +5194,7 @@ internal fun ChargeBreakdownSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RectangleShape)
                             .clickable(
                                 onClickLabel = uiString(R.string.l10n_today_screen_see_the_charge_trend_9dcbcff7),
                                 onClick = openTrend,
@@ -5324,7 +5240,7 @@ internal fun ChargeBreakdownSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RectangleShape)
                         .clickable(
                             onClickLabel = uiString(R.string.today_action_how_charge),
                             onClick = onHowCalculated,
@@ -5509,7 +5425,7 @@ private fun DriverRow(driver: ChargeDriver) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier
-                .clip(RoundedCornerShape(Metrics.cornerPill))
+                .clip(RectangleShape)
                 .background(tone.copy(alpha = 0.12f))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
@@ -5612,7 +5528,7 @@ private fun ContributorBar(label: String, readout: String, fraction: Double?, co
             Overline(label, modifier = Modifier.weight(1f))
             Text(displayReadout, style = NoopType.captionNumber, color = Palette.textPrimary)
         }
-        LiquidTube(
+        MeterBar(
             frac = fillFrac,
             tint = color,
             height = Metrics.progressHeight,
@@ -6196,14 +6112,14 @@ private fun LiquidKeyTile(
     val interaction = remember { MutableInteractionSource() }
     val base = if (onClick != null) {
         modifier
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     } else {
         modifier
     }
     Column(
         modifier = base
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RectangleShape)
             .frostedCardSurface(cornerRadius = 16.dp)
             .padding(horizontal = 12.dp, vertical = 11.dp)
             .semantics { contentDescription = uiString(R.string.l10n_today_screen_data_label_data_value_data_unit_27f6fd6b, data.label, displayValue, data.unit).trim() },
@@ -6263,7 +6179,7 @@ private fun LiquidKeyTile(
         // Detailed rows are height-equalised (fillMaxHeight): pin the bar + graph to the bottom edge so a
         // graph-less tile's bar lines up with its neighbours' bars rather than floating mid-card.
         if (detailed) Spacer(Modifier.weight(1f))
-        LiquidTube(
+        MeterBar(
             frac = data.frac ?: 0.0,
             tint = data.tint,
             height = 8.dp,
@@ -6689,7 +6605,7 @@ private fun HeartRateTrendCard(
                         style = NoopType.footnote,
                         color = Palette.accent,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RectangleShape)
                             .clickable(onClickLabel = uiString(R.string.today_action_reset_hr_zoom)) { hrZoom = null }
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
@@ -7028,7 +6944,7 @@ private fun OverviewHRChart(
                         start = Offset(chargeX.coerceIn(0f, size.width), 0f),
                         end = Offset(chargeX.coerceIn(0f, size.width), size.height),
                         strokeWidth = 1.5f,
-                        cap = StrokeCap.Round,
+                        cap = StrokeCap.Butt,
                         pathEffect = dash,
                     )
                 }
@@ -7040,7 +6956,7 @@ private fun OverviewHRChart(
                         start = Offset(x, 0f),
                         end = Offset(x, size.height),
                         strokeWidth = 1.5f,
-                        cap = StrokeCap.Round,
+                        cap = StrokeCap.Butt,
                         pathEffect = dash,
                     )
                 }
@@ -7051,9 +6967,9 @@ private fun OverviewHRChart(
                     val lastX = size.width
                     val lastY = yForBpm(bpm.last())
                     val end = Offset(lastX.coerceIn(0f, size.width), lastY)
-                    drawCircle(color = Palette.metricRose.copy(alpha = 0.30f), radius = 9f, center = end)
-                    drawCircle(color = Palette.metricRose.copy(alpha = 0.65f), radius = 5.5f, center = end)
-                    drawCircle(color = Palette.tipCore, radius = 2.4f, center = end)
+                    drawRect(color = Palette.metricRose.copy(alpha = 0.30f), topLeft = Offset(end.x - 9f, end.y - 9f), size = Size(18f, 18f))
+                    drawRect(color = Palette.metricRose.copy(alpha = 0.65f), topLeft = Offset(end.x - 5.5f, end.y - 5.5f), size = Size(11f, 11f))
+                    drawRect(color = Palette.tipCore, topLeft = Offset(end.x - 2.4f, end.y - 2.4f), size = Size(4.8f, 4.8f))
                 }
             }
 
@@ -7150,7 +7066,7 @@ private fun ChartMarkerPill(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceOverlay.copy(alpha = 0.92f))
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -7169,7 +7085,7 @@ private fun WorkoutGlyph(icon: ImageVector, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(22.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RectangleShape)
             .background(Palette.strain033),
         contentAlignment = Alignment.Center,
     ) {
@@ -7204,7 +7120,7 @@ private fun TodayWorkoutsSection(workouts: List<WorkoutRow>, onSelect: (WorkoutR
             StatTile(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .liquidPress(interaction)
+                    .pressFeedback(interaction)
                     .clickable(
                         interactionSource = interaction,
                         indication = null,
@@ -7243,7 +7159,7 @@ private fun TodaySourcesSection(
         NoopCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .liquidPress(collapsedInteraction)
+                .pressFeedback(collapsedInteraction)
                 .clickable(
                     interactionSource = collapsedInteraction,
                     indication = null,
@@ -7460,7 +7376,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                 Box(
                     modifier = Modifier
                         .size(10.dp)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(readinessColor(readiness.level)),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -7509,7 +7425,7 @@ private fun ReadinessSection(days: List<DailyMetric>, carriedDay: DailyMetric? =
                             modifier = Modifier
                                 .padding(top = 5.dp)
                                 .size(7.dp)
-                                .clip(CircleShape)
+                                .clip(RectangleShape)
                                 .background(flagColor(signal.flag)),
                         )
                         Spacer(Modifier.width(8.dp))
@@ -7682,7 +7598,7 @@ private fun IllnessBanner(message: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .clip(RectangleShape)
             .frostedCardSurface(tint = Palette.statusWarning, cornerRadius = Metrics.cardRadius)
             .padding(Metrics.space14),
         horizontalArrangement = Arrangement.spacedBy(Metrics.space12),
@@ -7691,7 +7607,7 @@ private fun IllnessBanner(message: String) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RectangleShape)
                 .background(Palette.statusWarning.copy(alpha = StrandAlpha.warningFill)),
             contentAlignment = Alignment.Center,
         ) {
@@ -7934,7 +7850,7 @@ private fun KeyMetricsEditorDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = Palette.surfaceOverlay,
-            shape = RoundedCornerShape(16.dp),
+            shape = RectangleShape,
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),

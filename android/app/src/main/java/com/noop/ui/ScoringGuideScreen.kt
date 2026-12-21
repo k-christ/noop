@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
@@ -17,8 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -286,7 +286,7 @@ private fun LegendDot(section: ScoreSection) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .background(section.accent),
         )
         Text(stringResource(section.labelRes), style = NoopType.caption, color = Palette.textSecondary)
@@ -309,7 +309,7 @@ private fun ScoreCard(
         targetValue = if (highlighted) section.accent else Palette.hairline,
         label = uiString(R.string.l10n_scoring_guide_screen_scorecardhighlight_4af6985c),
     )
-    val shape = RoundedCornerShape(Metrics.cardRadius)
+    val shape = RectangleShape
     Box(
         modifier = Modifier
             .fillMaxWidth()

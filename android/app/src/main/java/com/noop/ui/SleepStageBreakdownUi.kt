@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -12,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,7 +79,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         Box(
             modifier = Modifier
                 .size(12.dp)
-                .clip(RoundedCornerShape(3.dp))
+                .clip(RectangleShape)
                 .background(color),
         )
         Text(
@@ -101,7 +101,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
         // hero card carries many stage rows, so a per-frame slosh per row isn't worth the cost — the tube
         // reads as a filled liquid level, matching the pilot's non-hero tubes. Same fraction the % + the
         // duration carry, so all three agree.
-        LiquidTube(
+        MeterBar(
             frac = fraction,
             tint = color,
             animated = false,
@@ -141,13 +141,7 @@ internal fun HypnogramWithAxis(
             if (w <= 0f || h <= 0f) return@Canvas
 
             // Inset well so the strip reads as a recessed track (matches the shared Hypnogram).
-            drawLine(
-                color = Palette.surfaceInset,
-                start = Offset(0f, h / 2f),
-                end = Offset(w, h / 2f),
-                strokeWidth = h,
-                cap = StrokeCap.Round,
-            )
+            drawRect(color = Palette.surfaceInset, size = Size(w, h))
 
             val weights = stages.map { it.second }.map { if (it.isFinite() && it > 0f) it else 0f }
             val total = weights.sum()
@@ -165,16 +159,14 @@ internal fun HypnogramWithAxis(
             val floored = weights.map { wt -> if (wt > 0f) maxOf(w * (wt / total), minSegW) else 0f }
             val flooredSum = floored.sum()
             val scale = if (flooredSum > w) w / flooredSum else 1f
-            val radius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
             var x = 0f
             stages.forEachIndexed { i, (name, _) ->
                 val segW = floored[i] * scale
                 if (segW <= 0f) return@forEachIndexed
-                drawRoundRect(
+                drawRect(
                     color = stageColorFor(name),
                     topLeft = Offset(x, 0f),
                     size = Size(segW.coerceAtMost(w - x), h),
-                    cornerRadius = radius,
                 )
                 x += segW
             }
@@ -341,7 +333,7 @@ internal fun FilledHypnogram(
                     start = Offset(x, levelY(rankOf(a.stage))),
                     end = Offset(x, levelY(rankOf(b.stage))),
                     strokeWidth = 1.5f,
-                    cap = StrokeCap.Round,
+                    cap = StrokeCap.Butt,
                 )
             }
             // Time-axis vertical hairlines at each label tick (onset · round hours · wake).
@@ -422,7 +414,7 @@ internal fun SleepStageLegend() {
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(stageColorFor(label)))
+                Box(modifier = Modifier.size(8.dp).clip(RectangleShape).background(stageColorFor(label)))
                 Text(label, style = NoopType.caption, color = Palette.textSecondary, maxLines = 1)
             }
         }

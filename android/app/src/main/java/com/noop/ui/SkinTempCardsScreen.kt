@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
@@ -97,7 +97,7 @@ private fun WhyChip(label: String, tint: Color) {
         style = NoopType.captionNumber,
         color = tint,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.14f))
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
@@ -296,7 +296,7 @@ fun HeadsUpCard(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(hue.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -270,7 +271,7 @@ private fun TypeRow(icon: ImageVector, title: String, subtitle: String, onClick:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RectangleShape)
             .frostedCardSurface(cornerRadius = 14.dp)
             .clickable(onClick = onClick)
             .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_title_subtitle_8d9004e8, title, subtitle) }
@@ -315,7 +316,7 @@ private fun OnePhoneWarningCard() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RectangleShape)
             .background(Palette.statusWarning.copy(alpha = 0.10f))
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -361,7 +362,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RectangleShape)
                     .background(Palette.statusWarning.copy(alpha = 0.10f))
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -381,7 +382,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RectangleShape)
                 .frostedCardSurface(cornerRadius = 14.dp)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -398,7 +399,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
             onClick = onScan,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RectangleShape)
                 .background(Palette.accent)
                 .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_scan_for_type_title_be2c98fb, type.title) },
         ) {
@@ -464,7 +465,7 @@ private fun PickList(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RectangleShape)
                     .frostedCardSurface(cornerRadius = 14.dp)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -488,7 +489,7 @@ private fun DiscoveredRow(name: String, subtitle: String, rssi: Int, onTap: () -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RectangleShape)
             .frostedCardSurface(cornerRadius = 12.dp)
             .clickable(onClick = onTap)
             .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_name_signal_signalbars_level_rssi_of_6aa514f6, name, SignalBars.level(rssi)) }
@@ -525,7 +526,7 @@ private fun ConfirmStep(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RectangleShape)
                 .frostedCardSurface(cornerRadius = 12.dp)
                 .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -555,7 +556,7 @@ private fun ConfirmStep(
             enabled = name.trim().isNotEmpty(),
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RectangleShape)
                 .background(if (name.trim().isNotEmpty()) Palette.accent else Palette.surfaceInset),
         ) {
             Text(

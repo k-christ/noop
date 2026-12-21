@@ -2,10 +2,8 @@ package com.noop.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Shader
 
 /**
  * Draws the heart-rate trace to a Bitmap, because Glance cannot draw one.
@@ -66,7 +64,8 @@ internal object HrTraceRenderer {
         // minute renders as an empty chart, which reads as "no data" rather than "one reading".
         if (points.size == 1) {
             val (x, y) = px(points[0])
-            canvas.drawCircle(x.coerceAtLeast(strokePx), y, strokePx, Paint().apply {
+            val hx = x.coerceAtLeast(strokePx)
+            canvas.drawRect(hx - strokePx, y - strokePx, hx + strokePx, y + strokePx, Paint().apply {
                 isAntiAlias = true
                 color = lineColor
             })
@@ -104,21 +103,18 @@ internal object HrTraceRenderer {
             fill.close()
         }
 
-        // Fill first, so the stroke sits on top of its own gradient rather than under it.
+        // Fill first, so the stroke sits on top of its own flat area rather than under it.
         canvas.drawPath(fill, Paint().apply {
             isAntiAlias = true
-            isDither = true   // 565 bands a smooth ramp without it
-            shader = LinearGradient(
-                0f, 0f, 0f, h.toFloat(), fillTopColor, backgroundColor, Shader.TileMode.CLAMP,
-            )
+            color = fillTopColor
         })
 
         canvas.drawPath(line, Paint().apply {
             isAntiAlias = true
             style = Paint.Style.STROKE
             strokeWidth = strokePx
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.BUTT
+            strokeJoin = Paint.Join.MITER
             color = lineColor
         })
 
@@ -127,7 +123,7 @@ internal object HrTraceRenderer {
                 isAntiAlias = true
                 color = lineColor
             }
-            for ((dx, dy) in dots) canvas.drawCircle(dx, dy, strokePx, dotPaint)
+            for ((dx, dy) in dots) canvas.drawRect(dx - strokePx, dy - strokePx, dx + strokePx, dy + strokePx, dotPaint)
         }
         return bmp
     }

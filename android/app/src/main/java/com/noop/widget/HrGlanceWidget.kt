@@ -1,4 +1,5 @@
 package com.noop.widget
+import androidx.compose.ui.graphics.compositeOver
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -17,7 +18,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -80,14 +80,11 @@ class HrGlanceWidget : GlanceAppWidget() {
     }
 }
 
-// Local widget colours, mirroring the siblings rather than reading Palette: Glance composes outside the
-// app theme, so every widget in this package carries its own copy on purpose.
-/** The card colour as a raw Color, so the renderer can paint it as the bitmap's ground. */
-private fun hrSurfaceColor(dark: Boolean) = if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA)
-
-private fun hrSurface(dark: Boolean) = ColorProvider(hrSurfaceColor(dark))
-private fun hrTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun hrTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+// Local widget colours live in WidgetPalette.kt, mirroring the app's monochrome tokens.
+private fun hrSurfaceColor(dark: Boolean) = widgetSurfaceColor(dark)
+private fun hrSurface(dark: Boolean) = widgetSurface(dark)
+private fun hrTextPrimary(dark: Boolean) = widgetTextPrimary(dark)
+private fun hrTextSecondary(dark: Boolean) = widgetTextSecondary(dark)
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
  *  labels drift out of line with the trace they annotate. */
@@ -117,7 +114,7 @@ private fun hrChartWidthDp(widthDp: Float): Float =
  *  These are the HR ZONE-5 hexes: `StrandPalette.zone5` on the Apple side resolves to exactly this
  *  pair, so the two widgets are one colour rather than two approximations. Kept as a local literal for
  *  the same reason every other colour in this package is — Glance composes outside the app theme. */
-private fun hrAccent(dark: Boolean) = if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
+private fun hrAccent(dark: Boolean) = widgetAccentColor(dark)
 
 @Composable
 private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
@@ -128,7 +125,6 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(hrSurface(dark))
-            .cornerRadius(16.dp)
             .padding(14.dp)
             .clickable(actionStartActivity<MainActivity>()),
     ) {
@@ -194,8 +190,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                     text = uiString(R.string.l10n_hr_glance_widget_min_lo_max_hi_ef900e49, stats.min, stats.max),
                     style = TextStyle(color = hrTextPrimary(dark), fontSize = 11.sp),
                     modifier = GlanceModifier
-                        .background(ColorProvider(hrAccent(dark).copy(alpha = 0.18f)))
-                        .cornerRadius(10.dp)
+                        .background(ColorProvider(widgetSurfaceRaisedColor(dark)))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
@@ -272,7 +267,7 @@ private fun HrTraceImage(
             widthPx = wPx,
             heightPx = hPx,
             lineColor = hrAccent(dark).toArgb(),
-            fillTopColor = hrAccent(dark).copy(alpha = 0.35f).toArgb(),
+            fillTopColor = hrAccent(dark).copy(alpha = 0.14f).compositeOver(hrSurfaceColor(dark)).toArgb(),
             backgroundColor = hrSurfaceColor(dark).toArgb(),
             strokePx = 2f * density,
         )

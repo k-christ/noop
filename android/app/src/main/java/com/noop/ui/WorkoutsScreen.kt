@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import com.noop.data.HrBucket
 import androidx.compose.ui.unit.sp
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Accessible
 import android.app.DatePickerDialog
@@ -258,9 +259,6 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
     // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
     // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_workouts_screen_workouts_ccb58b22),
         subtitle = "Every session, threaded together.",
@@ -268,10 +266,8 @@ fun WorkoutsScreen(vm: AppViewModel) {
         // into the theme canvas behind the header + top rows (bled full-width up behind the status bar via
         // the scaffold's topBackground plumbing), and the cards float OVER it on the flat surface below. The
         // Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
         // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
         // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Start (or stop) a workout right here, not only on Live — mirrors the Live control (#115).
         // Start + Add sit side-by-side as an action row when a strap is bonded (EXP-018 parity).
@@ -416,7 +412,7 @@ private fun EmptyWorkouts() {
  */
 @Composable
 private fun PostLogNoteBanner(text: String) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RectangleShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -590,7 +586,7 @@ private fun FilterBar(
             if (filter.isActive) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .clickable(onClick = onClear)
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -618,7 +614,7 @@ private fun FilterPillMenu(
     Box {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(RectangleShape)
                 .background(if (active) Palette.effortColor.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
                 .clickable { open = true }
                 .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -726,9 +722,9 @@ private fun EffortHero(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -738,7 +734,7 @@ private fun EffortHero(
             ) {
                 Overline("Typical effort", color = Palette.effortColor)
                 Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                    LiquidVessel(
+                    HeroMeter(
                         value = fraction,
                         tint = Palette.effortColor,
                         // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
@@ -753,9 +749,8 @@ private fun EffortHero(
                             // in the user's scale — roll it up with the same one-decimal format as before.
                             value = shownEffort,
                             format = { oneDecimal(it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(30f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
@@ -860,7 +855,6 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                     val cellPx = cell.toPx()
                     val leftPx = leftInset.toPx()
                     val topPx = topInset.toPx()
-                    val radius = CornerRadius(cellPx * 0.24f, cellPx * 0.24f)
                     val labelPaint = android.graphics.Paint().apply {
                         isAntiAlias = true
                         color = labelArgb
@@ -892,18 +886,16 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                         val column = grid.columns[c]
                         for (r in 0 until 7) {
                             val tl = Offset(leftPx + c * (cellPx + gapPx), topPx + r * (cellPx + gapPx))
-                            drawRoundRect(
+                            drawRect(
                                 color = colorFor(column[r].level),
                                 topLeft = tl,
                                 size = Size(cellPx, cellPx),
-                                cornerRadius = radius,
                             )
                             if (column[r].day == today) {
-                                drawRoundRect(
+                                drawRect(
                                     color = Palette.textPrimary,
                                     topLeft = tl,
                                     size = Size(cellPx, cellPx),
-                                    cornerRadius = radius,
                                     style = Stroke(width = 1.5.dp.toPx()),
                                 )
                             }
@@ -920,7 +912,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                     Box(
                         Modifier
                             .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .clip(RectangleShape)
                             .background(colorFor(lvl)),
                     )
                 }
@@ -1130,7 +1122,7 @@ private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifi
             Box(
                 Modifier
                     .size(9.dp)
-                    .background(Palette.hrZoneColor(zone), RoundedCornerShape(2.dp)),
+                    .background(Palette.hrZoneColor(zone), RectangleShape),
             )
             Spacer(Modifier.width(5.dp))
             Overline("Z$zone")
@@ -1239,7 +1231,7 @@ private fun SessionsSection(
 private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .background(if (selectionMode) Palette.effortColor.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
             .clickable(onClick = onToggle)
             .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1269,7 +1261,7 @@ private fun SelectionToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .clip(RectangleShape)
             .background(Palette.effortColor.copy(alpha = 0.08f))
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1299,7 +1291,7 @@ private fun SelectionToolbar(
 private fun ToolbarAction(label: String, icon: ImageVector, tint: Color, enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 4.dp, vertical = 4.dp)
             .semantics { contentDescription = label },
@@ -1382,7 +1374,7 @@ private fun SessionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .background(background)
             .clickable(
                 interactionSource = interaction,
@@ -1823,7 +1815,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
 @Composable
 private fun RecoveryLegend(label: String, color: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
+        Box(Modifier.size(8.dp).clip(RectangleShape).background(color))
         Text(label, style = NoopType.footnote, color = Palette.textSecondary)
     }
 }
@@ -1874,10 +1866,15 @@ private fun RecoveryTrendChart(
                 drawPath(
                     path = path,
                     color = color,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter),
                 )
             }
-            series.forEach { (ts, value) -> drawCircle(color, radius = 3.5.dp.toPx(), center = Offset(x(ts), y(value))) }
+            series.forEach { (ts, value) ->
+                val r = 3.5.dp.toPx()
+                val cx = x(ts)
+                val cy = y(value)
+                drawRect(color, topLeft = Offset(cx - r, cy - r), size = Size(r * 2f, r * 2f))
+            }
         }
 
         drawSeries(oneColor) { it.after1Minute }
@@ -2130,7 +2127,7 @@ private fun ManualWorkoutDialog(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RectangleShape)
                         .background(Palette.effortColor.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -2266,9 +2263,9 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset)
-                .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .clickable {
                     val cal = Calendar.getInstance().apply { timeInMillis = millis }
                     DatePickerDialog(
