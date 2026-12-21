@@ -24,7 +24,7 @@ on:
         options: [patch, minor, major, none]
         default: patch
       version:
-        description: "Explicit version override, e.g. 1.2.0 (blank = apply the bump above)"
+        description: "Explicit version override, e.g. 1.2.0 (leading v allowed; blank = apply the bump above)"
         required: false
         default: ""
 
@@ -80,7 +80,12 @@ jobs:
 
           # Android versionName is the source of truth UpdateCheck compares against.
           CUR=$(grep -m1 'versionName = "' "$GRADLE" | sed -E 's/.*"([^"]+)".*/\1/')
-          IFS=. read -r MA MI PA <<< "$CUR"; MA=${MA:-0}; MI=${MI:-0}; PA=${PA:-0}
+          if ! [[ "$CUR" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Current versionName '$CUR' is not X.Y.Z; fix android/app/build.gradle.kts before releasing."
+            exit 1
+          fi
+          IFS=. read -r MA MI PA <<< "$CUR"
+          MA=$((10#$MA)); MI=$((10#$MI)); PA=$((10#$PA))
           case "${BUMP:-patch}" in
             major) NEW="$((MA+1)).0.0" ;;
             minor) NEW="${MA}.$((MI+1)).0" ;;
@@ -88,7 +93,13 @@ jobs:
             none|"") NEW="$CUR" ;;
             *) echo "Unknown bump: $BUMP" >&2; exit 1 ;;
           esac
-          [ -n "${OVERRIDE:-}" ] && NEW="$OVERRIDE"
+          if [ -n "${OVERRIDE:-}" ]; then
+            NEW="${OVERRIDE#[vV]}"
+            if ! [[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Version override '$OVERRIDE' must look like 1.2.3 (a single leading v is allowed)."
+              exit 1
+            fi
+          fi
           TAG="v${NEW}"
           echo "ver=$NEW" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
