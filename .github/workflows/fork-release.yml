@@ -183,7 +183,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
+          # Strip any CR/LF/whitespace accidentally introduced when the secret was pasted;
+          # GNU base64 rejects CR bytes with "invalid input".
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > release.keystore
           chmod 600 release.keystore
           {
             printf 'storeFile=release.keystore\n'
@@ -191,6 +193,8 @@ jobs:
             printf 'keyAlias=%s\n' "$KEY_ALIAS"
             printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore.properties
+          # Fail here with a clear message if the secret/keystore does not match.
+          keytool -list -keystore release.keystore -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
       - name: Build signed release APK
         run: ./gradlew assembleRelease
       - name: Version the filename + attach
