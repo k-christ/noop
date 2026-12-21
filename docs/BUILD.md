@@ -102,12 +102,13 @@ on a non-prerelease `v<VER>` GitHub release. A release bumps both `versionName`
 and `versionCode` in `android/app/build.gradle.kts`; Obtainium compares the
 `versionCode`, so every published release must have a higher one.
 
-### Release notes (optional)
+### Release notes (required)
 
-If `docs/releases/v<VER>.md` exists (commit it before releasing), the release
-workflow/script uses it as the GitHub release body and
-`Tools/appchangelog-gen.py` updates the in-app What's New card. Without it,
-the release body gets a placeholder and `AppChangelog` is untouched. See
+Before releasing, create and commit `docs/releases/v<VER>.md`. It is required
+for every new release: the release workflow/script uses it as the GitHub
+release body, and `Tools/appchangelog-gen.py` updates the in-app What's New
+card from its front-matter. The v1.0.0 release predates this rule and has no
+notes file; do not repeat that for later releases. See
 [docs/releases/README.md](releases/README.md) for the format.
 
 ### Option A — GitHub Actions

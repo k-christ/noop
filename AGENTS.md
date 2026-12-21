@@ -80,6 +80,28 @@ There are **no product flavors** any more: tasks are `Debug`/`Release`, not
 CI cannot test BLE. Anything on the Bluetooth path must be validated on a real
 strap, and the PR must say what was tested on hardware.
 
+## Branching, Actions minutes and releases
+
+- **Work on feature branches.** Do not push normal development directly to
+  `main`; finish and verify the change on a feature branch, then merge it into
+  `main`. The only automated direct push to `main` is the release workflow's
+  version-bump commit.
+- **Conserve Actions minutes.** Every push to `main` triggers several
+  workflows (`android.yml`, `tools-python.yml`, `source-hygiene.yml`,
+  `i18n-coverage.yml`, and `tools-python-windows.yml` on `Tools/linux-capture`
+  changes). On a private repository those consume the Actions quota, so do not
+  push WIP or fixup commits to `main`; batch work, run the local checks first,
+  and merge once. Pushes to a PR branch also trigger checks, so keep those
+  pushes deliberate too.
+- **Release notes are mandatory.** Before every release, create and commit
+  `docs/releases/v<VER>.md` with the What's New front-matter and release body
+  (see `docs/releases/README.md`). Do not dispatch a release without it. The
+  v1.0.0 release predates this rule and has no notes file; every later release
+  must have one.
+- **Expect the release follow-up CI run.** The release workflow bumps the
+  version in `android/app/build.gradle.kts` and pushes that commit to `main`
+  itself, which triggers the normal push workflows again.
+
 ## Hard rules before you touch these areas
 
 - **BLE safety:** never add destructive commands (firmware/DFU, ship-mode,
