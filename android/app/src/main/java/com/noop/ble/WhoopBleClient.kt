@@ -8535,7 +8535,7 @@ class WhoopBleClient(
             val n = _state.value.r22FlagsAccepted + 1
             _state.update { it.copy(r22FlagsAccepted = n) }
             val total = Whoop5Config.enableR22Sequence.size
-            if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags ✓ — keep it on; watching for deep packets.")
+            if (n == total) log("Deep-data: strap ACCEPTED all $n/$total R22 flags OK — keep it on; watching for deep packets.")
         }
         if (type == 0x2F) {
             if (duringOffload) {

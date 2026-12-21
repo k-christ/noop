@@ -1386,7 +1386,7 @@
     <string name="coach_no_reply">(нет ответа)</string>
     <string name="coach_stream_interrupted">%1$s\n\n*(поток прерван)*</string>
     <string name="coach_today_brief_format">Сегодняшний брифинг\n\n%1$s</string>
-    <string name="coach_brief_widget_title">✦ Брифинг тренера</string>
+    <string name="coach_brief_widget_title">Брифинг тренера</string>
     <string name="coach_brief_widget_empty">Брифинга пока нет</string>
     <string name="coach_brief_widget_enable">Включите утренний брифинг в настройках тренера, чтобы видеть сегодняшнюю готовность здесь.</string>
     <string name="coach_voice_error_no_speech">Речь не распознана.</string>
@@ -1774,7 +1774,7 @@
     <string name="l10n_weekly_digest_card_sleep_steadiness_rest_varied_fmt1_sd_44997f21">Стабильность сна: Отдых колебался на ±%1$s пт от ночи к ночи.</string>
     <string name="l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed">%1$s. Нажмите, чтобы выбрать.</string>
     <string name="intervals_range_step">%1$s – %2$s%3$s · шаг %4$d</string>
-    <string name="live_workout_saved_summary">✓ %1$s сохранено · %2$s</string>
+    <string name="live_workout_saved_summary">%1$s сохранено · %2$s</string>
     <string name="stress_score_accessibility">Стресс %1$s из 3, %2$s</string>
     <string name="stress_peak_summary">пик %1$s · %2$s</string>
     <string name="today_load_ratio">нагрузка %1$s</string>
@@ -1868,7 +1868,7 @@
     <string name="l10n_settings_screen_r22disable_confirm_body">Выключение этого переключателя лишь останавливает отправку разблокировки из poop. Уже записанные флаги остаются на браслете, пока что-нибудь их не очистит. poop может сейчас записать значение выключения во все 16 и прочитать каждый обратно, чтобы вы увидели, что браслет действительно хранит. Требуется подключённый и сопряжённый браслет.</string>
     <string name="l10n_settings_screen_r22disable_confirm_action">Очистить флаги на браслете</string>
     <string name="l10n_settings_screen_r22disable_confirm_cancel">Просто перестать отправлять</string>
-    <string name="l10n_settings_screen_r22_accepted_all">✓ Браслет принял все %1$d флагов R22</string>
+    <string name="l10n_settings_screen_r22_accepted_all">Браслет принял все %1$d флагов R22</string>
     <string name="l10n_settings_screen_r22_accepted_partial">Браслет принял %1$d из %2$d флагов R22…</string>
     <string name="l10n_app_changelog_water_and_caffeine_from_apple_health_5123b6b0">Вода и кофеин из Apple Health, точнее оценка Усилия и исправление пульса покоя Oura</string>
     <string name="onboarding_cta_begin">Начать</string>

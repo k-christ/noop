@@ -2378,7 +2378,7 @@ private fun ScoreInfoButton(
 
 /**
  * One-time "New here?" card pointing first-run users at the scoring guide. A NoopCard in the Today
- * flow, never a dialog, with a primary "See how it works" action and a ✕ dismiss; both set the
+ * flow, never a dialog, with a primary "See how it works" action and a close dismiss; both set the
  * seen-flag at the call site so the card never returns. Copy verbatim from the approved source.
  */
 @Composable
@@ -2616,8 +2616,8 @@ private fun TodayHeader(
  *  SyncingHistoryNote is gated on `recovery == null`, so an established user (and especially a WHOOP 5/MG
  *  owner, whose history offloads are rare) saw no sync feedback on Today. THREE states so the ABSENCE of
  *  active syncing reads as "caught up", not "missing indicator" (the real #245 confusion): actively
- *  offloading → ⟳ N; idle with a known last-sync → ✓ Xm; a 5/MG whose history sync is experimental
- *  (live-connected, no completed offload yet) → ✓ live. Nothing shows only on a true cold start (the
+ *  offloading → ⟳ N; idle with a known last-sync → check Xm; a 5/MG whose history sync is experimental
+ *  (live-connected, no completed offload yet) → check live. Nothing shows only on a true cold start (the
  *  building-scores note owns that). Twin of iOS SyncStatusChip. DRAFT (#245): final styling/wording TBD. */
 @Composable
 private fun SyncStatusChip(
@@ -3933,7 +3933,7 @@ private fun YourCardsSection(
     val fahrenheit = UnitPrefs.temperature(LocalContext.current) == TemperatureUnit.FAHRENHEIT
     Box(modifier = Modifier.fillMaxWidth().staggeredAppear(2)) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-            // Header: "YOUR CARDS" overline + a right-aligned blue EDIT action (the WHOOP ✎ affordance).
+            // Header: "YOUR CARDS" overline + a right-aligned blue EDIT action (the WHOOP edit affordance).
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Overline(uiString(R.string.today_section_your_cards), modifier = Modifier.weight(1f))
                 TodayEditAction(

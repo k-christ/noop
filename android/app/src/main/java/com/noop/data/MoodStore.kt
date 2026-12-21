@@ -70,7 +70,7 @@ class MoodStore(
         /** The metricSeries key under which moods are stored. */
         const val MOOD_KEY = "mood"
 
-        /** 5-face scale bounds (😞=1 … 😄=5). */
+        /** 5-level scale bounds (1 = worst … 5 = best). */
         const val MOOD_MIN = 1.0
         const val MOOD_MAX = 5.0
 

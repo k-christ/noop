@@ -57,8 +57,8 @@ class AlarmReadbackTest {
     }
 
     @Test fun suffixShape() {
-        assertEquals("  ✓ matches", AlarmReadback.suffix(Verdict.MATCHES))
-        assertEquals("  ⚠️ MISMATCH — strap didn't accept the time", AlarmReadback.suffix(Verdict.MISMATCH))
+        assertEquals("  OK matches", AlarmReadback.suffix(Verdict.MATCHES))
+        assertEquals("  MISMATCH — strap didn't accept the time", AlarmReadback.suffix(Verdict.MISMATCH))
         assertEquals("  (readback is from a different strap — not comparable)", AlarmReadback.suffix(Verdict.DIFFERENT_STRAP))
         assertEquals("  (no strap recorded for one of these — not comparable)", AlarmReadback.suffix(Verdict.UNATTRIBUTED))
     }

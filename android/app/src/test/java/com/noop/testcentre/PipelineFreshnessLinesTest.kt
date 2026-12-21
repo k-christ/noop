@@ -53,7 +53,6 @@ class PipelineFreshnessLinesTest {
     fun `never is stated plainly rather than as a failure`() {
         val never = AndroidDiagnostics.hcImportLine(null, 0, null)
         assertFalse(never.contains("FAIL"))
-        assertFalse(never.contains("⚠"))
         assertTrue(never.contains("on this install"))
     }
 

@@ -1713,7 +1713,7 @@
     <string name="l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed">%1$s. Toque para escolher.</string>
     <string name="l10n_workouts_screen_minutes_total_100_roundtoint_5bb7c6d8">%1$s%%</string>
     <string name="intervals_range_step">%1$s – %2$s%3$s · etapa %4$d</string>
-    <string name="live_workout_saved_summary">✓ %1$s salvo · %2$s</string>
+    <string name="live_workout_saved_summary">%1$s salvo · %2$s</string>
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
     <string name="stress_score_accessibility">Stress %1$s de 3, %2$s</string>
     <string name="stress_peak_summary">pico %1$s · %2$s</string>
@@ -1858,7 +1858,7 @@
     <string name="l10n_settings_screen_r22disable_confirm_body">Desligar este interruptor apenas impede o poop de enviar o desbloqueio. As marcas já escritas permanecem na pulseira até que algo as limpe. O poop pode agora escrever o valor de desativação nas 16 e reler cada uma para que veja o que a pulseira guarda realmente. Necessita da pulseira ligada e emparelhada.</string>
     <string name="l10n_settings_screen_r22disable_confirm_action">Limpar marcas na pulseira</string>
     <string name="l10n_settings_screen_r22disable_confirm_cancel">Apenas parar de enviar</string>
-    <string name="l10n_settings_screen_r22_accepted_all">✓ A pulseira aceitou as %1$d marcas R22</string>
+    <string name="l10n_settings_screen_r22_accepted_all">A pulseira aceitou as %1$d marcas R22</string>
     <string name="l10n_settings_screen_r22_accepted_partial">A pulseira aceitou %1$d/%2$d marcas R22…</string>
     <string name="l10n_app_changelog_water_and_caffeine_from_apple_health_5123b6b0">Água e cafeína a partir do Apple Health, uma pontuação de Effort mais precisa e uma correção da FC em repouso do Oura</string>
     <!-- Textos da configuração inicial. -->
@@ -2723,7 +2723,7 @@
     <string name="coach_no_reply">(sem resposta)</string>
     <string name="coach_stream_interrupted">%1$s\n\n*(transmissão interrompida)*</string>
     <string name="coach_today_brief_format">Resumo de hoje\n\n%1$s</string>
-    <string name="coach_brief_widget_title">✦ Resumo do Coach</string>
+    <string name="coach_brief_widget_title">Resumo do Coach</string>
     <string name="coach_brief_widget_empty">Ainda sem resumo</string>
     <string name="coach_brief_widget_enable">Ativa o Resumo matinal nas definições do Coach para veres a prontidão de hoje aqui.</string>
     <string name="coach_voice_error_no_speech">Nenhuma fala detectada.</string>

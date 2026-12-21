@@ -78,7 +78,7 @@ class Issue547ImportInflationRepro {
     private val awakeMin = inBedMin - asleepMin   // 307
     private val lightMin = 248.0
     private val deepMin = 80.0
-    private val remMin = 86.0               // 248 + 80 + 86 = 414 ✓
+    private val remMin = 86.0               // 248 + 80 + 86 = 414
 
     /** The canonical IMPORTED-night dict the v6.0.0 [SleepStageTotals.minutes] dict branch decodes: an
      *  object of per-stage MINUTE totals {awake,light,deep,rem}. This is the shape LANE A found the iOS

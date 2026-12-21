@@ -8,7 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.GlanceModifier
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
@@ -116,11 +119,9 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentCol
             )
         }
         Spacer(modifier = GlanceModifier.height(8.dp))
-        // The ♥ and ⚡ are characters inside the text, not labelled images, so TalkBack reads whatever
-        // the glyph happens to be called - or skips it - and the metric arrives as a bare number with no
-        // name and no unit. The compact widget is not the accessible counterexample it looks like: only
-        // its battery IMAGE ever carried a contentDescription, and its heart-rate line is the same
-        // unlabelled text as this one, fixed alongside it here. (#1799)
+        // The heart and battery are decorative vector masks; the number beside each carries the
+        // spoken label (name + unit, plus "live" when the reading is fresh), so TalkBack never gets a
+        // bare number. (#1799)
         //
         // Built here rather than inside the semantics lambda. uiString would resolve there too - it is a
         // plain function over the Application resources, not a composable - but #571 recorded that the
@@ -143,15 +144,31 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentCol
             ?.let { "$batteryLabel ${uiString(R.string.l10n_today_screen_pct_ee63e247, it)}" }
             ?: batteryLabel
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = snap.heartRate?.let { "♥ $it" } ?: "♥ - ",
+            // Glyphs are real vector masks, not emoji: the heart and battery tint with the text
+            // and TalkBack gets the labelled description beside them.
+            Image(
+                provider = ImageProvider(R.drawable.ic_stat_heart),
+                contentDescription = null,
+                modifier = GlanceModifier.width(12.dp).height(12.dp),
                 // Dim a carried-over reading so a stale HR can't masquerade as a live one.
+                colorFilter = ColorFilter.tint(if (snap.heartRateStale) textSecondary else textPrimary),
+            )
+            Spacer(modifier = GlanceModifier.width(4.dp))
+            Text(
+                text = snap.heartRate?.toString() ?: "-",
                 style = WidgetType.mono(13.sp, if (snap.heartRateStale) textSecondary else textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = hrDescription },
             )
             Spacer(modifier = GlanceModifier.width(10.dp))
+            Image(
+                provider = ImageProvider(R.drawable.ic_widget_strap_battery),
+                contentDescription = null,
+                modifier = GlanceModifier.width(12.dp).height(12.dp),
+                colorFilter = ColorFilter.tint(textPrimary),
+            )
+            Spacer(modifier = GlanceModifier.width(4.dp))
             Text(
-                text = snap.batteryPct?.let { "⚡ $it%" } ?: "⚡ - ",
+                text = snap.batteryPct?.let { "$it%" } ?: "-",
                 style = WidgetType.mono(13.sp, textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = batteryDescription },
             )

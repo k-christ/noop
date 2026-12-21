@@ -245,7 +245,7 @@ fun IntervalsScreen(vm: AppViewModel) {
                             fraction = if (isFinished) 1.0 else intervalProgress,
                             tint = phaseColor,
                             width = 240.dp,
-                            numberText = if (isFinished) "✓" else remaining.toString(),
+                            numberText = if (isFinished) "0" else remaining.toString(),
                             captionText = if (isFinished) "SESSION DONE" else "SECONDS",
                         )
                     }

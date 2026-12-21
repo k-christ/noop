@@ -109,9 +109,16 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: Ac
             ?.let { "$hrLabel ${uiString(R.string.l10n_today_screen_value_bpm_8f3a90c3, it)}$liveSuffix" }
             ?: hrLabel
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = snap.heartRate?.let { "♥ $it" } ?: "♥ - ",
+            Image(
+                provider = ImageProvider(R.drawable.ic_stat_heart),
+                contentDescription = null,
+                modifier = GlanceModifier.width(11.dp).height(11.dp),
                 // Dim a carried-over reading so a stale HR can't masquerade as a live one.
+                colorFilter = ColorFilter.tint(if (snap.heartRateStale) textSecondary else textPrimary),
+            )
+            Spacer(modifier = GlanceModifier.width(3.dp))
+            Text(
+                text = snap.heartRate?.toString() ?: "-",
                 style = WidgetType.mono(12.sp, if (snap.heartRateStale) textSecondary else textPrimary),
                 modifier = GlanceModifier.semantics { contentDescription = hrDescription },
             )

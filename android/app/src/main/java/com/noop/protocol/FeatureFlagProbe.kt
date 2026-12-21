@@ -510,7 +510,7 @@ class FeatureFlagProbeReport(
         r.resultCode?.let { line += " result=${FeatureFlagProbe.resultLabel(it)}($it)" }
         line += " raw=${FeatureFlagProbe.hex(r.record)}"
         if (!r.countIsPlausible) {
-            line += "  ⚠︎ count outside 1…${FeatureFlagProbe.MAX_FLAGS} — treated as unknown, the walk " +
+            line += "  ! count outside 1…${FeatureFlagProbe.MAX_FLAGS} — treated as unknown, the walk " +
                 "still stops on the strap's own end marker"
         }
         _trace.add(line)
