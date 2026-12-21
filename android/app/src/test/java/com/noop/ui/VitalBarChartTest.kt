@@ -18,53 +18,14 @@ class VitalBarChartTest {
 
     private fun reading(day: String, value: Double) = VitalReading(day, value, "dev")
 
-    /**
-     * The reported regression. #2011 forced bars for the daily scores per METRIC, and this screen had never
-     * read the chart-style setting, so a chosen LINE drew bars anyway. A chosen LINE means lines, including
-     * for the three metrics that override used to capture.
-     */
     @Test
-    fun `a chosen line draws lines, including for the daily scores`() {
-        assertFalse(vitalChartIsBars("recovery", TrendChartStyle.LINE))
-    }
-
-    /**
-     * The inverse, which was broken in the other direction and reported by nobody: a chosen BAR drew lines
-     * here for every metric outside those three, while Trends drew bars for the same metric.
-     */
-    @Test
-    fun `a chosen bar draws bars`() {
-        assertTrue(vitalChartIsBars("recovery", TrendChartStyle.BAR))
-    }
-
-    /**
-     * The METRIC does not decide any more. Pinned as an enumeration rather than as one call, because the
-     * failure this guards is a future re-introduction of a per-metric override beside the setting: the
-     * daily scores and the levels have to answer the same way for the same style, or the setting is only
-     * being honoured for some of the screen.
-     */
-    @Test
-    fun `the metric no longer decides`() {
+    fun `steps use bars and other vitals use lines`() {
+        assertTrue(vitalChartIsBars("steps_est"))
         val keys = listOf(
             "strain", "rest", "recovery",
             "rhr", "hrv", "skin", "resp", "spo2", "fitness_age", "vitality", "vo2max_est",
         )
-        for (style in TrendChartStyle.entries) {
-            val expected = style == TrendChartStyle.BAR
-            keys.forEach { assertEquals("$it under $style", expected, vitalChartIsBars(it, style)) }
-        }
-    }
-
-    /**
-     * An unset preference resolves to LINE, so an install that never opened the picker gets lines. That is
-     * the deliberate cost of honouring the setting: #2011's argument that a daily score never travelled
-     * between its readings now belongs to the DEFAULT, where it can be changed visibly in the picker, and
-     * not to an override that contradicts what the picker says.
-     */
-    @Test
-    fun `an unset preference resolves to line`() {
-        assertEquals(TrendChartStyle.LINE, TrendChartStyle.fromRaw(null))
-        assertFalse(vitalChartIsBars("hrv", TrendChartStyle.fromRaw(null)))
+        keys.forEach { assertFalse(it, vitalChartIsBars(it)) }
     }
 
     // --- one slot per day ---

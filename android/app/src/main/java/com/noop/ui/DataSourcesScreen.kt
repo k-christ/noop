@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import android.content.Context
 import android.content.SharedPreferences
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.FileUpload
@@ -190,7 +191,7 @@ fun DataSourcesScreen(vm: AppViewModel) {
                 StatePill(title = uiString(R.string.l10n_data_sources_screen_off_e3de5ab0), tone = StrandTone.Neutral, showsDot = false)
             }
             hrBroadcastStatus?.let { note ->
-                Text(note, style = NoopType.footnote, color = Palette.statusWarning)
+                Text(note, style = NoopType.footnote, color = Palette.accent)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -237,13 +238,13 @@ fun DataSourcesScreen(vm: AppViewModel) {
                     Icon(
                         Icons.Filled.SettingsInputAntenna,
                         contentDescription = null,
-                        tint = Palette.statusWarning,
+                        tint = Palette.accent,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
                         uiString(R.string.l10n_data_sources_screen_broadcast_hr_is_on_your_strap_0ad5368a),
                         style = NoopType.caption,
-                        color = Palette.statusWarning,
+                        color = Palette.accent,
                     )
                 }
             }
@@ -320,7 +321,7 @@ private fun SourceCard(
     tint: Color = Palette.accent,
     content: @Composable () -> Unit,
 ) {
-    // A frosted, domain-tinted card: a tinted source glyph chip + title, the explainer line, then
+    // A flat, domain-tinted card: a tinted source glyph chip + title, the explainer line, then
     // the source's status pill + connect/import action(s). Replaces the old flat surface.
     NoopCard(padding = 18.dp, tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -331,7 +332,7 @@ private fun SourceCard(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
+                        .clip(RectangleShape)
                         .background(tint.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -372,7 +373,7 @@ private fun BackupButton(
     tint: Color = Palette.accent,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RectangleShape
     val ink = if (enabled) tint else tint.copy(alpha = Palette.disabledOpacity)
     Row(
         modifier = modifier

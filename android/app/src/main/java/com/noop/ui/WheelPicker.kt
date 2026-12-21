@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
@@ -66,7 +67,7 @@ fun WheelPickerField(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .clickable(enabled = options.isNotEmpty()) { open = true }
             .semantics { contentDescription = uiString(R.string.l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed, accessibility) },
     ) {
@@ -162,7 +163,7 @@ fun WheelPicker(
             Modifier
                 .fillMaxWidth()
                 .height(itemHeight)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset),
         )
         LazyColumn(

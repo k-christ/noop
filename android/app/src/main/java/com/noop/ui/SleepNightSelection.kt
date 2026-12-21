@@ -251,7 +251,7 @@ internal const val PRE_ONSET_STUB_MINOR_ASLEEP_FLOOR_MIN = 20.0
  * the effective onset (the #259 pre-onset trim) exactly as the hero's stage totals trim it — a no-op for a
  * minute dict and for a segment array that already starts at its onset. The displayed-onset stub test reads
  * asleep minutes through this seam so a computed night's segment array is never counted as 0 asleep minutes.
- * Internal so the onset golden pins the DECODE PATH itself. Mirrors iOS SleepView.decodedAsleepMinutes.
+ * Internal so the onset accenten pins the DECODE PATH itself. Mirrors iOS SleepView.decodedAsleepMinutes.
  */
 internal fun decodedAsleepMinutes(stagesJSON: String?, effectiveStartTs: Long): Double =
     parseSessionStages(SleepStageTotals.clampStagesToOnset(stagesJSON, effectiveStartTs))

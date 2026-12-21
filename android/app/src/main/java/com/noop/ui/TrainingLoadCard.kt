@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,8 +79,8 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-                    LegendDot(Palette.gold, stringResource(R.string.trends_tl_legend_ctl))
-                    LegendDot(Palette.metricAmber, stringResource(R.string.trends_tl_legend_atl))
+                    LegendDot(Palette.accent, stringResource(R.string.trends_tl_legend_ctl))
+                    LegendDot(Palette.accent, stringResource(R.string.trends_tl_legend_atl))
                 }
                 TwoLineChart(result.points, Modifier.fillMaxWidth().height(Metrics.chartHeight))
                 Row(Modifier.fillMaxWidth()) {
@@ -96,8 +97,8 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modifier) {
-    val ctl = Palette.gold
-    val atl = Palette.metricAmber
+    val ctl = Palette.accent
+    val atl = Palette.accent
     // Shared y-scale over BOTH series so the gap between the lines is a faithful TSB.
     val maxY = points.fold(1.0) { acc, p -> max(acc, max(p.chronicLoad, p.acuteLoad)) }
     Canvas(modifier) {
@@ -122,7 +123,7 @@ private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modif
 @Composable
 private fun LegendDot(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-        Spacer(Modifier.size(8.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.size(8.dp).clip(RectangleShape).background(color))
         Text(label, style = NoopType.footnote, color = Palette.textTertiary)
     }
 }

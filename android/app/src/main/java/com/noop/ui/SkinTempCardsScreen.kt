@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
@@ -97,7 +97,7 @@ private fun WhyChip(label: String, tint: Color) {
         style = NoopType.captionNumber,
         color = tint,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.14f))
             .padding(horizontal = 7.dp, vertical = 2.dp),
     )
@@ -119,7 +119,7 @@ fun CycleAwarenessCard(
     // disable cycle awareness from the SAME place they enabled it (Health), not only from Automations.
     onTurnOff: (() -> Unit)? = null,
 ) {
-    val hue = Palette.restColor
+    val hue = Palette.accent
     NoopCard(tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             // Header: overline + confidence pill.
@@ -197,10 +197,10 @@ fun CycleAwarenessCard(
  */
 @Composable
 fun CycleAwarenessOptInCard(onEnable: () -> Unit) {
-    NoopCard(tint = Palette.restColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.Thermostat, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Thermostat, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
                 Text(uiString(R.string.l10n_skin_temp_cards_screen_cycle_awareness_ffb94783), style = NoopType.headline, color = Palette.textPrimary)
             }
             Text(
@@ -226,7 +226,7 @@ fun BodyClockCard(
     plan: CircadianEngine.JetLagPlan? = null,
     onOpenPlanner: (() -> Unit)? = null,
 ) {
-    val hue = Palette.restColor
+    val hue = Palette.accent
     NoopCard(tint = hue) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -279,7 +279,7 @@ fun BodyClockCard(
 /**
  * The confounder-suppressed illness "heads-up". Renders the engine's already-decided level +
  * copy; the host only mounts it when the engine returns a non-quiet level. On-device estimate
- * — not a diagnosis. Mirrors the existing amber alert treatment.
+ * — not a diagnosis. Mirrors the existing warning treatment.
  */
 @Composable
 fun HeadsUpCard(
@@ -296,7 +296,7 @@ fun HeadsUpCard(
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(hue.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -430,11 +430,11 @@ private fun bodyClockConfidenceTone(c: CircadianEngine.PhaseConfidence): StrandT
     CircadianEngine.PhaseConfidence.SOLID -> StrandTone.Accent
 }
 
-/** Card hue follows the level: raised / already-unwell = amber warning (matches the shipped
+/** Card hue follows the level: raised / already-unwell = warning (matches the shipped
  *  banner); suppressed / mild = a calmer neutral so it never scares. */
 private fun headsUpHue(level: IllnessSignalEngine.Level): Color = when (level) {
-    IllnessSignalEngine.Level.RAISED, IllnessSignalEngine.Level.ALREADY_UNWELL -> Palette.statusWarning
-    else -> Palette.restColor
+    IllnessSignalEngine.Level.RAISED, IllnessSignalEngine.Level.ALREADY_UNWELL -> Palette.accent
+    else -> Palette.accent
 }
 
 private fun headsUpGlyph(level: IllnessSignalEngine.Level): ImageVector = when (level) {

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -84,7 +85,7 @@ fun CycleTrackerDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(Metrics.cornerSm))
+                        .clip(RectangleShape)
                         .background(Palette.surfaceInset)
                         .clickable {
                             DatePickerDialog(
@@ -99,11 +100,11 @@ fun CycleTrackerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Metrics.space8),
                 ) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Palette.restColor, modifier = Modifier.size(Metrics.iconSmall))
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(Metrics.iconSmall))
                     Text(selectedDay.format(cycleTrackerDateFormatter()), style = NoopType.body, color = Palette.textPrimary)
                 }
                 TextButton(onClick = { onLog(selectedKey) }, enabled = !alreadyLogged) {
-                    Text(if (alreadyLogged) uiString(com.noop.R.string.cycle_tracker_already_logged) else uiString(com.noop.R.string.cycle_tracker_log_action), color = if (alreadyLogged) Palette.textTertiary else Palette.restColor)
+                    Text(if (alreadyLogged) uiString(com.noop.R.string.cycle_tracker_already_logged) else uiString(com.noop.R.string.cycle_tracker_log_action), color = if (alreadyLogged) Palette.textTertiary else Palette.accent)
                 }
                 Text(
                     uiString(com.noop.R.string.cycle_tracker_anchor_help),
@@ -144,7 +145,7 @@ fun CycleTrackerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(uiString(com.noop.R.string.cycle_tracker_done), color = Palette.restColor) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(uiString(com.noop.R.string.cycle_tracker_done), color = Palette.accent) } },
     )
 
     if (confirmingDeleteAll) {
@@ -176,13 +177,13 @@ fun MenstrualCycleHomeCard(
     val today = LocalDate.now().toString()
     val todayLogged = today in starts
 
-    NoopCard(tint = Palette.restColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space8)) {
                 Icon(
                     Icons.Filled.CalendarMonth,
                     contentDescription = null,
-                    tint = Palette.restColor,
+                    tint = Palette.accent,
                     modifier = Modifier.size(Metrics.iconSmall),
                 )
                 Column {
@@ -227,14 +228,14 @@ fun MenstrualCycleHomeCard(
                 TextButton(onClick = if (enabled) onOpen else onSetUp) {
                     Text(
                         uiString(if (enabled) com.noop.R.string.cycle_home_open else com.noop.R.string.cycle_home_setup),
-                        color = Palette.restColor,
+                        color = Palette.accent,
                     )
                 }
                 if (enabled) {
                     TextButton(onClick = onLogToday, enabled = !todayLogged) {
                         Text(
                             uiString(if (todayLogged) com.noop.R.string.cycle_home_logged_today else com.noop.R.string.cycle_home_log_today),
-                            color = if (todayLogged) Palette.textTertiary else Palette.restColor,
+                            color = if (todayLogged) Palette.textTertiary else Palette.accent,
                         )
                     }
                 }

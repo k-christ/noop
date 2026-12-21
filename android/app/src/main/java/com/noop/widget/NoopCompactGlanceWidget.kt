@@ -15,7 +15,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -62,34 +61,23 @@ class NoopCompactGlanceWidget : GlanceAppWidget() {
     }
 }
 
-private fun compactWidgetSurface(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA))
-private fun compactWidgetTextPrimary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun compactWidgetTextSecondary(dark: Boolean) =
-    ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = when {
+    recovery >= 67 -> widgetTextPrimary(dark)
+    recovery >= 34 -> widgetTextSecondary(dark)
+    else -> widgetTextTertiary(dark)
+}
 
-private fun compactBandColor(recovery: Int, dark: Boolean): ColorProvider = ColorProvider(
-    when {
-        recovery >= 67 -> if (dark) Color(0xFFE8B84B) else Color(0xFFB07D17)
-        recovery >= 34 -> if (dark) Color(0xFFD98A3D) else Color(0xFFC2792E)
-        else -> if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
-    },
-)
-
-private fun compactEffortColor(dark: Boolean): ColorProvider =
-    ColorProvider(if (dark) Color(0xFF4FB6A8) else Color(0xFF2E7D74))
+private fun compactEffortColor(dark: Boolean): ColorProvider = widgetTextPrimary(dark)
 
 @Composable
 private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
-    val surface = compactWidgetSurface(dark)
-    val textPrimary = compactWidgetTextPrimary(dark)
-    val textSecondary = compactWidgetTextSecondary(dark)
+    val surface = widgetSurface(dark)
+    val textPrimary = widgetTextPrimary(dark)
+    val textSecondary = widgetTextSecondary(dark)
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(surface)
-            .cornerRadius(16.dp)
             .clickable(actionStartActivity<MainActivity>())
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

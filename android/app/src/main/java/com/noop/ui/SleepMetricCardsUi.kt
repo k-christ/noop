@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -74,7 +75,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 value = pctValue(m.performance.latest),
                 caption = tileCaption(m.performance.latestDay, m.performance.latest, m.performance.typical, "%"),
                 accent = m.performance.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
-                spark = m.performance.series, sparkColor = Palette.restColor,
+                spark = m.performance.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("performance") },
             )
         },
@@ -94,7 +95,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 value = pctValue(m.consistency.latest),
                 caption = tileCaption(m.consistency.latestDay, m.consistency.latest, m.consistency.typical, "%"),
                 accent = m.consistency.latest?.let { Palette.recoveryColor(it) } ?: Palette.textPrimary,
-                spark = m.consistency.series, sparkColor = Palette.metricCyan,
+                spark = m.consistency.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("consistency") },
             )
         },
@@ -104,7 +105,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 value = pctValue(m.hoursVsNeeded.latest),
                 caption = tileCaption(m.hoursVsNeeded.latestDay, m.hoursVsNeeded.latest, m.hoursVsNeeded.typical, "%"),
                 accent = m.hoursVsNeeded.latest?.let { Palette.recoveryColor(minOf(100.0, it)) } ?: Palette.textPrimary,
-                spark = m.hoursVsNeeded.series, sparkColor = Palette.restColor,
+                spark = m.hoursVsNeeded.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("hours_vs_needed") },
             )
         },
@@ -113,8 +114,8 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 mod, "Restorative",
                 value = pctValue(m.restorative.latest),
                 caption = tileCaption(m.restorative.latestDay, m.restorative.latest, m.restorative.typical, "%"),
-                accent = Palette.sleepREM,
-                spark = m.restorative.series, sparkColor = Palette.sleepREM,
+                accent = Palette.accent,
+                spark = m.restorative.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("restorative") },
             )
         },
@@ -123,8 +124,8 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
                 mod, "Respiratory",
                 value = m.respiratory.latest?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
                 caption = tileCaption(m.respiratory.latestDay, m.respiratory.latest, m.respiratory.typical, " rpm", decimals = 1),
-                accent = Palette.metricPurple,
-                spark = m.respiratory.series, sparkColor = Palette.metricPurple,
+                accent = Palette.accent,
+                spark = m.respiratory.series, sparkColor = Palette.accent,
                 onClick = { onMetricClick("respiratory") },
             )
         },
@@ -140,7 +141,7 @@ private fun MetricGrid(m: SleepModel, onMetricClick: (String) -> Unit = {}) {
             value = m.sleepDebt.latest?.let { durationText(it) } ?: "—",
             caption = debtCaption(m.sleepDebt.latest),
             accent = debtColor(m.sleepDebt.latest),
-            spark = m.sleepDebt.series, sparkColor = Palette.metricRose,
+            spark = m.sleepDebt.series, sparkColor = Palette.accent,
             onClick = { onMetricClick("sleep_debt") },
         )
 
@@ -173,7 +174,7 @@ internal fun SleepDebtLedgerHostCard(m: SleepModel) {
     val ledger = m.sleepDebtLedger
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Sleep-debt ledger", overline = "Last 14 nights", trailing = "tonight's target")
-        NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+        NoopCard(padding = Metrics.cardPadding, tint = Palette.accent) {
             if (ledger.nightCount == 0) {
                 Text(
                     uiString(R.string.l10n_sleep_screen_no_nights_with_sleep_data_yet_fa71b6b3),
@@ -229,7 +230,7 @@ private fun DebtDeltaBars(ledger: SleepDebtLedger) {
     val deltas = ledger.nights.map { it.deltaMin }
     val scale = max(deltas.maxOfOrNull { abs(it) } ?: 1.0, 1.0)
     val accentColor = Palette.accent
-    val deficitColor = Palette.metricRose
+    val deficitColor = Palette.accent
     val centreColor = Palette.hairline
     Box(
         modifier = Modifier
@@ -257,11 +258,10 @@ private fun DebtDeltaBars(ledger: SleepDebtLedger) {
                     val cx = slot * i + slot / 2f
                     // Surplus grows upward from the centre, deficit downward.
                     val top = if (d >= 0.0) midY - h else midY
-                    drawRoundRect(
+                    drawRect(
                         color = if (d >= 0.0) accentColor else deficitColor,
                         topLeft = Offset(cx - barW / 2f, top),
                         size = Size(barW, h),
-                        cornerRadius = CornerRadius(2f, 2f),
                     )
                 }
             },
@@ -297,53 +297,27 @@ internal fun StagesHostCard(m: SleepModel) {
             (if (m.realSegments != null) " · approx. stages (on-device)" else "")
         val real = m.realSegments?.takeIf { it.size >= 2 }
         if (real != null) {
-            val chartStyle = UnitPrefs.sleepChartStyle(LocalContext.current)
-            val filledSegments = m.hypnogramSegments?.takeIf { it.size >= 2 }
-            if (chartStyle != SleepChartStyle.CLASSIC && filledSegments != null) {
-                SleepChartCard(
-                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                    subtitle = subtitle,
-                    trailing = durationText(s.asleep),
-                    tint = Palette.restColor,
-                    // #1536: the stage LEGEND that used to sit here is gone, and the rows below now
-                    // take the chart's ramp. Those two go together. The legend decoded the hypnogram
-                    // above it, which is real work — but it listed the stages in a different order than
-                    // the rows, and the rows were drawing FIXED theme tokens while the chart drew ramp
-                    // colours, so on Oura/Garmin three things in one card disagreed. Making the rows
-                    // ramp-aware leaves them naming and colouring every stage correctly, which IS the
-                    // key; a separate legend above a correct key is the redundancy that was reported.
-                    footer = { StageBreakdownRows(s) },
-                ) {
-                    FilledHypnogram(
-                        segments = filledSegments,
-                        onsetTs = null,
-                        wakeTs = null,
-                        filled = chartStyle.isFilled,
-                    )
-                }
-            } else {
-                SleepChartCard(
-                    title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
-                    subtitle = subtitle,
-                    trailing = durationText(s.asleep),
-                    tint = Palette.restColor,
-                    footer = {},
-                ) {
-                    StageTimeline(
-                        realSegments = real,
-                        s = s,
-                        onsetTs = null,
-                        wakeTs = null,
-                        motionEpochs = emptyList(),
-                    )
-                }
+            SleepChartCard(
+                title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
+                subtitle = subtitle,
+                trailing = durationText(s.asleep),
+                tint = Palette.accent,
+                footer = {},
+            ) {
+                StageTimeline(
+                    realSegments = real,
+                    s = s,
+                    onsetTs = null,
+                    wakeTs = null,
+                    motionEpochs = emptyList(),
+                )
             }
         } else {
             SleepChartCard(
                 title = uiString(R.string.l10n_sleep_screen_stage_breakdown_e9b714f9),
                 subtitle = subtitle,
                 trailing = durationText(s.asleep),
-                tint = Palette.restColor,
+                tint = Palette.accent,
                 footer = { StageBreakdownRows(s) },
             ) {
                 val segments = stageSegments(s)
@@ -374,13 +348,13 @@ internal fun StagesVsTypicalHostCard(m: SleepModel) {
     val s = m.stages
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Stages vs typical", overline = "Selected night", trailing = "marker = your mean")
-        NoopCard(tint = Palette.restColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
-                StageRow("Deep", last = s.deep, typical = m.typicalDeepMin, color = Palette.sleepDeep)
+                StageRow("Deep", last = s.deep, typical = m.typicalDeepMin, color = Palette.textPrimary)
                 SleepHairline()
-                StageRow("REM", last = s.rem, typical = m.typicalRemMin, color = Palette.sleepREM)
+                StageRow("REM", last = s.rem, typical = m.typicalRemMin, color = Palette.accent)
                 SleepHairline()
-                StageRow("Light", last = s.light, typical = m.typicalLightMin, color = Palette.sleepLight)
+                StageRow("Light", last = s.light, typical = m.typicalLightMin, color = Palette.textSecondary)
             }
         }
     }
@@ -413,7 +387,7 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
                 Text(
                     deltaText,
                     style = NoopType.footnote,
-                    color = if (last >= (typical ?: last)) Palette.statusPositive else Palette.statusWarning,
+                    color = if (last >= (typical ?: last)) Palette.statusPositive else Palette.accent,
                     modifier = Modifier.padding(start = Metrics.space8),
                 )
             }
@@ -425,13 +399,13 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
             modifier = Modifier
                 .fillMaxWidth()
                 .height(Metrics.progressHeight)
-                .clip(RoundedCornerShape(Metrics.cornerPill))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset)
                 .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_label_minutes_vs_your_typical_bar_b8f6a482, label) }
                 .drawBehind {
                     // last-night fill
                     if (fillFrac > 0f) {
-                        drawRoundRectFill(color, fillFrac)
+                        drawSquareFill(color, fillFrac)
                     }
                     // typical marker
                     if (markerFrac != null) {
@@ -441,7 +415,7 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
                             start = Offset(x, 0f),
                             end = Offset(x, size.height),
                             strokeWidth = 2f,
-                            cap = StrokeCap.Round,
+                            cap = StrokeCap.Butt,
                         )
                     }
                 },
@@ -449,14 +423,9 @@ private fun StageRow(label: String, last: Double, typical: Double?, color: Color
     }
 }
 
-private fun DrawScope.drawRoundRectFill(color: Color, frac: Float) {
-    val w = (size.width * frac).coerceAtLeast(size.height)
-    val r = size.height / 2f
-    drawRoundRect(
-        color = color,
-        size = Size(w, size.height),
-        cornerRadius = CornerRadius(r, r),
-    )
+private fun DrawScope.drawSquareFill(color: Color, frac: Float) {
+    val w = (size.width * frac).coerceAtLeast(2f)
+    drawRect(color = color, size = Size(w, size.height))
 }
 
 // MARK: - 4. 14-day asleep-hours trend
@@ -476,7 +445,7 @@ internal fun AsleepDurationHostCard(hours: List<Double>, dates: List<String>) {
             title = uiString(R.string.l10n_sleep_screen_hours_asleep_06f68993),
             subtitle = "Per night, trailing 14 days",
             trailing = avg?.let { String.format(Locale.US, "%.1f h avg", it) },
-            tint = Palette.restColor,
+            tint = Palette.accent,
             footer = {
                 SleepChartFooter(
                     listOf(
@@ -494,7 +463,7 @@ internal fun AsleepDurationHostCard(hours: List<Double>, dates: List<String>) {
                         values = hours,
                         modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
                             .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d) },
-                        color = Palette.restColor,
+                        color = Palette.accent,
                         selectionEnabled = true,
                         selectionLabels = dates.map(::shortDayLabel),
                         // #1662: hours with one decimal and the unit, matching the Avg/Min/Max row above.
@@ -519,7 +488,7 @@ internal fun DurationTrend(m: SleepModel) {
             title = uiString(R.string.l10n_sleep_screen_hours_asleep_06f68993),
             subtitle = "Per night, trailing 14 days",
             trailing = avg?.let { String.format(Locale.US, "%.1f h avg", it) },
-            tint = Palette.restColor,
+            tint = Palette.accent,
             footer = {
                 SleepChartFooter(
                     listOf(
@@ -540,7 +509,7 @@ internal fun DurationTrend(m: SleepModel) {
                         values = pts,
                         modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
                             .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_hours_trend_chart_a6fbc46d) },
-                        color = Palette.restColor,
+                        color = Palette.accent,
                         selectionEnabled = true,
                         // #691: on tap, show the DATE alongside the value (the shared chart's tooltip),
                         // matching the other trend graphs. trendDates is index-aligned with the values.
@@ -561,7 +530,7 @@ internal fun DurationTrend(m: SleepModel) {
             // #691: sleep debt is usually well under an hour, so decimal hours ("0.6h") reads badly —
             // show hours+minutes. trendDebtHours is in hours; durationText takes minutes.
             trailing = m.trendDebtHours.lastOrNull()?.let { durationText(it * 60.0) },
-            tint = Palette.restColor,
+            tint = Palette.accent,
             footer = {
                 SleepChartFooter(
                     listOf(
@@ -578,7 +547,7 @@ internal fun DurationTrend(m: SleepModel) {
                         values = m.trendDebtHours,
                         modifier = Modifier.fillMaxWidth().height(Metrics.compactChartHeight)
                             .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_debt_trend_chart_9e178776) },
-                        color = Palette.metricRose,
+                        color = Palette.accent,
                         selectionEnabled = true,
                         selectionLabels = m.trendDates.map(::shortDayLabel),   // #691: hover shows date + value
                         // #1662: debt is shown as a DURATION ("7h 20m") in the card's trailing value and
@@ -618,7 +587,7 @@ private fun TrendLegend(items: List<Pair<String, Color>>) {
                     modifier = Modifier
                         .width(Metrics.legendLineWidth)
                         .height(Metrics.legendLineHeight)
-                        .clip(RoundedCornerShape(Metrics.cornerPill))
+                        .clip(RectangleShape)
                         .background(color),
                 )
                 Text(label, style = NoopType.footnote, color = Palette.textTertiary)
@@ -718,15 +687,15 @@ private fun SparkTile(
     sparkColor: Color,
     onClick: (() -> Unit)? = null,
 ) {
-    // liquidPress on the tappable tile: it settles inward on press (the pilot's card feel). The SAME
-    // interactionSource drives the clickable + the press; indication = null so only the liquid settle shows.
+    // pressFeedback on the tappable tile: it settles inward on press (the pilot's card feel). The SAME
+    // interactionSource drives the clickable + the press; indication = null so only the settle shows.
     val interaction = remember { MutableInteractionSource() }
     // heightIn (not height): tileHeight is a floor, matching the Swift StatTile. At normal font scale the
     // tile keeps its 108dp footprint; at large font scales it grows instead of clipping the caption. (#squish)
     val clickMod = if (onClick != null) {
         modifier
             .heightIn(min = Metrics.tileHeight)
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
     } else {
         modifier.heightIn(min = Metrics.tileHeight)
@@ -791,7 +760,7 @@ internal fun SleepEmptyState() {
 // MARK: - Hours vs Needed card
 
 /**
- * A standalone "Hours vs Needed" card: a gradient slept/needed bar, a stacked component bar
+ * A standalone "Hours vs Needed" card: a slept/needed bar, a stacked component bar
  * (Healthy Minimum / Strain buffer / Debt repayment) and a slept/needed/debt footer. The
  * trend arrow compares the last two nights' hours. (PR #260)
  */
@@ -821,7 +790,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
         else -> Palette.textTertiary
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    NoopCard(padding = Metrics.cardPadding, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -830,15 +799,15 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                 }
                 Text(trendArrow, style = NoopType.title2, color = arrowColor)
                 Spacer(Modifier.width(Metrics.space6))
-                Text(uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, score.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
+                Text(uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, score.roundToInt()), style = NoopType.chartValue, color = Palette.accent)
             }
 
-            // Gradient progress bar: slept / needed.
+            // Flat progress bar: slept / needed.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Metrics.progressHeight)
-                    .clip(RoundedCornerShape(Metrics.cornerPill))
+                    .clip(RectangleShape)
                     .background(Palette.surfaceInset)
                     .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_hours_vs_needed_progress_bar_score_4baad051, score.roundToInt()) },
             ) {
@@ -846,8 +815,8 @@ internal fun HoursVsNeededCard(m: SleepModel) {
                     modifier = Modifier
                         .fillMaxWidth((sleptH / neededH).coerceIn(0.0, 1.0).toFloat())
                         .height(Metrics.progressHeight)
-                        .clip(RoundedCornerShape(Metrics.cornerPill))
-                        .background(Brush.horizontalGradient(listOf(Palette.restDeep, Palette.restBright))),
+                        .clip(RectangleShape)
+                        .background(Palette.accent),
                 )
             }
 
@@ -856,14 +825,14 @@ internal fun HoursVsNeededCard(m: SleepModel) {
             val strainBuffer = (neededH - healthyMin).coerceAtLeast(0.0)
             val debtRepay = debtH.coerceAtLeast(0.0)
             val totalBar = (healthyMin + strainBuffer + debtRepay).coerceAtLeast(1.0)
-            Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RoundedCornerShape(Metrics.cornerPill))) {
-                Box(modifier = Modifier.weight((healthyMin / totalBar).toFloat()).fillMaxHeight().background(Palette.metricPurple))
-                if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.strain066))
+            Row(modifier = Modifier.fillMaxWidth().height(Metrics.space8).clip(RectangleShape)) {
+                Box(modifier = Modifier.weight((healthyMin / totalBar).toFloat()).fillMaxHeight().background(Palette.accent))
+                if (strainBuffer > 0) Box(modifier = Modifier.weight((strainBuffer / totalBar).toFloat()).fillMaxHeight().background(Palette.textSecondary))
                 if (debtRepay > 0) Box(modifier = Modifier.weight((debtRepay / totalBar).toFloat()).fillMaxHeight().background(Palette.statusCritical))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
-                SleepLegendDot("Healthy Min", Palette.metricPurple)
-                SleepLegendDot("Strain", Palette.strain066)
+                SleepLegendDot("Healthy Min", Palette.accent)
+                SleepLegendDot("Strain", Palette.textSecondary)
                 SleepLegendDot("Debt", Palette.statusCritical)
             }
 
@@ -887,7 +856,7 @@ internal fun HoursVsNeededCard(m: SleepModel) {
 @Composable
 private fun SleepLegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.space4)) {
-        Box(modifier = Modifier.size(Metrics.space6).clip(RoundedCornerShape(50)).background(color))
+        Box(modifier = Modifier.size(Metrics.space6).clip(RectangleShape).background(color))
         Text(label, style = NoopType.footnote, color = Palette.textTertiary)
     }
 }
@@ -923,7 +892,7 @@ internal fun ConsistencyHostCard(m: SleepModel) {
     }
     // The simple host card summarizes the trend via the arrow + sparkline rather than a "vs typical"
     // caption (mirrors the Android HoursVsNeeded host presentation, which carries no caption literal).
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    NoopCard(padding = Metrics.cardPadding, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -935,12 +904,12 @@ internal fun ConsistencyHostCard(m: SleepModel) {
                 Text(
                     if (latest != null) uiString(R.string.l10n_sleep_screen_score_roundtoint_a2d1cc99, latest.roundToInt()) else "—",
                     style = NoopType.chartValue,
-                    color = Palette.restColor,
+                    color = Palette.accent,
                 )
             }
-            // Sparkline of the consistency history, in metricCyan to match the Sleep-tab Night-detail tile.
+            // Sparkline of the consistency history, in the accent to match the Sleep-tab Night-detail tile.
             if (cons.series.size > 1) {
-                Sparkline(values = cons.series.takeLast(30), color = Palette.metricCyan)
+                Sparkline(values = cons.series.takeLast(30), color = Palette.accent)
             }
         }
     }
@@ -1011,7 +980,7 @@ internal fun SleepConsistencyCard(
         return String.format(Locale.US, "%02d:00", norm.toInt())
     }
 
-    NoopCard(padding = Metrics.cardPadding, tint = Palette.restColor) {
+    NoopCard(padding = Metrics.cardPadding, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space14)) {
             // Header: title + trend-score.
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1020,21 +989,21 @@ internal fun SleepConsistencyCard(
                     Text(uiString(R.string.l10n_sleep_screen_bedtime_wake_time_b2a22c32), style = NoopType.headline, color = Palette.textPrimary)
                     Text(uiString(R.string.l10n_sleep_screen_sleep_window_over_recent_nights_cc5fd9b8), style = NoopType.footnote, color = Palette.textSecondary)
                 }
-                Text(uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, consistencyPct.roundToInt()), style = NoopType.chartValue, color = Palette.restColor)
+                Text(uiString(R.string.l10n_sleep_screen_consistencypct_roundtoint_b23a9d40, consistencyPct.roundToInt()), style = NoopType.chartValue, color = Palette.accent)
             }
 
             // Canvas chart — clipped so bars never bleed outside the 160dp box. The nightly
-            // sleep-window bars + wake marker read in the Rest world's indigo; the bed marker keeps
-            // the periwinkle (metricPurple) so the two overlays stay distinguishable. (Bevel)
-            val accentColor = Palette.restColor
-            val purpleColor = Palette.metricPurple
+            // sleep-window bars + wake marker read in the accent; the bed marker keeps a
+            // distinct tint so the two overlays stay distinguishable.
+            val accentColor = Palette.accent
+            val purpleColor = Palette.accent
             val hairlineColor = Palette.hairline
             val labelArgb = Palette.textTertiary.toArgb()
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(160.dp)
-                    .clip(RoundedCornerShape(Metrics.cornerSm))
+                    .clip(RectangleShape)
                     .semantics { contentDescription = uiString(R.string.l10n_sleep_screen_sleep_consistency_nightly_bed_and_wake_14526f89) }
                     .drawBehind {
                         val yAxisW = 52f
@@ -1043,10 +1012,10 @@ internal fun SleepConsistencyCard(
 
                         val gridHours = listOf(-4f, 0f, 4f, 8f, 12f, 16f)
                         // The top "20:00" was drawn at x=0 with its baseline pinned to y=20, so its
-                        // glyphs bled above the chart top and into the card's rounded top-left corner and
+                        // glyphs bled above the chart top and into the card's top-left corner and
                         // got cropped (#443). Fix: a smaller label that fits the 52px gutter, and a
                         // baseline that's CENTRED on each gridline then clamped so the full glyph
-                        // (ascent..descent) clears the rounded corners (cornerSm, in px) top and bottom.
+                        // (ascent..descent) clears the edges (cornerSm, in px) top and bottom.
                         val cornerPx = Metrics.cornerSm.toPx()
                         val paint = android.graphics.Paint().apply {
                             color = labelArgb
@@ -1060,7 +1029,7 @@ internal fun SleepConsistencyCard(
                             val baseline = (y - (fm.ascent + fm.descent) / 2f)
                                 .coerceIn(cornerPx - fm.ascent, chartH - fm.descent)
                             // Small left inset (4px) keeps the text off the very edge; at these clamped
-                            // baselines every label sits clear of the rounded corner arc.
+                            // baselines every label sits clear of the edges.
                             drawContext.canvas.nativeCanvas.drawText(hourToLabel(h), 4f, baseline, paint)
                         }
 
@@ -1074,15 +1043,14 @@ internal fun SleepConsistencyCard(
                             val topY = minOf(rawBedY, rawWakeY).coerceIn(0f, chartH)
                             val botY = maxOf(rawBedY, rawWakeY).coerceIn(0f, chartH)
                             val barH = (botY - topY).coerceAtLeast(4f)
-                            drawRoundRect(
+                            drawRect(
                                 color = accentColor.copy(alpha = 0.65f),
                                 topLeft = Offset(cx - barW / 2f, topY),
                                 size = Size(barW, barH),
-                                cornerRadius = CornerRadius(barW / 4f),
                             )
                         }
 
-                        // Dashed typical bed (purple) / wake (accent) overlay lines.
+                        // Dashed typical bed / wake overlay lines.
                         val dashLen = 12f; val gapLen = 8f
                         listOf(typicalBed to purpleColor, typicalWake to accentColor).forEach { (h, col) ->
                             val y = (chartH * ((h - yMin) / yRange)).coerceIn(0f, chartH)
@@ -1108,8 +1076,8 @@ internal fun SleepConsistencyCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space14)) {
-                SleepLegendDot("Typical bedtime  $typicalBedLabel", Palette.metricPurple)
-                SleepLegendDot("Wake  $typicalWakeLabel", Palette.restColor)
+                SleepLegendDot("Typical bedtime  $typicalBedLabel", Palette.accent)
+                SleepLegendDot("Wake  $typicalWakeLabel", Palette.accent)
             }
 
             SleepHairline()

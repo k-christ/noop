@@ -29,7 +29,7 @@ import java.util.Locale
  * A genuinely-calibrating user who had >= seed old in-range nights therefore read `count >= seed -> null`,
  * and the Today score side fell through to [ScoreState.NeedsStrap] while the post-recalibration baseline
  * was still seeding (Bug B, #393 follow-up). `nValid` is the exact count Baselines.computeStatus gates
- * CALIBRATING on, so N now tracks the baseline the Charge ring rides and can never over-state it.
+ * CALIBRATING on, so N now tracks the baseline the Charge meter rides and can never over-state it.
  * [nightlyHrv] and [dayKeys] are parallel and oldest->newest (same order the engine folds). Mirrors the
  * Swift `RecoveryScorer.calibrationNights`. Pure + unit-tested (RecoveryCalibrationTest). (PR #85)
  */
@@ -50,7 +50,7 @@ internal fun recoveryCalibrationNights(
 /**
  * The ordered "What shaped it" Charge driver rows for [displayDay], scored against [baselines], the
  * Charge baselines [AppViewModel.chargeBaselines] resolves with the engine's own rule (#2525), so the bars
- * describe the baseline the Charge ring was scored against. Before #2525 this folded the whole visible
+ * describe the baseline the Charge meter was scored against. Before #2525 this folded the whole visible
  * history itself, which kept every imported night and every stored own night while the headline kept only
  * the recent own nights plus the import, so the page could show one baseline in the rows and score against
  * another. (#2315 had already closed the same gap for the recalibration epoch; the resolver applies both
@@ -109,7 +109,7 @@ internal fun chargeConfidenceTier(
 
 /**
  * The most recent fully-SCORED recovery day to carry over on TODAY while tonight's recovery hasn't been
- * scored yet (#543), the ONE prior row every recovery-derived read-out (Charge ring, HRV / resting-HR /
+ * scored yet (#543), the ONE prior row every recovery-derived read-out (Charge meter, HRV / resting-HR /
  * respiratory / SpO2 tiles, Synthesis, Contributors, Readiness) carries over from at the rollover. Pure +
  * unit-tested (TodayMetricTilesTest). [days] is oldest->newest; the chosen row is the last with a non-null
  * recovery that isn't today's (still-null) [selectedDayKey]. Returns null unless it's today, today itself
@@ -162,7 +162,7 @@ internal fun isCarryStale(priorDayKey: String, today: String = LocalDate.now().t
  *  today, tail-fall-back to the last scored night, but ONLY when that night is within the carry-freshness
  *  window ([isCarryStale] == false). A live 5.0 whose sleep never scores (no overnight gravity => no
  *  `sleep_performance` point ever written) used to pin Rest to a weeks-old scored night while Charge kept
- *  advancing; gating the tail-fallback lets the Rest ring fall through to its needs-a-tracked-night state
+ *  advancing; gating the tail-fallback lets the Rest meter fall through to its needs-a-tracked-night state
  *  instead of freezing on a stale number. The legitimate morning carry of last night's Rest (before today
  *  scores) is preserved unchanged. Pure + unit-testable. Mirrors iOS TodayView.freshRestScore. */
 internal fun freshRestScore(
@@ -364,7 +364,7 @@ sealed class RecordingState {
             ConnectedNoData -> R.string.recording_chip_detail_connected_no_data
         }
 
-    /** Chip hue: live recording reads positive (gold/green dot), a stale-but-recent sync reads neutral,
+    /** Chip hue: live recording reads positive (accent/green dot), a stale-but-recent sync reads neutral,
      *  not-recording reads critical so a dropped link is obvious; the 5.0 experimental-history state and
      *  the connected-no-data state are both connected so they read accent, not critical. */
     val tone: StrandTone

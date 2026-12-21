@@ -1,8 +1,8 @@
 {
   "android": [
     [
-      "android/app/src/main/java/com/noop/ui/AddDeviceWizard.kt",
-      "The most common cause is the ring was not fully reset in the Oura app, or the Oura "
+      "android/app/src/main/java/com/noop/ui/AppChangelog.kt",
+      "Android-only, WHOOP-only"
     ],
     [
       "android/app/src/main/java/com/noop/ui/AppRoot.kt",
@@ -11,38 +11,6 @@
     [
       "android/app/src/main/java/com/noop/ui/AppRoot.kt",
       "Expanded"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Back up now"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Change folder"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Choose folder"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Last backup: ${DateUtils.getRelativeTimeSpanString(lastMs)}"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "No backup yet."
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "No folder chosen yet. Pick one your cloud app already syncs, or any local folder."
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Saving to: ${folderLabel(it)}"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/BackupSyncScreen.kt",
-      "Working…"
     ],
     [
       "android/app/src/main/java/com/noop/ui/BreatheScreen.kt",
@@ -97,38 +65,6 @@
       "Trend"
     ],
     [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Bring your own API key. It is stored encrypted on this device and only used to "
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Fetching…"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Only if your server requires one"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Paste your ${provider.displayName} key"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Point the coach at any OpenAI-compatible server: a local model (Ollama, LM "
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Private by default: only your question and a short metrics summary are sent, "
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "Refresh models"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/CoachScreen.kt",
-      "The coach talks only to the server URL you set. Point it at a local model to "
-    ],
-    [
       "android/app/src/main/java/com/noop/ui/CompareScreen.kt",
       "Add metric"
     ],
@@ -150,7 +86,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/CoupledScreen.kt",
-      "A classic one-glance read of NOOP's own scores. Same data, different lens."
+      "A classic one-glance read of poop's own scores. Same data, different lens."
     ],
     [
       "android/app/src/main/java/com/noop/ui/CoupledScreen.kt",
@@ -166,23 +102,11 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/DataSourcesScreen.kt",
-      "Imported"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/DataSourcesScreen.kt",
       "No samples yet"
     ],
     [
       "android/app/src/main/java/com/noop/ui/DataSourcesScreen.kt",
-      "Nothing imported"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/DataSourcesScreen.kt",
       "Streaming locally"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/DataSourcesScreen.kt",
-      "not yet"
     ],
     [
       "android/app/src/main/java/com/noop/ui/DevicesScreen.kt",
@@ -353,18 +277,6 @@
       "Rename, regroup, or remove an item to tidy your list. Renaming keeps the "
     ],
     [
-      "android/app/src/main/java/com/noop/ui/LabBookScreen.kt",
-      "$n reading${if (n == 1) \"\" else \"s\"} line up so far, not enough to read a trend yet "
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/LabBookScreen.kt",
-      "Choose a signal"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/LabBookScreen.kt",
-      "No overlap yet between this marker and ${signal.title.lowercase()}. Log a few more readings "
-    ],
-    [
       "android/app/src/main/java/com/noop/ui/LiveScreen.kt",
       "Connect"
     ],
@@ -478,15 +390,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Background image"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
       "Blood Oxygen: strap estimate"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Browse files"
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
@@ -494,23 +398,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Choose from Photos"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
       "Choose photo"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Fill"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Fit"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Let the background show through every card. Tune how much just below."
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
@@ -518,7 +406,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Needs the full encrypted bond: close the official WHOOP app and pair the strap to NOOP first (a live-HR-only link can't carry the unlock)."
+      "Needs the full encrypted bond: close the official WHOOP app and pair the strap to poop first (a live-HR-only link can't carry the unlock)."
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
@@ -530,22 +418,6 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Recent"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Remove image"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Replace from Photos"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Scaling"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
       "Scores today's hour-by-hour stress timeline against YOUR own cross-day baseline "
     ],
     [
@@ -554,31 +426,11 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Show custom background"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Sleep chart"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
       "Stress: personal daytime baseline"
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Stretch"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
       "Surfaces your strap's nightly SpO₂ estimate in the Blood Oxygen tile when no "
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Tile"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
-      "Transparent cards"
     ],
     [
       "android/app/src/main/java/com/noop/ui/SettingsScreen.kt",
@@ -602,23 +454,15 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/SleepScreen.kt",
-      "Raw on-device stages"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SleepScreen.kt",
       "Sleep deleted."
     ],
     [
       "android/app/src/main/java/com/noop/ui/SleepScreen.kt",
-      "Sleep deleted. NOOP won't detect sleep between $startText and $endText again."
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/SleepScreen.kt",
-      "This split is the ring's raw on-device classification read over Bluetooth, not the adjusted "
+      "Sleep deleted. poop won't detect sleep between $startText and $endText again."
     ],
     [
       "android/app/src/main/java/com/noop/ui/SmartAlarmScreen.kt",
-      "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss."
+      "Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or poop is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss."
     ],
     [
       "android/app/src/main/java/com/noop/ui/SmartAlarmScreen.kt",
@@ -634,7 +478,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/StepsCalibrationScreen.kt",
-      "fit from your phone"
+      "fit from your strap"
     ],
     [
       "android/app/src/main/java/com/noop/ui/StepsCalibrationScreen.kt",
@@ -658,14 +502,6 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/TestCentreScreen.kt",
-      "Oura onset keying (experimental)"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/TestCentreScreen.kt",
-      "Polar debug logging"
-    ],
-    [
-      "android/app/src/main/java/com/noop/ui/TestCentreScreen.kt",
       "Share captured log"
     ],
     [
@@ -674,7 +510,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/ui/UpdateStore.kt",
-      "What's new in NOOP $version"
+      "What's new in poop $version"
     ],
     [
       "android/app/src/main/java/com/noop/ui/UpdatesInboxScreen.kt",
@@ -826,7 +662,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/widget/NoopCompactGlanceWidget.kt",
-      "Open NOOP to connect"
+      "Open poop to connect"
     ],
     [
       "android/app/src/main/java/com/noop/widget/NoopCompactGlanceWidget.kt",
@@ -842,7 +678,7 @@
     ],
     [
       "android/app/src/main/java/com/noop/widget/NoopGlanceWidget.kt",
-      "Open NOOP to connect"
+      "Open poop to connect"
     ],
     [
       "android/app/src/main/java/com/noop/widget/NoopGlanceWidget.kt",

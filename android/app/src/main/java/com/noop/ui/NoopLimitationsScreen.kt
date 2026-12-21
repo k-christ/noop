@@ -128,7 +128,7 @@ private fun SupportCell(state: LimitState) {
     Box(modifier = Modifier.width(48.dp), contentAlignment = Alignment.Center) {
         when (state) {
             LimitState.FULL -> SupportGlyph(Icons.Filled.Check, Palette.statusPositive, "yes")
-            LimitState.PARTIAL -> SupportGlyph(Icons.Filled.Remove, Palette.statusWarning, "partly")
+            LimitState.PARTIAL -> SupportGlyph(Icons.Filled.Remove, Palette.accent, "partly")
             LimitState.NONE -> SupportGlyph(Icons.Filled.Close, Palette.textTertiary, "no")
         }
     }

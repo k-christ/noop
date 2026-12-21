@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -376,7 +377,7 @@ private fun JournalNumericField(
             singleLine = true,
             textStyle = NoopType.body,
             colors = journalFieldColors(),
-            shape = RoundedCornerShape(10.dp),
+            shape = RectangleShape,
             modifier = Modifier.width(72.dp),
         )
         item.kind.unitLabel?.takeIf { it.isNotEmpty() }?.let { unit ->
@@ -488,7 +489,7 @@ private fun JournalAddRow(onAddCustom: (String, JournalKind, JournalGroup) -> Un
                 singleLine = true,
                 textStyle = NoopType.body,
                 colors = journalFieldColors(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RectangleShape,
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -532,7 +533,7 @@ private fun JournalDivider() {
  *  day toggle, the yes/no answers, and the "Add" action so they read identically. */
 @Composable
 private fun JournalChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         label,
         style = NoopType.caption,
@@ -550,7 +551,7 @@ private fun JournalChip(label: String, selected: Boolean, onClick: () -> Unit) {
  *  text chip so it reads as removal; the label is self-describing for accessibility. */
 @Composable
 private fun JournalRemoveButton(isCustom: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         if (isCustom) "Delete" else "Hide",
         style = NoopType.caption,

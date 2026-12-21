@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bluetooth
@@ -83,15 +84,6 @@ import com.noop.ble.WhoopModel
  * controls. Ports LiveView.swift to Compose. Toggles the strap's real-time HR stream
  * on/off as the screen enters/leaves composition.
  */
-
-// MARK: - Liquid hero tokens (the liquid Live restyle)
-//
-// The hero card the live HR vessel floats on, mirroring the liquid Today hero. A translucent near-black
-// (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the white count-up number read
-// crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. (Twins of the liquid Today
-// LIQUID_HERO_FILL / LIQUID_HERO_RADIUS, redeclared here since those are file-private to TodayScreen.)
-private val LIVE_HERO_RADIUS: Dp = 26.dp
-
 @Composable
 fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     val live by viewModel.live.collectAsStateWithLifecycle()
@@ -107,11 +99,6 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     val unitSystem = UnitPrefs.distanceSystem(context)
     // Effort display scale (#268) — routes the live + saved workout Effort read-outs. Display-only.
     val effortScale = UnitPrefs.effortScale(context)
-    // Same day-cycle gate as the liquid Today (LiquidScreenSky.kt): the time-of-day sky settles behind the
-    // top content when the user hasn't opted out; otherwise the scaffold paints the plain dark canvas.
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(context) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(context) }
-
     // The runtime Bluetooth permission gates scanning. If it isn't granted, the Connect button
     // REQUESTS it (rather than silently doing nothing), then connects once allowed. Shared with
     // Settings → Re-scan via rememberRequestScan so no entry point can forget the gate (issue #1).
@@ -204,14 +191,6 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
     LazyScreenScaffold(
         title = uiString(R.string.l10n_live_screen_live_body_console_54838e06),
         subtitle = "Current physiology, strap trust, and session controls",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // behind the header + hero and the cards float over the flat canvas below. Reuses the shared
-        // LiquidScreenSky() slot verbatim; when the day-cycle background is off, the scaffold paints the
-        // plain surface instead (matching the liquid Today's showDayCycleBackground gate).
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // Active band row (MW-6) — names the band the console is reading, with a "Manage devices"
@@ -261,8 +240,8 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Palette.surfaceRaised, RoundedCornerShape(12.dp))
-                    .border(1.dp, Palette.statusWarning.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                    .background(Palette.surfaceRaised, RectangleShape)
+                    .border(1.dp, Palette.accent.copy(alpha = 0.5f), RectangleShape)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
@@ -312,7 +291,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 Text(
                     syncError,
                     style = NoopType.footnote,
-                    color = Palette.statusWarning,
+                    color = Palette.accent,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
@@ -329,7 +308,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
         }
         }
 
-        // Body console — focal live HR VESSEL + live physiology (R-R thread, rolling RMSSD, frame/event).
+        // Body console — focal live HR meter + live physiology (R-R thread, rolling RMSSD, frame/event).
         item {
         BodyConsole(live = live, bpm = bpm, activeConnection = activeConnection, zone = liveZone, hrMax = profile.hrMax)
         }
@@ -372,7 +351,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 startMs = w.startMs, pausedAtMs = w.pausedAtMs,
                 pausedDurationMs = w.pausedDurationMs, nowMs = nowMs,
             )
-            NoopCard(tint = Palette.effortColor) {
+            NoopCard(tint = Palette.accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(uiString(R.string.l10n_live_screen_w_sport_name_uppercase_e59bc678, w.sport.name.uppercase()), style = NoopType.overline, color = Palette.statusCritical)
@@ -392,7 +371,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                         StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_hr_f187928f), value = bpm?.toString() ?: "—",
-                            accent = if (bpm == null) Palette.textPrimary else Palette.metricRose)
+                            accent = if (bpm == null) Palette.textPrimary else Palette.accent)
                         StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_avg_cdc93143), value = if (w.avgHr > 0) "${w.avgHr}" else "—")
                         StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_peak_c83dbbd3), value = if (w.peakHr > 0) "${w.peakHr}" else "—")
                         StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_effort_8c974bc6), value = UnitFormatter.effortDisplay(w.liveStrain, effortScale),
@@ -497,7 +476,7 @@ fun LiveScreen(viewModel: AppViewModel, onManageDevices: () -> Unit = {}) {
                 modifier = Modifier.fillMaxWidth(),
                 enabled = activeConnection,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.restBright),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.accent),
             ) {
                 Icon(
                     Icons.Filled.MonitorHeart,
@@ -754,14 +733,14 @@ private fun ActiveBandRow(name: String, onManageDevices: () -> Unit) {
                 Overline("Active band")
                 Text(name, style = NoopType.headline, color = Palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // liquidPress: the "Manage devices" affordance settles inward on press (the iOS LiquidPressStyle
-            // feel), the SAME interactionSource driving its clickable + the press response.
+            // pressFeedback: the "Manage devices" affordance dims on press, the SAME interactionSource
+            // driving its clickable + the press response.
             val manageInteraction = remember { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .liquidPress(manageInteraction)
+                    .clip(RectangleShape)
+                    .pressFeedback(manageInteraction)
                     .clickable(
                         interactionSource = manageInteraction,
                         indication = null,
@@ -811,7 +790,7 @@ private fun ConsoleHeader(
                     SourceBadge(connectionModeBadge(live, activeConnection), tint = connectionModeColor(live, activeConnection))
                 }
                 if (live.backfilling) {
-                    SourceBadge("SYNCING ${live.syncChunksThisSession}", tint = Palette.metricCyan)
+                    SourceBadge("SYNCING ${live.syncChunksThisSession}", tint = Palette.accent)
                 }
             }
             // Stats row — battery / worn / last-sync. Worn is only trustworthy on a live link.
@@ -929,29 +908,27 @@ private fun showsModeBadge(live: LiveState, activeConnection: Boolean): Boolean 
 
 private fun connectionModeColor(live: LiveState, activeConnection: Boolean): Color = when {
     activeConnection && live.encryptedBond -> Palette.accent
-    activeConnection || live.connected -> Palette.statusWarning
-    else -> Palette.metricRose
+    activeConnection || live.connected -> Palette.accent
+    else -> Palette.accent
 }
 
 private fun lastSyncLabel(live: LiveState): String =
     live.lastSyncAt?.let { relativeAgo(it) } ?: "Never"
 
-// MARK: - Body console (focal HR ring + live physiology)
+// MARK: - Body console (focal HR meter + live physiology)
 
 @Composable
 private fun BodyConsole(
     live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int, hrMax: Int,
 ) {
-    // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the HR vessel + the
-    // white count-up number stay crisp — the card does the contrast work, not a muted sky. A rounded 26
-    // corner + a faint white hairline give it the frosted-glass edge of the liquid Today heroCard
-    // (heroFill = rgba(13,14,20,.80), stroke white@0.11). Mirrors the pilot LiquidTodayView heroCard.
+    // The hero card: a raised square panel with a hairline border, the same surface every
+    // instrument card uses.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LIVE_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIVE_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -971,15 +948,15 @@ private fun BodyConsole(
 private fun HeartReadout(
     live: LiveState, bpm: Int?, activeConnection: Boolean, zone: Int, hrMax: Int,
 ) {
-    // Tint by the live HR zone when streaming, the Effort world otherwise — the workouts/live colour world
-    // (UNCHANGED from the hand-drawn ring this replaced: same zone→colour math, same value-sampled tint).
+    // Tint by the live HR zone when streaming, the accent otherwise. The zone→colour math is
+    // unchanged from the hand-drawn gauge this replaced.
     val tint = when {
         bpm == null -> Palette.textSecondary
         zone >= 1 -> Palette.hrZoneColor(zone)
-        else -> Palette.effortColor
+        else -> Palette.accent
     }
-    // The vessel fill: current bpm as a fraction of the age-based max HR (the same hrMax the zone model
-    // above uses). Null bpm → empty vessel. Clamped 0..1 by LiquidVessel at the draw call.
+    // The meter fill: current bpm as a fraction of the age-based max HR (the same hrMax the zone model
+    // above uses). Null bpm → empty meter. Clamped 0..1 at the draw call.
     val fraction = bpm?.let { (it.toDouble() / hrMax.toDouble()) } ?: 0.0
 
     Column(
@@ -994,26 +971,24 @@ private fun HeartReadout(
                 .aspectRatio(1f),
             contentAlignment = Alignment.Center,
         ) {
-            // The live HR GAUGE as a liquid VESSEL — fills to bpm/hrMax in the zone tint, sloshing live once
-            // a real HR is streaming (animated only when bpm != null, so an idle console poses static and
-            // doesn't churn an empty canvas). Mirrors the liquid Today HeroScoreVessel idiom.
-            LiquidVessel(
+            // The live HR meter — fills to bpm/hrMax in the zone tint, animating once a real HR is
+            // streaming (animated only when bpm != null, so an idle console poses static and doesn't
+            // churn an empty canvas).
+            HeroMeter(
                 value = fraction,
                 tint = tint,
                 animated = bpm != null,
                 modifier = Modifier.fillMaxSize(),
             )
-            // The bpm number rolled up over the vessel — white, tabular, a soft shadow for legibility, and
-            // hit-transparent (clearAndSetSemantics + no clickable) so the tap falls THROUGH to the vessel,
-            // which owns its own tap→splash+haptic. Mirrors HeroScoreVessel's count-up-over-vessel number.
+            // The bpm number rolled up over the meter, hit-transparent (clearAndSetSemantics + no
+            // clickable) so the tap falls THROUGH to the meter.
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (bpm != null) {
                     CountUpText(
                         value = bpm.toDouble(),
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(64f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(64f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 } else {
@@ -1050,7 +1025,7 @@ private fun PhysiologyStack(live: LiveState, activeConnection: Boolean) {
             if (rmssd != null) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(uiString(R.string.l10n_live_screen_rmssd_e240fd3c), style = NoopType.footnote, color = Palette.textTertiary)
-                    Text(uiString(R.string.l10n_live_screen_rmssd_roundtoint_ms_9e6c0887, rmssd.roundToInt()), style = NoopType.number(24f), color = Palette.metricCyan)
+                    Text(uiString(R.string.l10n_live_screen_rmssd_roundtoint_ms_9e6c0887, rmssd.roundToInt()), style = NoopType.number(24f), color = Palette.accent)
                 }
             }
         }
@@ -1062,29 +1037,29 @@ private fun PhysiologyStack(live: LiveState, activeConnection: Boolean) {
             LiveProofMetric(
                 Modifier.weight(1f), "R-R",
                 if (activeConnection) (live.rr.lastOrNull()?.let { "$it ms" } ?: "—") else "Offline",
-                Palette.metricCyan, offline = !activeConnection,
+                Palette.accent, offline = !activeConnection,
             )
             LiveProofMetric(
                 Modifier.weight(1f), "Event",
                 if (activeConnection) (live.lastEvent ?: "—") else "Offline",
-                Palette.statusWarning, offline = !activeConnection,
+                Palette.accent, offline = !activeConnection,
             )
         }
     }
 }
 
-/** The recent R-R buffer as a live liquid THREAD — the beat-by-beat trace with a travelling glint +
- *  endpoint pulse (a single HR number can look frozen; a flowing thread can't). R-R intervals ARE the
- *  time between heartbeats, so the buffer is a genuine beat-by-beat series; the thread auto-normalises its
- *  own min/max, so the raw ms values feed it directly. Empty state shows a muted flat thread + the
- *  "Waiting…" caption. Same data binding (live.rrRecent) as the bar strip this replaced. */
+/** The recent R-R buffer as a flat beat-by-beat trace (a single HR number can look frozen; a moving
+ *  thread can't). R-R intervals ARE the time between heartbeats, so the buffer is a genuine beat-by-beat
+ *  series; the thread auto-normalises its own min/max, so the raw ms values feed it directly. Empty state
+ *  shows a muted flat placeholder + the "Waiting…" caption. Same data binding (live.rrRecent) as the bar
+ *  strip this replaced. */
 @Composable
 private fun RRStrip(rrRecent: List<Int>) {
     val values = rrRecent.takeLast(18)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (values.size >= 2) {
-            // Live thread — flows (glint + pulse) as new intervals land. Heart-pink (LiquidThread default).
-            LiquidThread(
+            // Live thread — advances as new intervals land.
+            LiveThread(
                 bpm = values.map { it.toDouble() },
                 animated = true,
                 height = 58.dp,
@@ -1103,7 +1078,7 @@ private fun RRStrip(rrRecent: List<Int>) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(2.dp)
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .background(Palette.hairline),
                 )
             }
@@ -1121,10 +1096,10 @@ private fun RRStrip(rrRecent: List<Int>) {
 
 /** One R-R / Event proof tile. When [offline] the value is dimmed to textTertiary (regardless of the
  *  passed accent) so an idle tile reads as a muted empty state, not a broken live readout in
- *  cyan/amber — matching the rrStrip's "Waiting for R-R intervals." treatment above. */
+ *  accent/warning — matching the rrStrip's "Waiting for R-R intervals." treatment above. */
 @Composable
 private fun LiveProofMetric(modifier: Modifier, label: String, value: String, tint: Color, offline: Boolean = false) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RectangleShape
     Column(
         modifier = modifier
             .clip(shape)
@@ -1191,7 +1166,7 @@ private fun signalTiles(
         "R-R intervals",
         if (live.rrRecent.isEmpty()) "Missing" else "${live.rrRecent.size} recent",
         rollingRMSSD(live.rrRecent)?.let { "RMSSD ${it.roundToInt()} ms" } ?: "Needs interval frames",
-        if (live.rrRecent.isEmpty()) Palette.textTertiary else Palette.metricCyan,
+        if (live.rrRecent.isEmpty()) Palette.textTertiary else Palette.accent,
     ),
     SignalTile(
         "Connection",
@@ -1217,7 +1192,7 @@ private fun signalTiles(
             live.lastSyncAt == null -> "No completed offload yet"
             else -> "Last offload completed"
         },
-        if (live.backfilling) Palette.metricCyan else Palette.textSecondary,
+        if (live.backfilling) Palette.accent else Palette.textSecondary,
     ),
     SignalTile(
         "Battery",
@@ -1235,7 +1210,7 @@ private fun signalTiles(
         when {
             !activeConnection -> Palette.textTertiary
             live.worn -> Palette.accent
-            else -> Palette.statusWarning
+            else -> Palette.accent
         },
     ),
 )
@@ -1258,7 +1233,7 @@ private fun signalTrustSummary(live: LiveState, activeConnection: Boolean): Stri
     activeConnection -> "Live heart rate is flowing; full strap controls need an encrypted bond."
     live.connected -> "Connected, waiting for a streaming state."
     // The actionable "Scan and connect…" CTA now lives in the above-the-fold OfflineConnectCallout,
-    // so this ring caption stays a calm empty-state descriptor rather than a competing CTA.
+    // so this caption stays a calm empty-state descriptor rather than a competing CTA.
     else -> "Live heart rate appears here once a strap is connected."
 }
 
@@ -1281,8 +1256,8 @@ private fun rollingRMSSD(rrRecent: List<Int>): Double? {
 
 private fun batteryTint(pct: Double?): Color = when {
     pct == null -> Palette.textTertiary
-    pct <= 15 -> Palette.metricRose
-    pct <= 30 -> Palette.statusWarning
+    pct <= 15 -> Palette.accent
+    pct <= 30 -> Palette.accent
     else -> Palette.accent
 }
 

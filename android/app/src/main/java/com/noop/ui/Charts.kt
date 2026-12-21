@@ -23,7 +23,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 // (or, for the hypnogram, the inset well) so layouts never collapse or crash.
 //
 //   Sparkline  — tiny inline trend line, no axes
-//   LineChart  — line with optional soft gradient fill, height driven by Modifier
+//   LineChart  — line with an optional flat fill under the curve, height driven by Modifier
 //   BarChart   — vertical bars from a zero baseline
 //   Hypnogram  — proportional sleep-stage strip (deep / rem / light / awake)
 
@@ -247,7 +247,7 @@ private fun DrawScope.drawBaseline(color: Color = Palette.hairline) {
         start = Offset(0f, y),
         end = Offset(size.width, y),
         strokeWidth = 1f,
-        cap = StrokeCap.Round,
+        cap = StrokeCap.Butt,
     )
 }
 
@@ -287,7 +287,7 @@ fun Sparkline(
                         moveTo(pts.first().x, pts.first().y)
                         for (i in 1 until pts.size) lineTo(pts[i].x, pts[i].y)
                     }
-                    val stroke = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val stroke = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter)
                     onDrawBehind {
                         drawPath(path = path, color = color, style = stroke)
                     }
@@ -339,7 +339,7 @@ internal fun lineChartSegmentRanges(count: Int, segmentIds: List<String>?): List
 }
 
 /**
- * Line chart with an optional soft vertical gradient fill under the curve. Height is
+ * Line chart with an optional flat fill under the curve. Height is
  * taken from [modifier] (e.g. `Modifier.height(Metrics.chartHeight)`). A faint
  * baseline shows when data is empty. No axes/labels — the surrounding card supplies
  * context, keeping the chart instrument-grade.
@@ -482,28 +482,26 @@ fun LineChart(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Clip drawing to the chart bounds so the gradient fill (which runs to
-            // size.height with no bottom pad) and the round-capped stroke can't bleed
+            // Clip drawing to the chart bounds so the fill (which runs to
+            // size.height with no bottom pad) and the stroke can't bleed
             // past the edges. Compose Canvas does NOT clip by default — macOS parity for
             // TrendChart.swift's `.chartPlotStyle { $0.clipped() }` + `.clipped()`.
             .clipToBounds()
             .clearAndSetSemantics { contentDescription = axSummary }
             .then(interactiveModifier),
     ) {
-        // PERF (#scroll-jank): the fill Path, the line Path AND the verticalGradient Brush were all
+        // PERF (#scroll-jank): the fill Path, the line Path AND the fill colour were all
         // rebuilt inside the draw lambda every frame. Hoist the whole STATIC chart (baseline / fill /
         // line) into drawWithCache, keyed on (cleanValues, color, fill) + the implicit size — it
         // tessellates once and replays on scroll. The fast-moving SELECTION marker stays in a thin
         // separate drawWithContent overlay so a cursor drag re-issues only the marker, never the chart.
         // The pre-laid Paint for the value label is remembered, not allocated per draw. Pixel-identical:
-        // same pointsFor geometry, same strokePx/pads, same gradient stops, same marker + label drawing.
+        // same pointsFor geometry, same strokePx/pads, same fill colour, same marker + label drawing.
         val density = LocalDensity.current
         val selectionTextPx = selectionLabelTextSize?.let { with(density) { it.toPx() } } ?: 30f
         // Workout zone fills keep their color near the baseline. Light cards need a little more
         // opacity than dark cards for the blue and gray zones to remain distinct on white.
-        val zoneFillTopAlpha = if (Palette.isLight) 0.62f else 0.52f
-        val zoneFillMiddleAlpha = if (Palette.isLight) 0.40f else 0.32f
-        val zoneFillBottomAlpha = if (Palette.isLight) 0.20f else 0.15f
+        val zoneFillAlpha = if (Palette.isLight) 0.24f else 0.20f
         val markerPaint = remember(color, selectionTextPx) {
             android.graphics.Paint().apply {
                 isAntiAlias = true
@@ -554,28 +552,12 @@ fun LineChart(
                                         close()
                                     }
                                     val tint = cleanPointColors[i - 1]
-                                    path to Brush.verticalGradient(
-                                        colors = listOf(
-                                            tint.copy(alpha = zoneFillTopAlpha),
-                                            tint.copy(alpha = zoneFillMiddleAlpha),
-                                            tint.copy(alpha = zoneFillBottomAlpha),
-                                        ),
-                                        startY = 0f,
-                                        endY = size.height,
-                                    )
+                                    path to tint.copy(alpha = zoneFillAlpha)
                                 }
                             }
                         } else emptyList()
-                        val fillBrush = if (fill && cleanPointColors == null) {
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    color.copy(alpha = StrandAlpha.chartFillStrong),
-                                    color.copy(alpha = StrandAlpha.chartFillSoft),
-                                    Color.Transparent,
-                                ),
-                                startY = 0f,
-                                endY = size.height,
-                            )
+                        val fillColor = if (fill && cleanPointColors == null) {
+                            color.copy(alpha = StrandAlpha.chartFillSoft)
                         } else {
                             null
                         }
@@ -585,16 +567,16 @@ fun LineChart(
                                 for (i in (range.first + 1)..range.last) lineTo(pts[i].x, pts[i].y)
                             }
                         } else emptyList()
-                        val lineStroke = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        val lineStroke = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter)
                         onDrawBehind {
                             // Under the fill and the line: the rule annotates the series rather than
                             // competing with it.
                             if (baselineY != null) drawReferenceRule(baselineY, Palette.hairlineStrong)
-                            // Soft gradient fill under the curve.
-                            if (fillBrush != null) {
-                                for (path in fillPaths) drawPath(path = path, brush = fillBrush)
+                            // Flat fill under the curve.
+                            if (fillColor != null) {
+                                for (path in fillPaths) drawPath(path = path, color = fillColor)
                             }
-                            for ((path, brush) in zoneFillPaths) drawPath(path = path, brush = brush)
+                            for ((path, fill) in zoneFillPaths) drawPath(path = path, color = fill)
                             // The line itself. A zone-colored chart assigns each sampled interval the
                             // zone at its starting bucket; gaps still follow the same segment ranges.
                             if (cleanPointColors == null) {
@@ -607,7 +589,7 @@ fun LineChart(
                                             start = pts[i - 1],
                                             end = pts[i],
                                             strokeWidth = strokePx,
-                                            cap = StrokeCap.Round,
+                                            cap = StrokeCap.Butt,
                                         )
                                     }
                                 }
@@ -618,12 +600,12 @@ fun LineChart(
                             val markerRadius = strokePx * 1.2f
                             val spacing = if (pts.size > 1) size.width / (pts.size - 1) else size.width
                             if (showsPoints && spacing >= markerRadius * 3f) {
-                                for (p in pts) drawCircle(color = color, radius = markerRadius, center = p)
+                                for (p in pts) drawRect(color = color, topLeft = Offset(p.x - markerRadius, p.y - markerRadius), size = Size(markerRadius * 2f, markerRadius * 2f))
                             }
                             // A one-reading segment has no visible stroke. Method-segmented trends retain
                             // a small point so neither side of a method transition disappears.
                             if (cleanSegmentIds != null) {
-                                for (point in pts) drawCircle(color = color, radius = 2.5f, center = point)
+                                for (point in pts) drawRect(color = color, topLeft = Offset(point.x - 2.5f, point.y - 2.5f), size = Size(5f, 5f))
                             }
                         }
                     }
@@ -645,11 +627,9 @@ fun LineChart(
                                 start = Offset(p.x, 0f),
                                 end = Offset(p.x, size.height),
                                 strokeWidth = 1.5f,
-                                cap = StrokeCap.Round,
+                                cap = StrokeCap.Butt,
                             )
-                            drawCircle(color = selectedColor, radius = 5f, center = p)
-                            drawCircle(color = Palette.surfaceBase.copy(alpha = StrandAlpha.chartShadow), radius = 9f, center = p)
-                            drawCircle(color = selectedColor, radius = 4.5f, center = p)
+                            drawRect(color = selectedColor, topLeft = Offset(p.x - 3f, p.y - 3f), size = Size(6f, 6f))
                             drawContext.canvas.nativeCanvas.apply {
                                 val label = lineChartSelectionLabel(
                                     value = cleanValues[selectedIndex],
@@ -714,7 +694,7 @@ fun MultiLineChart(
             drawPath(
                 path = path,
                 color = line.color,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
             )
         }
     }
@@ -936,8 +916,7 @@ fun BarChart(
                         ?.takeIf { it.isFinite() && it >= 0.0 && it <= maxV }
                         ?.let { h - ((it / maxV).toFloat().coerceIn(0f, 1f) * usableH) }
                     val slot = w / clean.size
-                    val barWidth = (slot * 0.64f).coerceAtLeast(1f)
-                    val barCornerRadius = minOf(2.dp.toPx(), barWidth / 4f)
+                    val barWidth = (slot * 0.72f).coerceAtLeast(1f)
                     val gridDash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
                     // Precompute each bar's x centre + top y once.
                     data class BarSeg(val index: Int, val cx: Float, val top: Float)
@@ -965,7 +944,7 @@ fun BarChart(
                         }
                         bars.forEach { seg ->
                             val i = seg.index
-                            if (clean[i] > 0) drawRoundRect(
+                            if (clean[i] > 0) drawRect(
                                 color = when {
                                     holding && i != selectedIndex -> color.copy(alpha = 0.22f)
                                     selectionEnabled && (i == selectedIndex || largeSelectionReadout) -> color
@@ -973,9 +952,6 @@ fun BarChart(
                                 },
                                 topLeft = Offset(seg.cx - barWidth / 2f, seg.top),
                                 size = androidx.compose.ui.geometry.Size(barWidth, h - seg.top),
-                                cornerRadius = minOf(barCornerRadius, (h - seg.top) / 4f).let {
-                                    androidx.compose.ui.geometry.CornerRadius(it, it)
-                                },
                             )
                             if (selectionEnabled && i == selectedIndex && values.getOrNull(i)?.isFinite() == true) drawLine(
                                 color, Offset(seg.cx, seg.top), Offset(seg.cx, if (largeSelectionReadout) 62.dp.toPx() else 0f),
@@ -1043,8 +1019,8 @@ private fun meanBucketDownsample(values: List<Double>, target: Int): List<Double
  * fill the available width. Stage names are matched case-insensitively to the
  * design-system sleep palette:
  *
- *   "deep"  → Palette.sleepDeep      "rem"   → Palette.sleepREM
- *   "light" → Palette.sleepLight     "awake" → Palette.sleepAwake
+ *   "deep"  → Palette.textPrimary      "rem"   → Palette.accent
+ *   "light" → Palette.textSecondary     "awake" → Palette.textTertiary
  *
  * Unknown names fall back to the light tone. Empty/zero-weight input renders the
  * inset well so the row keeps its height.
@@ -1079,7 +1055,7 @@ fun Hypnogram(
                 } else {
                     val segs = ArrayList<Triple<Color, Float, Float>>(stages.size)
                     var x = 0f
-                    val gap = if (stages.size > 1) 1.5f else 0f
+                    val gap = if (stages.size > 1) 1.dp.toPx() else 0f
                     stages.forEachIndexed { i, (name, _) ->
                         val frac = weights[i] / total
                         val segW = (w * frac)
@@ -1131,7 +1107,7 @@ fun SegmentBar(
         } else {
             val segs = ArrayList<Triple<Color, Float, Float>>(segments.size)
             var x = 0f
-            val gap = if (segments.size > 1) 1.5f else 0f
+            val gap = if (segments.size > 1) 1.dp.toPx() else 0f
             segments.forEachIndexed { i, (color, _) ->
                 val frac = weights[i] / total
                 val segW = w * frac
@@ -1149,33 +1125,24 @@ fun SegmentBar(
 }
 
 private fun DrawScope.drawRoundedTrack(color: Color) {
-    drawLine(
-        color = color,
-        start = Offset(0f, size.height / 2f),
-        end = Offset(size.width, size.height / 2f),
-        strokeWidth = size.height,
-        cap = StrokeCap.Round,
-    )
+    drawRect(color = color, topLeft = Offset(0f, 0f), size = size)
 }
 
 private fun DrawScope.drawSegment(color: Color, left: Float, width: Float, height: Float) {
-    val cap = (height / 2f).coerceAtMost(width / 2f)
-    drawLine(
+    drawRect(
         color = color,
-        start = Offset(left + cap, height / 2f),
-        end = Offset((left + width - cap).coerceAtLeast(left + cap), height / 2f),
-        strokeWidth = height,
-        cap = StrokeCap.Round,
+        topLeft = Offset(left, 0f),
+        size = Size(width, height),
     )
 }
 
 /** Map a stage name to its design-system sleep tone (case-insensitive). */
 private fun stageColor(name: String): Color = when (name.trim().lowercase()) {
-    "deep" -> Palette.sleepDeep
-    "rem" -> Palette.sleepREM
-    "light" -> Palette.sleepLight
-    "awake", "wake" -> Palette.sleepAwake
-    else -> Palette.sleepLight
+    "deep" -> Palette.textPrimary
+    "rem" -> Palette.accent
+    "light" -> Palette.textSecondary
+    "awake", "wake" -> Palette.textTertiary
+    else -> Palette.textSecondary
 }
 
 // MARK: - Deep Timeline chart (#575) — time-indexed, zoom + pan
@@ -1416,7 +1383,7 @@ fun TimelineChart(
                 moveTo(px(vis.first().ts), py(vis.first().value))
                 for (i in 1 until vis.size) lineTo(px(vis[i].ts), py(vis[i].value))
             }
-            // Soft gradient fill under the curve.
+            // Flat fill under the curve.
             val fillPath = Path().apply {
                 moveTo(px(vis.first().ts), size.height)
                 lineTo(px(vis.first().ts), py(vis.first().value))
@@ -1426,20 +1393,12 @@ fun TimelineChart(
             }
             drawPath(
                 path = fillPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        color.copy(alpha = StrandAlpha.chartFillStrong),
-                        color.copy(alpha = StrandAlpha.chartFillSoft),
-                        Color.Transparent,
-                    ),
-                    startY = 0f,
-                    endY = size.height,
-                ),
+                color = color.copy(alpha = StrandAlpha.chartFillSoft),
             )
             drawPath(
                 path = linePath,
                 color = color,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                style = Stroke(width = strokePx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
             )
         }
     }

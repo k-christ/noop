@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
@@ -72,14 +73,13 @@ internal fun SleepWindowRow(onsetTs: Long, wakeTs: Long) {
     val is24h = ClockPrefs.uses24Hour(LocalContext.current)
     val asleep = clockTimeLabel(onsetTs, is24h)
     val woke = clockTimeLabel(wakeTs, is24h)
-    // A frosted Rest-tinted card (was a flat surfaceRaised block) so the window row sits in the
-    // same colour world as the rest of the screen. Bevel treatment — content unchanged.
+    // A Rest-tinted card so the window row sits in the same colour world as the rest of the screen.
     NoopCard(
         modifier = Modifier.semantics(mergeDescendants = true) {
             contentDescription = uiString(R.string.l10n_sleep_screen_fell_asleep_at_asleep_woke_at_80465b2d, asleep, woke)
         },
         padding = Metrics.space14,
-        tint = Palette.restColor,
+        tint = Palette.accent,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SleepTime(icon = Icons.Filled.Bedtime, label = uiString(R.string.l10n_sleep_screen_asleep_b9692bbe), value = asleep)
@@ -106,7 +106,7 @@ private fun SleepTime(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
         Icon(
             icon,
             contentDescription = null, // row carries the combined description
-            tint = Palette.restColor,
+            tint = Palette.accent,
             modifier = Modifier.size(20.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.space2)) {
@@ -190,7 +190,7 @@ internal fun NightNavHeader(
         val bedText = timeFmt.format(Date(currentDraft.startTs * 1000L))
         val wakeText = timeFmt.format(Date(currentDraft.endTs * 1000L))
         val validated = currentDraft.validatedWindow(System.currentTimeMillis() / 1000L)
-        val blockShape2 = RoundedCornerShape(Metrics.cornerSm)
+        val blockShape2 = RectangleShape
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {
                 showTimeChoice = false
@@ -493,7 +493,7 @@ internal fun NightNavHeader(
                 TextButton(onClick = {
                     onUpdateTimes(session, pendingTimes.first, pendingTimes.second)
                     pendingDisjointTimes = null
-                }) { Text(uiString(R.string.l10n_sleep_screen_move_anyway_19ee824d), style = NoopType.subhead, color = Palette.statusWarning) }
+                }) { Text(uiString(R.string.l10n_sleep_screen_move_anyway_19ee824d), style = NoopType.subhead, color = Palette.accent) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDisjointTimes = null }) {
@@ -504,7 +504,7 @@ internal fun NightNavHeader(
     }
 
     // #1311: nightLabel is now the calendar-aware label passed in (was nightRelativeLabel(offset)).
-    val blockShape = RoundedCornerShape(Metrics.cornerSm)
+    val blockShape = RectangleShape
     val clockParts = clock?.split(" · ", limit = 2)
     val dateLabel = clockParts?.getOrNull(0)
     val timeLabel = clockParts?.getOrNull(1)
@@ -522,8 +522,8 @@ internal fun NightNavHeader(
                 modifier = Modifier
                     .weight(1f)
                     .clip(blockShape)
-                    // Clean material surface (matches DayNavBar) — no gold wash behind the date;
-                    // the gold pop lives only on the date text below.
+                    // Clean material surface (matches DayNavBar): no accent wash behind the date;
+                    // the accent lives on the date text below.
                     .background(Palette.surfaceInset)
                     .border(Metrics.divider, Palette.hairline, blockShape)
                     .clickable(enabled = onPickNightDate != null, onClickLabel = "Pick night date") { showDatePicker = true }

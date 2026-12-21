@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -250,7 +251,7 @@ fun AutomationsScreen(viewModel: AppViewModel) {
                     RowDivider()
                     Text(
                         uiString(R.string.l10n_automations_screen_notifications_are_off_so_this_can_b3dba7ee),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = NoopType.footnote, color = Palette.accent,
                     )
                 }
                 RowDivider()
@@ -447,7 +448,7 @@ private fun NapActionButton(icon: ImageVector, contentDescription: String, tint:
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -503,7 +504,7 @@ internal fun AlarmDayOverridePicker(
                         style = NoopType.caption,
                         color = Palette.accent,
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(RectangleShape)
                             .clickable { onSetOverride(dow, null) }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
@@ -567,7 +568,7 @@ private fun DoubleTapActionPicker(
     Box {
         Row(
             modifier = Modifier
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .clickable { expanded = true }
                 .background(Palette.surfaceInset)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -654,7 +655,7 @@ internal fun AlarmWeekdayPicker(selected: Set<Int>, onToggle: (Int) -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(CircleShape)
+                        .clip(RectangleShape)
                         .background(if (on) Palette.accent else Palette.surfaceInset)
                         .clickable { onToggle(dow) },
                     contentAlignment = Alignment.Center,
@@ -749,7 +750,7 @@ private fun StepButton(icon: ImageVector, contentDescription: String, enabled: B
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,

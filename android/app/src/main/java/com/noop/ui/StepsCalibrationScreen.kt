@@ -154,12 +154,7 @@ fun StepsCalibrationScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
-                    // #1836: this is a NavHost destination that scrolls WITHOUT ScreenScaffold, so it does
-                    // not inherit the scaffold's bar clearance. In the overlay layout the screen reaches the
-                    // bottom edge, so without this the last rows sit behind the bar. Zero when the overlay
-                    // is off. Any future destination that scrolls outside ScreenScaffold needs the same.
-                    .padding(20.dp)
-                    .padding(bottom = BottomBarStyleStore.barHeightForContent()),
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(Metrics.sectionGap),
             ) {
                 ExplainerCard()
@@ -255,10 +250,10 @@ private fun ExplainerCard() {
  *  so without a backfill there's nothing to estimate from — calibration can't help until it syncs. */
 @Composable
 private fun NoMotionNote() {
-    NoopCard(padding = 20.dp, tint = Palette.metricAmber) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.SyncProblem, contentDescription = null, tint = Palette.metricAmber, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.SyncProblem, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
                 Text(uiString(R.string.l10n_steps_calibration_screen_no_motion_synced_yet_65106670), style = NoopType.headline, color = Palette.textPrimary)
             }
             Text(
@@ -371,7 +366,7 @@ private fun ComparisonCard(rows: List<StepsComparisonRow>) {
                         Text(
                             String.format(Locale.US, "%+.0f%%", row.errorPct),
                             style = NoopType.captionNumber,
-                            color = if (abs(row.errorPct) <= 15) Palette.metricCyan else Palette.statusWarning,
+                            color = if (abs(row.errorPct) <= 15) Palette.accent else Palette.accent,
                             textAlign = TextAlign.End,
                             modifier = Modifier.width(52.dp),
                         )

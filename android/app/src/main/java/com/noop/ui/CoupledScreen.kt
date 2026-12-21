@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -76,13 +77,6 @@ private const val COUPLED_STRAIN_OUT_OF = 21.0
 /** The missing-value placeholder, matching the app's shipped "No Data" token (TodayScreen.COUPLED_NO_DATA is
  *  file-private, so the coupled screen carries its own copy of the same string). */
 private const val COUPLED_NO_DATA = "No Data"
-
-// The liquid hero-card wrapper values, byte-identical to the liquid Today pilot (TodayScreen's
-// LIQUID_HERO_FILL / LIQUID_HERO_RADIUS are file-private, so the coupled screen carries its own copy):
-// a translucent near-black that floats over the day-of-sky so the vessel + white count-up numbers stay
-// crisp — the card does the contrast work, not a muted sky. heroFill = rgba(13,14,20,.80), stroke
-// white@0.11, radius 26. Mirrors the iOS LiquidTodayView heroCard.
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
 
 @Composable
 fun CoupledScreen(
@@ -183,7 +177,7 @@ fun CoupledScreen(
         ReadinessEngine.evaluate(days, anchor).level
     }
 
-    // Recovery cold-start nights (the SAME pure helper Today's ring reads), for the honest calibrating
+    // Recovery cold-start nights (the SAME pure helper Today's meter reads), for the honest calibrating
     // caption + accessibility copy while the HRV baseline still seeds. Threads the persisted
     // "Recalibrate HRV baseline" epoch so N folds the SAME epoch-aware history the engine folds (Bug B).
     val calibrationNights = remember(chargeBaselines, todayRow, hrvEpoch) {
@@ -199,25 +193,9 @@ fun CoupledScreen(
     var showChargeBreakdown by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     ScreenScaffold(
         title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
         subtitle = subtitleToday(),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the reusable time-of-day liquid sky
-        // sits behind the top region, full-bleed up behind the status bar via the scaffold's topBackground
-        // plumbing, top-aligned, settling into the flat canvas over its lower half so the cards float OVER it.
-        // The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`; it replaces
-        // the classic flat-canvas backdrop with the liquid day-of-sky (LiquidSkyStatic — no per-frame cost on
-        // this scrolling column). The other liquid screens drop in the SAME LiquidScreenSky() slot verbatim.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         HeroCard(
             recovery = recovery,
@@ -253,7 +231,7 @@ fun CoupledScreen(
     }
 
     // The hero's tap target: the EXISTING Today Charge breakdown sheet (What shaped it + Contributors +
-    // the folded Readiness card), reading the SAME carried/today row the hero ring shows, so the two
+    // the folded Readiness card), reading the SAME carried/today row the hero meter shows, so the two
     // screens can never disagree. Same full-screen Dialog presentation TodayScreen uses.
     if (showChargeBreakdown) {
         Dialog(
@@ -275,7 +253,7 @@ fun CoupledScreen(
         }
     }
     // "How Charge is calculated" from the breakdown opens the scoring guide at the Charge section, the
-    // same target the Today per-ring info buttons use.
+    // same target the Today per-meter info buttons use.
     if (showGuide) {
         Dialog(
             onDismissRequest = { showGuide = false },
@@ -291,7 +269,7 @@ fun CoupledScreen(
     }
 }
 
-// MARK: 1. HERO — the recovery ring, coupled read (tap = the Charge breakdown)
+// MARK: 1. HERO — the Charge meter, coupled read (tap = the Charge breakdown)
 
 @Composable
 private fun HeroCard(
@@ -309,23 +287,21 @@ private fun HeroCard(
             "Recovery calibrating, $calibrationNights of ${Baselines.minNightsSeed} nights"
         else -> "Recovery, no data yet"
     }
-    // The vessel runs LIVE (per-frame slosh + tilt) once there's a real value to show; an empty/calibrating
-    // hero poses it static so a brand-new user's launch churn isn't fighting a live canvas (the Today
-    // `dataLoaded` gate on HeroScoreVessel). A carried Charge counts as data (its dimmed vessel should slosh).
+    // The meter animates once there's a real value to show; an empty/calibrating hero poses it static so a
+    // brand-new user's launch churn isn't fighting a live canvas. A carried Charge counts as data.
     val animated = recovery != null
-    // The whole hero is the breakdown's tap target, mirroring Today's Charge-vessel tap (A1). The SAME
-    // interactionSource drives the clickable + the liquidPress so the card settles inward on press.
+    // The whole hero is the breakdown's tap target, mirroring Today's Charge-meter tap (A1). The SAME
+    // interactionSource drives the clickable + the press feedback.
     val interaction = remember { MutableInteractionSource() }
-    // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the vessel + white
-    // count-up number stay crisp — the card does the contrast work, not a muted sky. A rounded 26 corner + a
-    // faint white hairline give it the frosted-glass edge of the iOS liquid heroCard. Mirrors the pilot.
+    // The hero card: a raised square panel with a hairline border, the same surface every
+    // instrument card uses.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidPress(interaction)
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .pressFeedback(interaction)
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -341,23 +317,23 @@ private fun HeroCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(modifier = Modifier.size(232.dp), contentAlignment = Alignment.Center) {
-                    // The recovery ring becomes a liquid VESSEL filled to the recovery fraction in the sampled
-                    // recovery colour, with the number counting up over it (the Today HeroScoreVessel idiom).
-                    // A carried (not-yet-rescored) morning reads dimmed, the Today #802 idiom. Empty (no score)
-                    // draws an empty vessel and the centre stack shows the "No Data" token instead of a number.
-                    LiquidVessel(
+                    // The Charge meter fills to the recovery fraction in the sampled recovery colour, with
+                    // the number counting up over it. A carried (not-yet-rescored) morning reads dimmed, the
+                    // Today #802 idiom. Empty (no score) draws an empty meter and the centre stack shows the
+                    // "No Data" token instead of a number.
+                    HeroMeter(
                         value = ((recovery ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
-                        tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.chargeColor,
+                        tint = if (recovery != null) Palette.recoveryColor(recovery) else Palette.accent,
                         animated = animated,
                         modifier = Modifier
                             .size(232.dp)
                             .alpha(if (isCarrying) 0.8f else 1f),
-                        // Without this the whole 232dp ring, which is most of the card, is a dead zone.
+                        // Without this the whole 232dp meter, which is most of the card, is a dead zone.
                         onTap = onTap,
                     )
                     HeroCentre(recovery = recovery, readinessLevel = readinessLevel)
                 }
-                // The honest state line under the ring: the "Last night · <date>" stamp when carrying a
+                // The honest state line under the meter: the "Last night · <date>" stamp when carrying a
                 // prior score (#543/#779, the SAME caption Today uses), or the calibrating progress while
                 // the baseline seeds. Nothing when today's own score is showing.
                 if (isCarrying && carriedDay != null) {
@@ -390,20 +366,18 @@ private fun HeroCentre(recovery: Double?, readinessLevel: ReadinessEngine.Level)
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (recovery != null) {
-            // Count-up number over the vessel — white, tabular, a soft shadow for legibility, hit-transparent
-            // (clearAndSetSemantics + no clickable) so the tap reaches the vessel (splash) and the enclosing
-            // hero card. The Today HeroScoreVessel idiom, sized to this larger 232dp coupled hero.
+            // Count-up number over the meter, hit-transparent (clearAndSetSemantics + no clickable) so the
+            // tap reaches the meter and the enclosing hero card. Sized to this larger 232dp coupled hero.
             CountUpText(
                 value = recovery,
                 format = { "${it.roundToInt()}%" },
-                style = NoopType.number(56f, weight = FontWeight.Bold)
-                    .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                color = Color.White,
+                style = NoopType.number(56f, weight = FontWeight.Bold),
+                color = Palette.textPrimary,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         } else {
-            // The honest empty read at the ring-label size (never the 56sp numeral, "No Data" would
-            // overflow the ring interior), matching the Today hero rings' RingNoData idiom.
+            // The honest empty read at the label size (never the 56sp numeral, "No Data" would
+            // overflow the meter interior).
             Text(COUPLED_NO_DATA, style = NoopType.headline, color = Palette.textSecondary)
         }
         Text(uiString(R.string.l10n_coupled_screen_recovery_b668d988), style = NoopType.overline, color = sampled)
@@ -421,9 +395,9 @@ private fun ReadinessPill(word: String, level: ReadinessEngine.Level) {
         color = tint,
         modifier = Modifier
             .padding(top = 2.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RectangleShape)
             .background(tint.copy(alpha = 0.12f))
-            .border(1.dp, tint.copy(alpha = 0.32f), RoundedCornerShape(999.dp))
+            .border(1.dp, tint.copy(alpha = 0.32f), RectangleShape)
             .padding(horizontal = 12.dp, vertical = 5.dp),
     )
 }
@@ -432,8 +406,8 @@ private fun ReadinessPill(word: String, level: ReadinessEngine.Level) {
 private fun readinessTint(level: ReadinessEngine.Level): Color = when (level) {
     ReadinessEngine.Level.PRIMED -> Palette.accent
     ReadinessEngine.Level.BALANCED -> Palette.statusPositive
-    ReadinessEngine.Level.STRAINED -> Palette.statusWarning
-    ReadinessEngine.Level.RUNDOWN -> Palette.metricRose
+    ReadinessEngine.Level.STRAINED -> Palette.accent
+    ReadinessEngine.Level.RUNDOWN -> Palette.accent
     ReadinessEngine.Level.INSUFFICIENT -> Palette.textTertiary
 }
 
@@ -441,14 +415,14 @@ private fun readinessTint(level: ReadinessEngine.Level): Color = when (level) {
 
 @Composable
 private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double?, workouts: Int) {
-    NoopCard(padding = 20.dp, tint = Palette.effortColor) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Left: the effort gauge on the 0-21 axis as a liquid VESSEL (the Today HeroScoreVessel idiom),
-            // with the band word as an overline above it (the Swift StrainGauge's LIGHT/MODERATE/STRENUOUS/
-            // HIGH overline). Same fraction (strain / 21) and effort tint as the Today hero effort vessel.
+            // Left: the effort meter on the 0-21 axis, with the band word as an overline above it
+            // (LIGHT/MODERATE/STRENUOUS/HIGH). Same fraction (strain / 21) and effort tint as the Today
+            // hero effort meter.
             Column(
                 modifier = Modifier.size(168.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -456,10 +430,10 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
             ) {
                 if (dayStrain21 != null) {
                     val strainFrac = (dayStrain21 / COUPLED_STRAIN_OUT_OF).coerceIn(0.0, 1.0)
-                    Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = NoopType.overline, color = Palette.effortColor)
+                    Text(strainBandWord(dayStrain21 / COUPLED_STRAIN_OUT_OF), style = NoopType.overline, color = Palette.accent)
                     Spacer(Modifier.size(4.dp))
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                        LiquidVessel(
+                        HeroMeter(
                             value = strainFrac,
                             tint = Palette.effortTint(strainFrac),
                             animated = true,
@@ -468,18 +442,17 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                         CountUpText(
                             value = dayStrain21,
                             format = { String.format(Locale.US, "%.1f", it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(30f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
                 } else {
-                    // No scored effort yet: an empty (posed) vessel so the card never reads as broken, with
-                    // the honest caption below it, mirroring the empty-hero treatment on Today.
-                    LiquidVessel(
+                    // No scored effort yet: an empty (posed) meter so the card never reads as broken,
+                    // with the honest caption below it, mirroring the empty-hero treatment on Today.
+                    HeroMeter(
                         value = 0.0,
-                        tint = Palette.effortColor,
+                        tint = Palette.accent,
                         animated = false,
                         modifier = Modifier.size(148.dp),
                     )
@@ -492,9 +465,9 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                HeroStat("Day Strain", dayStrain21?.let { String.format(Locale.US, "%.1f", it) } ?: COUPLED_NO_DATA, Palette.effortColor)
+                HeroStat("Day Strain", dayStrain21?.let { String.format(Locale.US, "%.1f", it) } ?: COUPLED_NO_DATA, Palette.accent)
                 OptimalStat("Optimal", recovery)
-                HeroStat("Calories", calories?.let { "${it.roundToInt()} kcal" } ?: COUPLED_NO_DATA, Palette.metricAmber)
+                HeroStat("Calories", calories?.let { "${it.roundToInt()} kcal" } ?: COUPLED_NO_DATA, Palette.accent)
                 HeroStat("Workouts", workouts.toString(), Palette.textPrimary)
             }
         }
@@ -502,7 +475,7 @@ private fun StrainCard(dayStrain21: Double?, recovery: Double?, calories: Double
 }
 
 /**
- * The OPTIMAL strain band stat: the heroStat idiom plus a liquid tube visualising where the suggested band
+ * The OPTIMAL strain band stat: the heroStat idiom plus a segmented meter visualising where the suggested band
  * sits on the 0-21 axis. Twin of Swift CoupledView.optimalStat, which has had the tube since the coupled
  * layout shipped while Android printed the range alone - the band was the one coupled stat with a shape to
  * show and no shape shown.
@@ -530,12 +503,12 @@ private fun OptimalStat(title: String, recovery: Double?) {
         // neither - so that divergence belongs to all four coupled stats, not to this one. Adding a
         // maxLines here alone would truncate where the siblings wrap and where Swift shrinks: different
         // from both.
-        Text(optimalStrainRangeText(recovery), style = NoopType.number(20f), color = Palette.chargeColor)
+        Text(optimalStrainRangeText(recovery), style = NoopType.number(20f), color = Palette.accent)
         // animated = false matches the Swift call: the stat stack is a read-out, not an instrument, and a
         // posed tube costs nothing per frame.
-        LiquidTube(
+        MeterBar(
             frac = optimalUpperFraction(recovery),
-            tint = Palette.chargeColor,
+            tint = Palette.accent,
             height = 8.dp,
             animated = false,
         )
@@ -554,7 +527,7 @@ private fun HeroStat(title: String, value: String, tint: Color) {
     }
 }
 
-// MARK: 3. SLEEP ROW — the sleep-performance ring + hours-vs-need read (tap = Sleep)
+// MARK: 3. SLEEP ROW — the sleep-performance meter + hours-vs-need read (tap = Sleep)
 
 @Composable
 private fun SleepCard(
@@ -564,12 +537,12 @@ private fun SleepCard(
     bedWakeSpan: String?,
     onOpenSleep: () -> Unit,
 ) {
-    // liquidPress on the whole tappable card (the SAME interactionSource drives the clickable + the press),
-    // so it settles inward on press, mirroring the Today liquid cards.
+    // pressFeedback on the whole tappable card (the SAME interactionSource drives the clickable + the
+    // press), so it dims on press like Today's cards.
     val interaction = remember { MutableInteractionSource() }
     NoopCard(
         padding = 20.dp,
-        tint = Palette.restColor,
+        tint = Palette.accent,
         modifier = Modifier
             .clickable(
                 interactionSource = interaction,
@@ -577,19 +550,18 @@ private fun SleepCard(
                 onClickLabel = "Open Sleep",
                 onClick = onOpenSleep,
             )
-            .liquidPress(interaction),
+            .pressFeedback(interaction),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                // The sleep-performance ring becomes a liquid VESSEL filled to the performance fraction in the
-                // rest tint, with the number counting up over it (the Today HeroScoreVessel idiom). Empty draws
-                // a posed empty vessel, no number.
-                LiquidVessel(
+                // The sleep-performance meter fills to the performance fraction in the accent tint, with
+                // the number counting up over it. Empty draws a posed empty meter, no number.
+                HeroMeter(
                     value = ((sleepPerformance ?: 0.0) / 100.0).coerceIn(0.0, 1.0),
-                    tint = Palette.restColor,
+                    tint = Palette.accent,
                     animated = sleepPerformance != null,
                     modifier = Modifier.size(96.dp),
                     onTap = onOpenSleep,
@@ -598,9 +570,8 @@ private fun SleepCard(
                     CountUpText(
                         value = sleepPerformance,
                         format = { it.roundToInt().toString() },
-                        style = NoopType.number(26f, weight = FontWeight.Bold)
-                            .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                        color = Color.White,
+                        style = NoopType.number(26f, weight = FontWeight.Bold),
+                        color = Palette.textPrimary,
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
@@ -720,11 +691,11 @@ internal fun optimalUpperFraction(recovery: Double?): Double {
 }
 
 /**
- * The optimal strain band as a 0..1 fraction range of the 0-21 axis, for ring target arcs.
+ * The optimal strain band as a 0..1 fraction range of the 0-21 axis, for meter target zones.
  * null when recovery is unknown, so the caller renders no target zone.
  *
- * Sibling of [optimalUpperFraction], which returns only the upper bound for the tube fill.
- * This returns the full band as a range, for the GlowRing target arc.
+ * Sibling of [optimalUpperFraction], which returns only the upper bound for the meter fill.
+ * This returns the full band as a range, for the meter's target zone.
  */
 internal fun optimalFractionRange(recovery: Double?): ClosedFloatingPointRange<Float>? {
     val band = optimalStrainRange(recovery) ?: return null

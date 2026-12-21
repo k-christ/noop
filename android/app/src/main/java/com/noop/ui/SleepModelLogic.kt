@@ -338,7 +338,7 @@ internal fun fallbackSleepModel(
  * byte-identical to the Sleep tab. Returns null when no day has stage data (the first-run empty state).
  * Suspends (a handful of repo reads); call it from a keyed LaunchedEffect and cache the result, and only
  * when a SleepModel-backed card is actually hosted, so a Today with none pays no cost. Twin of the iOS
- * `LiquidTodayView` hostedSleepModel build.
+ * TodayView hostedSleepModel build.
  */
 internal suspend fun buildHostedSleepModel(
     repo: WhoopRepository,

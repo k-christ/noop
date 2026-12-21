@@ -54,11 +54,11 @@ internal data class Vital(
     val formattedValue: String? = value?.let { "${format(it)} $unit" }
 
     /** Colour communicates state: in-range = the metric's category colour,
-     *  out-of-range = warning amber, no data = tertiary. */
+     *  out-of-range = warning accent, no data = tertiary. */
     val accent: Color = when (banding.band) {
         VitalBands.Band.NO_DATA -> Palette.textTertiary
         VitalBands.Band.IN_RANGE -> metricColor
-        VitalBands.Band.OUT_OF_RANGE -> Palette.statusWarning
+        VitalBands.Band.OUT_OF_RANGE -> Palette.accent
     }
 
     /** The in-range caption that stands in for a StatePill inside the fixed-height tile.
@@ -353,7 +353,7 @@ internal fun vitalsFor(
             asOfLabel = asOfLabel(todayKey),
             rangeCaption = respRangeCaption,
             banding = VitalBands.band(d?.respRateBpm, series { it.respRateBpm }, 12.0..20.0, Baselines.respCfg),
-            metricColor = Palette.metricCyan,
+            metricColor = Palette.accent,
             sparkline = trail(d?.respRateBpm) { it.respRateBpm },
         ),
         Vital(
@@ -382,7 +382,7 @@ internal fun vitalsFor(
             // Population-only on purpose: an absolute <95% floor is meaningful regardless
             // of personal baseline (no "spo2" MetricCfg exists).
             banding = VitalBands.band(d?.spo2Pct ?: d?.day?.let { spo2CandidateByDay[it] }, emptyList(), 95.0..100.0, null),
-            metricColor = Palette.metricCyan,
+            metricColor = Palette.accent,
             sparkline = trail(d?.spo2Pct) { it.spo2Pct },
             // #103: mark as estimate when the value came from the candidate, not a calibrated spo2Pct.
             isEstimate = d?.spo2Pct == null && d?.day?.let { spo2CandidateByDay[it] } != null,
@@ -391,7 +391,7 @@ internal fun vitalsFor(
             // Issue #93: WHOOP 4.0 raw SpO₂ PPG ADC mean (red+IR)/2 per night. NOT a calibrated
             // blood-oxygen % — that needs WHOOP's proprietary curve. Shown as RAW ADC so users can SEE
             // the sensor data decoded, without fabricating a clinical-looking number. Banding over the
-            // full u16 span just keeps the tile cyan (never "off range"); `stateCaption` labels it
+            // full u16 span just keeps the tile accent (never "off range"); `stateCaption` labels it
             // uncalibrated, so we never assert an in/out-of-range clinical judgment on raw sensor data.
             key = "spo2raw", label = uiString(R.string.l10n_health_screen_raw_spo_ccfe80c1), unit = "ADC",
             missingCaption = "No raw SpO₂ decode for the night",
@@ -401,7 +401,7 @@ internal fun vitalsFor(
             asOfLabel = asOfLabel(todayKey),
             rangeCaption = spo2rawRangeCaption,
             banding = VitalBands.band(d?.let(spo2RawMean), emptyList(), 0.0..65535.0, null),
-            metricColor = Palette.metricCyan,
+            metricColor = Palette.accent,
             sparkline = trail(d?.let(spo2RawMean)) { spo2RawMean(it) },
         ),
         Vital(
@@ -416,7 +416,7 @@ internal fun vitalsFor(
                 d?.restingHr?.toDouble(), series { it.restingHr?.toDouble() }, 40.0..60.0,
                 Baselines.restingHRCfg,
             ),
-            metricColor = Palette.metricRose,
+            metricColor = Palette.accent,
             sparkline = trail(d?.restingHr?.toDouble()) { it.restingHr?.toDouble() },
         ),
         Vital(
@@ -433,7 +433,7 @@ internal fun vitalsFor(
             asOfLabel = asOfLabel(todayKey),
             rangeCaption = hrvRangeCaption,
             banding = VitalBands.band(d?.avgHrv, series { it.avgHrv }, 40.0..120.0, Baselines.hrvCfg),
-            metricColor = Palette.metricPurple,
+            metricColor = Palette.accent,
             sparkline = trail(d?.avgHrv) { it.avgHrv },
             // #1118: mark HRV "unverified" on an over-counted night — the WHOOP 4.0 two-optical-channel
             // artifact inflates R-R and contaminates RMSSD, so NOOP's HRV won't match WHOOP until the
@@ -456,7 +456,7 @@ internal fun vitalsFor(
             } else {
                 skinRangeCaption
             },
-            banding = skinResult, metricColor = Palette.metricAmber,
+            banding = skinResult, metricColor = Palette.accent,
             // Keep the trail on the displayed value's kind — absolute °C and ±deviation must not mix.
             sparkline = trail(skin) { row ->
                 skinSelector(row)?.takeIf { VitalBands.isAbsoluteSkinTemp(it) == skinIsAbsolute }

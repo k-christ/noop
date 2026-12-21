@@ -5,11 +5,6 @@ import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -65,19 +60,19 @@ import kotlin.math.roundToInt
 // MARK: - LiveSessionScreen — the Live Session ("silent guardian") surface + end-of-session summary
 //
 // The deliberately NEAR-EMPTY session screen the design contract asks for
-// (docs/superpowers/specs/2026-07-04-live-sessions-design.md): one breathing ring, one guarding line, a
+// (docs/superpowers/specs/2026-07-04-live-sessions-design.md): one square state meter, one guarding line, a
 // Charge sentence that fades after ~6s, and an End button. No live numbers by default — silence (and an
-// empty screen) means you're on track; a long-press on the ring reveals the live bpm briefly for the
-// curious. The ring encodes the engine state: in-band = lit teal breathing slowly, below = dim teal,
+// empty screen) means you're on track; a long-press on the meter reveals the live bpm briefly for the
+// curious. The meter encodes the engine state: in-band = lit accent, below = dim accent,
 // above = hot orange, STALE = grey with coaching honestly declared paused (never a fabricated read).
-// A thin outer arc fills with accrued in-band time toward a 60-minute session.
+// A thin progress bar fills with accrued in-band time toward a 60-minute session.
 //
 // Presented from Today as a full-screen Dialog (the same idiom the live-workout overlay and the Charge
 // breakdown sheet use). Dismissing the dialog does NOT end the session — [LiveSessionRunner.active] keeps
 // the guardian coaching (wrist-first) and Today's entry card becomes the way back in. The RUNNER owns the
 // realtime-HR arming (start/end), so this screen deliberately does not touch requestRealtimeHr itself.
 
-/** Session goal the outer in-band arc fills toward (display-only; nothing ends at the hour). */
+/** Session goal the in-band progress bar fills toward (display-only; nothing ends at the hour). */
 private const val IN_BAND_GOAL_SEC: Double = 3600.0
 
 /** How long the long-press bpm reveal stays up before the screen returns to silence. */
@@ -152,7 +147,7 @@ fun LiveSessionScreen(vm: AppViewModel, onClose: () -> Unit) {
     }
 }
 
-// MARK: - The live session body (ring + guarding line + Charge sentence + End)
+// MARK: - The live session body (meter + guarding line + Charge sentence + End)
 
 @Composable
 private fun LiveSessionBody(
@@ -201,7 +196,7 @@ private fun LiveSessionBody(
 
         Spacer(Modifier.weight(1f))
 
-        GuardianRing(
+        GuardianMeter(
             position = out?.position,
             stale = stale,
             settled = out != null,
@@ -252,18 +247,17 @@ private fun LiveSessionBody(
     }
 }
 
-// MARK: - The guardian ring
+// MARK: - The guardian meter
 
 /**
- * The breathing state ring + the thin outer in-band arc. State encoding per the design contract:
- * in-band = lit teal breathing slowly, below = dim teal, above = hot orange, STALE = grey and still.
- * The outer arc fills with accrued in-band time toward the 60-minute goal (teal — it only ever counts
- * honest in-band seconds — greying with the rest of the ring when the signal is lost). A long-press
- * anywhere on the ring fires [onLongPress] (the bpm reveal); [revealedBpm] renders centred when set.
- * The breathing transition is only composed while it actually breathes (the ConnectionDot perf idiom).
+ * The square state meter + the in-band progress along its bottom edge. State encoding per the design
+ * contract: in-band = lit accent, below = dim accent, above = critical, STALE = grey and still.
+ * The progress bar fills with accrued in-band time toward the 60-minute goal (accent — it only ever
+ * counts honest in-band seconds — greying when the signal is lost). A long-press anywhere on the meter
+ * fires [onLongPress] (the bpm reveal); [revealedBpm] renders centred when set.
  */
 @Composable
-private fun GuardianRing(
+private fun GuardianMeter(
     position: LiveSessionEngine.Position?,
     stale: Boolean,
     settled: Boolean,
@@ -271,7 +265,7 @@ private fun GuardianRing(
     revealedBpm: Int?,
     onLongPress: () -> Unit,
 ) {
-    val teal = Palette.metricCyan
+    val teal = Palette.accent
     // Dim teal until the first engine output lands (settled=false, the first ~1s) — not grey, which
     // would flash "signal lost" before the stream has had a chance to say anything.
     val target = when {
@@ -282,9 +276,6 @@ private fun GuardianRing(
         else -> teal
     }
     val ringColor by animateColorAsState(target, animationSpec = tween(600), label = uiString(R.string.l10n_live_session_screen_guardianringcolor_f20ad757))
-
-    val renderStill = rememberPoseStill()
-    val breathing = !stale && settled && position == LiveSessionEngine.Position.IN_BAND && !renderStill
 
     val stateLabel = when {
         stale -> "Signal lost, coaching paused"
@@ -299,22 +290,7 @@ private fun GuardianRing(
             .semantics { contentDescription = uiString(R.string.l10n_live_session_screen_session_ring_statelabel_long_press_to_42ac1b3b, stateLabel) },
         contentAlignment = Alignment.Center,
     ) {
-        if (breathing) {
-            // Slow breath: ~5.2s per full cycle, composed only while in-band so an off-band or stale
-            // ring keeps zero per-frame animation work.
-            val breath by rememberInfiniteTransition(label = uiString(R.string.l10n_live_session_screen_guardianbreath_f76a0607)).animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(2_600, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = uiString(R.string.l10n_live_session_screen_guardianbreathscale_38b62ee7),
-            )
-            RingCanvas(ringColor, breath, inBandFraction, arcColor = if (stale) ringColor else teal)
-        } else {
-            RingCanvas(ringColor, 0f, inBandFraction, arcColor = if (stale) ringColor else teal)
-        }
+        GuardianMeterCanvas(ringColor, inBandFraction, arcColor = if (stale) ringColor else teal)
         // Long-press reveal — the ONLY number this screen can show, and only from a live smoothed read.
         if (revealedBpm != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -326,48 +302,39 @@ private fun GuardianRing(
 }
 
 @Composable
-private fun RingCanvas(
+private fun GuardianMeterCanvas(
     ringColor: Color,
-    breath: Float,
     inBandFraction: Float,
     arcColor: Color,
 ) {
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val centre = Offset(size.width / 2f, size.height / 2f)
-        val outerR = min(size.width, size.height) / 2f - 3.dp.toPx()
+        val inset = 6.dp.toPx()
+        val frame = Size((size.width - inset * 2f).coerceAtLeast(1f), (size.height - inset * 2f).coerceAtLeast(1f))
 
-        // Thin outer arc — the in-band hour filling up. Track first, then the honest progress.
-        val arcStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-        drawCircle(
+        // Outer instrument frame + honest in-band progress along its bottom edge.
+        drawRect(
             color = Palette.hairline,
-            radius = outerR,
-            center = centre,
-            style = Stroke(width = 3.dp.toPx()),
+            topLeft = Offset(inset, inset),
+            size = frame,
+            style = Stroke(width = 1.dp.toPx()),
         )
-        if (inBandFraction > 0f) {
-            drawArc(
+        val progressW = frame.width * inBandFraction.coerceIn(0f, 1f)
+        if (progressW > 0f) {
+            val barH = 4.dp.toPx()
+            drawRect(
                 color = arcColor,
-                startAngle = -90f,
-                sweepAngle = 360f * inBandFraction,
-                useCenter = false,
-                topLeft = Offset(centre.x - outerR, centre.y - outerR),
-                size = Size(outerR * 2f, outerR * 2f),
-                style = arcStroke,
+                topLeft = Offset(inset, inset + frame.height - barH),
+                size = Size(progressW, barH),
             )
         }
 
-        // The main state ring, breathing scale ±4%, with a faint inner wash that swells with the breath.
-        val ringR = (outerR - 26.dp.toPx()) * (1f + 0.04f * breath)
-        drawCircle(
-            color = ringColor.copy(alpha = ringColor.alpha * (0.05f + 0.06f * breath)),
-            radius = ringR - 10.dp.toPx(),
-            center = centre,
-        )
-        drawCircle(
+        // The main state block: a flat square outline, no animation or halo.
+        val block = frame.minDimension * 0.46f
+        drawRect(
             color = ringColor,
-            radius = ringR,
-            center = centre,
-            style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round),
+            topLeft = Offset((size.width - block) / 2f, (size.height - block) / 2f),
+            size = Size(block, block),
+            style = Stroke(width = 12.dp.toPx()),
         )
     }
 }
@@ -382,7 +349,7 @@ private fun LiveSessionSummary(
     onDone: () -> Unit,
 ) {
     val inBandSec = snap.output?.inBandSeconds ?: 0.0
-    val teal = Palette.metricCyan
+    val teal = Palette.accent
 
     // The streak line, from the banked rows (this session's end row is already upserted by end()).
     // "N sessions guarded" counts COMPLETED sessions; the day-streak rides along when it's a real run.
@@ -425,7 +392,7 @@ private fun LiveSessionSummary(
             Text(
                 uiString(R.string.l10n_live_session_screen_the_strap_signal_was_gone_for_57a2fead),
                 style = NoopType.footnote,
-                color = Palette.statusWarning,
+                color = Palette.accent,
             )
         }
 

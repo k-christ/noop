@@ -87,7 +87,7 @@ class LiveSessionRunner(
 
     // Out-of-band accrual (the engine only accrues IN-BAND time itself). dt is clamped to the engine's
     // own maxAccrualDtSec so a stalled tick (doze, background throttling) can't inflate the totals —
-    // the same honesty rule the engine applies to the in-band ring.
+    // the same honesty rule the engine applies to the in-band meter.
     private var belowSec = 0.0
     private var aboveSec = 0.0
     private var pushCount = 0

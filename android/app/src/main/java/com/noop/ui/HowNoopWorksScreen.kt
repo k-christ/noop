@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -56,8 +57,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The four primer sections, in render order. Each carries its own glyph + accent so a
- * glance maps a card to the part of the app it explains (sleep purple, scores gold,
- * recording sensor-blue, provenance verified-cyan). Mirror the macOS/iOS section order
+ * glance maps a card to the part of the app it explains through its accent. Mirror the
+ * macOS/iOS section order
  * exactly so the three platforms stay in lockstep.
  */
 private enum class PrimerSection(
@@ -110,11 +111,11 @@ private enum class PrimerSection(
     /** The accent each section uses — matched to the surface it explains for continuity. */
     val accent: Color
         get() = when (this) {
-            SLEEP -> Palette.metricPurple        // sleep world
+            SLEEP -> Palette.accent        // sleep world
             SCORES -> Palette.accent             // the daily scores' gold
-            SCORE_RECIPE -> Palette.chargeColor  // the Charge world the recipe explains
-            RECORDING -> Palette.metricCyan      // live / sensor signal
-            PROVENANCE -> Palette.metricCyan     // the By-Day provenance badge tint
+            SCORE_RECIPE -> Palette.accent  // the Charge world the recipe explains
+            RECORDING -> Palette.accent      // live / sensor signal
+            PROVENANCE -> Palette.accent     // the By-Day provenance badge tint
         }
 }
 
@@ -131,11 +132,6 @@ fun HowNoopWorksScreen(onClose: () -> Unit) {
             // A scenic Charge-tinted hero behind the title region, the same premium backdrop
             // ScoringGuideScreen opens over, so the two explainers feel like one family.
             Box {
-                ScenicHeroBackground(
-                    modifier = Modifier.matchParentSize(),
-                    domain = DomainTheme.Charge,
-                    starCount = 28,
-                )
                 Header(onClose = onClose)
             }
             Hairline()
@@ -219,7 +215,7 @@ private fun LegendDot(section: PrimerSection) {
     Box(
         modifier = Modifier
             .size(8.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .background(section.accent),
     )
 }

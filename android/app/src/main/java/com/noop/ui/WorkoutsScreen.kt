@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import com.noop.data.HrBucket
 import androidx.compose.ui.unit.sp
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Accessible
 import android.app.DatePickerDialog
@@ -255,23 +256,9 @@ fun WorkoutsScreen(vm: AppViewModel) {
     // range/window/group computation that the eager column re-derived inline. The dialog overlay below the
     // scaffold is untouched. The All-Sessions list still lives inside its single enclosing card (appearance
     // is byte-identical) — see the report note on why it isn't flattened to top-level items here.
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_workouts_screen_workouts_ccb58b22),
         subtitle = "Every session, threaded together.",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top rows (bled full-width up behind the status bar via
-        // the scaffold's topBackground plumbing), and the cards float OVER it on the flat surface below. The
-        // Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
         // Start (or stop) a workout right here, not only on Live — mirrors the Live control (#115).
         // Start + Add sit side-by-side as an action row when a strap is bonded (EXP-018 parity).
@@ -411,18 +398,18 @@ private fun EmptyWorkouts() {
 
 /**
  * The transient "personal pattern" caption shown after a manual save / relabel (#439) — an
- * Effort-tinted frosted strip with a chart glyph and the engine's "Sessions like this usually …"
+ * Effort-tinted strip with a chart glyph and the engine's "Sessions like this usually …"
  * sentence. Mirrors the macOS WorkoutsView.postLogBanner. Auto-dismisses (the caller clears it).
  */
 @Composable
 private fun PostLogNoteBanner(text: String) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RectangleShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Palette.effortColor.copy(alpha = 0.10f))
-            .border(1.dp, Palette.effortColor.copy(alpha = 0.22f), shape)
+            .background(Palette.accent.copy(alpha = 0.10f))
+            .border(1.dp, Palette.accent.copy(alpha = 0.22f), shape)
             .padding(12.dp)
             .semantics { contentDescription = text },
         verticalAlignment = Alignment.Top,
@@ -430,7 +417,7 @@ private fun PostLogNoteBanner(text: String) {
         Icon(
             Icons.AutoMirrored.Filled.ShowChart,
             contentDescription = null,
-            tint = Palette.effortColor,
+            tint = Palette.accent,
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -492,7 +479,7 @@ private fun RangeBar(
         Text(
             caption,
             style = NoopType.footnote,
-            color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
+            color = if (fellBack) Palette.accent else Palette.textTertiary,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -590,7 +577,7 @@ private fun FilterBar(
             if (filter.isActive) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(RectangleShape)
                         .clickable(onClick = onClear)
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -618,8 +605,8 @@ private fun FilterPillMenu(
     Box {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (active) Palette.effortColor.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
+                .clip(RectangleShape)
+                .background(if (active) Palette.accent.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
                 .clickable { open = true }
                 .padding(horizontal = 10.dp, vertical = 6.dp)
                 .semantics { this.contentDescription = uiString(R.string.l10n_workouts_screen_contentdescription_title_5585ff52, contentDescription, title) },
@@ -628,14 +615,14 @@ private fun FilterPillMenu(
             Text(
                 title,
                 style = NoopType.footnote,
-                color = if (active) Palette.effortColor else Palette.textSecondary,
+                color = if (active) Palette.accent else Palette.textSecondary,
                 maxLines = 1,
             )
             Spacer(Modifier.width(4.dp))
             Icon(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
-                tint = if (active) Palette.effortColor else Palette.textSecondary,
+                tint = if (active) Palette.accent else Palette.textSecondary,
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -685,23 +672,12 @@ private fun MergeSportDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 /** #64: the selection key for a row (its natural key), stable across a reload so checkmarks persist. */
 private fun sessionSelectionKey(row: WorkoutRow): String = "${row.startTs}|${row.sport}"
 
-// MARK: - Liquid hero tokens (the liquid Workouts restyle)
+// MARK: - Effort hero
 //
-// The frosted card the Effort vessel floats on, mirroring the iOS/Today LiquidTodayView heroCard. `fill`
-// is a translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + the
-// white count-up read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. (These
-// are file-scoped to Workouts — the Today equivalents are private to that file.)
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
-
-// MARK: - Effort hero (typical-effort liquid vessel over the day-of-sky)
-//
-// The liquid restyle of the Effort hero: the typical session Effort as a filling LiquidVessel with the
-// headline number counting up over it (the Today HeroScoreVessel idiom), inside a translucent near-black
-// frosted card that floats over the screen-level liquid sky. The vessel FILL fraction reads the AVERAGE
-// per-session strain on the stored 0–100 Effort axis (scale-independent, so the fill is identical whether
-// the user's display scale is Effort 0–100 or WHOOP 0–21); the count-up NUMBER is shown on the user's
-// scale via UnitFormatter, exactly as the old StrainGauge label was. The scenic backdrop + BevelGauge are
-// gone — the frosted card does the contrast work over the sky, matching the iOS liquid hero.
+// The typical session Effort as a filling HeroMeter with the headline number counting up over it, on a
+// raised hero card. The meter FILL fraction reads the AVERAGE per-session strain on the stored 0–100
+// Effort axis (scale-independent, so the fill is identical whether the user's display scale is Effort
+// 0–100 or WHOOP 0–21); the count-up NUMBER is shown on the user's scale via UnitFormatter.
 
 @Composable
 private fun EffortHero(
@@ -713,22 +689,19 @@ private fun EffortHero(
     val strains = rows.mapNotNull { it.strain }
     val hasEffort = strains.isNotEmpty()
     val avgStrain = if (strains.isEmpty()) 0.0 else strains.sum() / strains.size
-    // Fill fraction on the stored 0–100 Effort axis — scale-independent, so the vessel fills the same on
+    // Fill fraction on the stored 0–100 Effort axis — scale-independent, so the meter fills the same on
     // either display scale. The count-up number below tracks the user's chosen scale.
     val fraction = (avgStrain / 100.0).coerceIn(0.0, 1.0)
     val shownEffort = UnitFormatter.effortValue(avgStrain, effortScale)
     val totalTimeH = rows.mapNotNull { it.durationS }.sum() / 3600.0
     val modal = groups.firstOrNull()
 
-    // The liquid hero CARD: a translucent near-black that floats over the day-of-sky so the vessel + white
-    // count-up read crisp. Radius 26 + a faint white hairline give the frosted-glass edge of the iOS liquid
-    // heroCard (heroFill = rgba(13,14,20,.80), stroke white@0.11). Matches the Today pilot.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(LIQUID_HERO_RADIUS))
-            .background(Palette.heroFill.copy(alpha = Palette.heroFill.alpha * CardAppearance.opacity))
-            .border(1.dp, Palette.heroBorder.copy(alpha = Palette.heroBorder.alpha * CardAppearance.opacity), RoundedCornerShape(LIQUID_HERO_RADIUS))
+            .clip(RectangleShape)
+            .background(Palette.surfaceRaised)
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -736,26 +709,25 @@ private fun EffortHero(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Overline("Typical effort", color = Palette.effortColor)
+                Overline("Typical effort", color = Palette.accent)
                 Box(modifier = Modifier.size(140.dp), contentAlignment = Alignment.Center) {
-                    LiquidVessel(
+                    HeroMeter(
                         value = fraction,
-                        tint = Palette.effortColor,
-                        // Only slosh once a real Effort value is loaded; an empty window poses static + empty.
+                        tint = Palette.accent,
+                        // Only animate once a real Effort value is loaded; an empty window poses static + empty.
                         animated = hasEffort,
                         modifier = Modifier.size(140.dp),
                     )
                     if (hasEffort) {
-                        // Count-up number over the vessel — white, tabular, a soft shadow for legibility,
-                        // hit-transparent so the tap reaches the vessel (splash). Honours the Effort scale.
+                        // Count-up number over the meter, hit-transparent so the tap reaches it.
+                        // Honours the Effort scale.
                         CountUpText(
                             // `shownEffort` is already the display-scaled value, so the interpolated `it` is
                             // in the user's scale — roll it up with the same one-decimal format as before.
                             value = shownEffort,
                             format = { oneDecimal(it) },
-                            style = NoopType.number(30f, weight = FontWeight.Bold)
-                                .copy(shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), offset = Offset(0f, 1f), blurRadius = 6f)),
-                            color = Color.White,
+                            style = NoopType.number(30f, weight = FontWeight.Bold),
+                            color = Palette.textPrimary,
                             modifier = Modifier.clearAndSetSemantics {},
                         )
                     }
@@ -772,7 +744,7 @@ private fun EffortHero(
                     color = Palette.textPrimary,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
-                    HeroStat("Sessions", "${rows.size}", Palette.effortColor, Modifier.weight(1f))
+                    HeroStat("Sessions", "${rows.size}", Palette.accent, Modifier.weight(1f))
                     HeroStat("Active", oneDecimal(totalTimeH) + "h", Palette.textPrimary, Modifier.weight(1f))
                 }
                 Text(
@@ -811,7 +783,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
     val grid = remember(values, today) { ActivityHeatmap.build(values, today) }
     if (grid.isEmpty) return
 
-    val amber = Palette.effortColor
+    val amber = Palette.accent
     val inset = Palette.surfaceInset
     fun colorFor(level: Int): Color = when (level) {
         0 -> inset
@@ -824,7 +796,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
     val months = remember { java.text.DateFormatSymbols().shortMonths }        // localized, index 0 = Jan
     val weekdays = remember { java.text.DateFormatSymbols().shortWeekdays }     // localized, index 1 = Sun
     val labelArgb = Palette.textTertiary.toArgb()
-    NoopCard(tint = Palette.effortColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Active calories", style = NoopType.title2, color = Palette.textPrimary)
             Text("Last 13 weeks · daily burn", style = NoopType.footnote, color = Palette.textTertiary)
@@ -860,7 +832,6 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                     val cellPx = cell.toPx()
                     val leftPx = leftInset.toPx()
                     val topPx = topInset.toPx()
-                    val radius = CornerRadius(cellPx * 0.24f, cellPx * 0.24f)
                     val labelPaint = android.graphics.Paint().apply {
                         isAntiAlias = true
                         color = labelArgb
@@ -892,18 +863,16 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                         val column = grid.columns[c]
                         for (r in 0 until 7) {
                             val tl = Offset(leftPx + c * (cellPx + gapPx), topPx + r * (cellPx + gapPx))
-                            drawRoundRect(
+                            drawRect(
                                 color = colorFor(column[r].level),
                                 topLeft = tl,
                                 size = Size(cellPx, cellPx),
-                                cornerRadius = radius,
                             )
                             if (column[r].day == today) {
-                                drawRoundRect(
+                                drawRect(
                                     color = Palette.textPrimary,
                                     topLeft = tl,
                                     size = Size(cellPx, cellPx),
-                                    cornerRadius = radius,
                                     style = Stroke(width = 1.5.dp.toPx()),
                                 )
                             }
@@ -920,7 +889,7 @@ private fun CalorieHeatmapSection(recentDays: List<com.noop.data.DailyMetric>) {
                     Box(
                         Modifier
                             .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .clip(RectangleShape)
                             .background(colorFor(lvl)),
                     )
                 }
@@ -958,7 +927,7 @@ private fun SummarySection(
                 label = uiString(R.string.l10n_workouts_screen_total_workouts_7abd421f),
                 value = "$totalCount",
                 caption = effectiveRange.caption,
-                accent = Palette.effortColor,
+                accent = Palette.accent,
             )
         },
         { m ->
@@ -976,7 +945,7 @@ private fun SummarySection(
                 label = uiString(R.string.l10n_workouts_screen_total_calories_0a49da20),
                 value = grouped(totalKcal),
                 caption = "kcal",
-                accent = Palette.metricAmber,
+                accent = Palette.accent,
             )
         },
         { m ->
@@ -985,7 +954,7 @@ private fun SummarySection(
                 label = uiString(R.string.l10n_workouts_screen_total_distance_e8260e11),
                 value = if (distancesM.isEmpty()) "–" else UnitFormatter.distanceFromKilometers(totalKm, unitSystem),
                 caption = "covered",
-                accent = Palette.metricCyan,
+                accent = Palette.accent,
             )
         },
         { m ->
@@ -1027,16 +996,16 @@ private fun BreakdownSection(groups: List<SportGroup>, rows: List<WorkoutRow>) {
 
 @Composable
 private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
-    // Frosted Effort-tinted card with the sport glyph in the Effort world, plus an HR-zone mini-bar
+    // Effort-tinted card with the sport glyph in the Effort world, plus an HR-zone mini-bar
     // when the sessions carry imported zones.
-    NoopCard(tint = Palette.effortColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Identical header for every card.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     sportIcon(g.sport),
                     contentDescription = null,
-                    tint = Palette.effortColor,
+                    tint = Palette.accent,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -1048,7 +1017,7 @@ private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(uiString(R.string.l10n_workouts_screen_g_count_247d8c10, g.count), style = NoopType.number(15f), color = Palette.effortBright)
+                Text(uiString(R.string.l10n_workouts_screen_g_count_247d8c10, g.count), style = NoopType.number(15f), color = Palette.accent)
             }
             if (zones != null) {
                 SegmentBar(
@@ -1064,7 +1033,7 @@ private fun SportCard(g: SportGroup, zones: ZoneSummary?) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 MiniStat("Sessions", "${g.count}", Modifier.weight(1f))
                 MiniStat("Time", oneDecimal(g.totalTimeH) + "h", Modifier.weight(1f))
-                MiniStat("Kcal", grouped(g.totalKcal), Modifier.weight(1f), tint = Palette.metricAmber)
+                MiniStat("Kcal", grouped(g.totalKcal), Modifier.weight(1f), tint = Palette.accent)
                 MiniStat("Avg/sess", "${g.avgTimePerSessionMin.roundToInt()}m", Modifier.weight(1f))
             }
         }
@@ -1096,7 +1065,7 @@ private fun ZonesSection(rows: List<WorkoutRow>) {
             overline = "Whoop import",
             trailing = "${z.sessionsWithZones} of ${rows.size} session${if (rows.size == 1) "" else "s"}",
         )
-        NoopCard(tint = Palette.effortColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Proportional stacked bar — the Hypnogram geometry with zone colors.
                 SegmentBar(
@@ -1130,7 +1099,7 @@ private fun ZoneStat(zone: Int, minutes: Double, total: Double, modifier: Modifi
             Box(
                 Modifier
                     .size(9.dp)
-                    .background(Palette.hrZoneColor(zone), RoundedCornerShape(2.dp)),
+                    .background(Palette.hrZoneColor(zone), RectangleShape),
             )
             Spacer(Modifier.width(5.dp))
             Overline("Z$zone")
@@ -1239,8 +1208,8 @@ private fun SessionsSection(
 private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selectionMode) Palette.effortColor.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
+            .clip(RectangleShape)
+            .background(if (selectionMode) Palette.accent.copy(alpha = 0.14f) else Palette.surfaceInset.copy(alpha = 0.6f))
             .clickable(onClick = onToggle)
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .semantics {
@@ -1251,7 +1220,7 @@ private fun SelectPill(selectionMode: Boolean, onToggle: () -> Unit) {
         Text(
             if (selectionMode) "Done" else "Select",
             style = NoopType.footnote,
-            color = if (selectionMode) Palette.effortColor else Palette.accent,
+            color = if (selectionMode) Palette.accent else Palette.accent,
         )
     }
 }
@@ -1269,20 +1238,20 @@ private fun SelectionToolbar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius))
-            .background(Palette.effortColor.copy(alpha = 0.08f))
+            .clip(RectangleShape)
+            .background(Palette.accent.copy(alpha = 0.08f))
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ToolbarAction(
             "Merge (${chosen.size})", Icons.AutoMirrored.Filled.MergeType,
-            tint = if (canMerge) Palette.effortColor else Palette.textTertiary,
+            tint = if (canMerge) Palette.accent else Palette.textTertiary,
             enabled = canMerge, onClick = { onMerge(chosen) },
         )
         ToolbarAction(
             "Delete (${chosen.size})", Icons.Filled.Delete,
-            tint = if (chosen.isEmpty()) Palette.textTertiary else Palette.metricRose,
+            tint = if (chosen.isEmpty()) Palette.textTertiary else Palette.accent,
             enabled = chosen.isNotEmpty(), onClick = { onBulkDelete(chosen) },
         )
         Spacer(Modifier.weight(1f))
@@ -1299,7 +1268,7 @@ private fun SelectionToolbar(
 private fun ToolbarAction(label: String, icon: ImageVector, tint: Color, enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RectangleShape)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 4.dp, vertical = 4.dp)
             .semantics { contentDescription = label },
@@ -1375,14 +1344,14 @@ private fun SessionRow(
                 else -> ". Not selected."
             }
         } else ""
-    // liquidPress on the whole tappable row — it settles inward on press (the iOS LiquidPressStyle feel).
+    // pressFeedback on the whole tappable row — it settles inward on press (the iOS press feedback feel).
     // The SAME interactionSource drives the clickable + the press. The edit/delete overflow menu and the
     // selection glyph stay their own hit targets on top.
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .background(background)
             .clickable(
                 interactionSource = interaction,
@@ -1401,7 +1370,7 @@ private fun SessionRow(
                 Icon(
                     if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                     contentDescription = null,
-                    tint = if (selected) Palette.effortColor else Palette.textTertiary,
+                    tint = if (selected) Palette.accent else Palette.textTertiary,
                     modifier = Modifier.size(22.dp),
                 )
             } else {
@@ -1441,12 +1410,12 @@ private fun SessionRow(
         Cell(
             row.avgHr?.toString() ?: "–",
             Modifier.weight(1.1f),
-            color = if (row.avgHr != null) Palette.metricRose else null,
+            color = if (row.avgHr != null) Palette.accent else null,
         )
         Cell(
             row.energyKcal?.let { grouped(it) } ?: "–",
             Modifier.weight(1f),
-            color = if (row.energyKcal != null) Palette.metricAmber else null,
+            color = if (row.energyKcal != null) Palette.accent else null,
         )
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             val (srcLabel, srcTint) = row.sourceBadge
@@ -1510,7 +1479,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                 Icon(
                     sportIcon(row.sport),
                     contentDescription = null,
-                    tint = Palette.effortColor,
+                    tint = Palette.accent,
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -1535,7 +1504,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
             if (!row.notes.isNullOrBlank()) DetailRow("Notes", row.notes)
 
             // #796 - per-session Effort contribution. The session's captured strain re-homed from a plain
-            // value row into a prominent Effort-amber card (the big count-up value + the "This session"
+            // value row into a prominent accent card (the big count-up value + the "This session"
             // overline + an explainer), mirroring the iOS WorkoutDetailView.effortCard. Gated on a captured
             // strain - an imported session with none simply omits the card. The display honours the Effort
             // scale toggle (#268), so a WHOOP-axis user sees the rescaled 0–21 value; the stored value is
@@ -1584,7 +1553,7 @@ internal fun WorkoutDetailSheet(vm: AppViewModel, row: WorkoutRow, onDismiss: ()
                     LineChart(
                         values = hrValues,
                         modifier = Modifier.weight(1f).height(Metrics.compactChartHeight),
-                        color = Palette.effortColor,
+                        color = Palette.accent,
                         fill = true,
                         selectionEnabled = true,
                         selectionLabelTextSize = NoopType.body.fontSize,
@@ -1714,7 +1683,7 @@ private fun HeartRateRecoveryCard(result: HeartRateRecovery.Result) {
             overline = uiString(R.string.l10n_workouts_screen_after_high_intensity_effort_516),
             trailing = uiString(R.string.l10n_workouts_screen_peak_hr_bpm_516, result.endHr),
         )
-        NoopCard(tint = Palette.metricRose) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     RecoveryStat(
@@ -1760,7 +1729,7 @@ private fun RecoveryStat(label: String, value: Int?, modifier: Modifier = Modifi
         Text(
             value?.toString() ?: "–",
             style = NoopType.number(24f),
-            color = value?.let { if (it >= 0) Palette.statusPositive else Palette.statusWarning }
+            color = value?.let { if (it >= 0) Palette.statusPositive else Palette.accent }
                 ?: Palette.textTertiary,
         )
         Text(
@@ -1775,9 +1744,9 @@ private fun RecoveryStat(label: String, value: Int?, modifier: Modifier = Modifi
  *  distance between lines remains meaningful. Missing minute windows are omitted from that series. */
 @Composable
 private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeCaption: String) {
-    val oneColor = Palette.metricRose
-    val twoColor = Palette.metricCyan
-    val fiveColor = Palette.metricPurple
+    val oneColor = Palette.accent
+    val twoColor = Palette.accent
+    val fiveColor = Palette.accent
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader(
             title = uiString(R.string.l10n_workouts_screen_recovery_trend_516),
@@ -1788,7 +1757,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
                 points.size,
             ),
         )
-        NoopCard(tint = Palette.metricRose) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 RecoveryTrendChart(
                     points = points,
@@ -1823,7 +1792,7 @@ private fun RecoveryTrendSection(points: List<WorkoutRecoveryTrendPoint>, rangeC
 @Composable
 private fun RecoveryLegend(label: String, color: Color) {
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
+        Box(Modifier.size(8.dp).clip(RectangleShape).background(color))
         Text(label, style = NoopType.footnote, color = Palette.textSecondary)
     }
 }
@@ -1874,10 +1843,15 @@ private fun RecoveryTrendChart(
                 drawPath(
                     path = path,
                     color = color,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Butt, join = StrokeJoin.Miter),
                 )
             }
-            series.forEach { (ts, value) -> drawCircle(color, radius = 3.5.dp.toPx(), center = Offset(x(ts), y(value))) }
+            series.forEach { (ts, value) ->
+                val r = 3.5.dp.toPx()
+                val cx = x(ts)
+                val cy = y(value)
+                drawRect(color, topLeft = Offset(cx - r, cy - r), size = Size(r * 2f, r * 2f))
+            }
         }
 
         drawSeries(oneColor) { it.after1Minute }
@@ -1887,7 +1861,7 @@ private fun RecoveryTrendChart(
 }
 
 /**
- * #796 - the workout detail's per-session Effort contribution card. The Effort-amber tinted [NoopCard]
+ * #796 - the workout detail's per-session Effort contribution card. The accent-tinted [NoopCard]
  * carries a "This session" overline, the captured strain as a big count-up value (the NOOP signature),
  * its scale caption (Effort 0–100 or strain 0–21), and a one-line explainer. Mirrors the iOS
  * WorkoutDetailView.effortCard: same colour world, same count-up, same copy. [strain] is the stored
@@ -1898,7 +1872,7 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
     val shown = UnitFormatter.effortValue(strain, effortScale)
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.space8)) {
         SectionHeader("Effort", overline = "This session")
-        NoopCard(tint = Palette.effortColor) {
+        NoopCard(tint = Palette.accent) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -1917,7 +1891,7 @@ private fun SessionEffortCard(strain: Double, effortScale: EffortScale) {
                         value = shown,
                         format = { oneDecimal(it) },
                         style = NoopType.number(34f),
-                        color = Palette.effortBright,
+                        color = Palette.accent,
                     )
                     Text(
                         if (effortScale == EffortScale.WHOOP) "strain (0-21)" else "Effort (0-100)",
@@ -2125,19 +2099,19 @@ private fun ManualWorkoutDialog(
         onDismissRequest = onDismiss,
         containerColor = Palette.surfaceOverlay,
         title = {
-            // A small Effort-world glyph so the dialog reads as part of the workouts (amber) world.
+            // A small accent glyph so the dialog reads as part of the workouts world.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(Palette.effortColor.copy(alpha = 0.14f)),
+                        .clip(RectangleShape)
+                        .background(Palette.accent.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.DirectionsRun,
                         contentDescription = null,
-                        tint = Palette.effortColor,
+                        tint = Palette.accent,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -2192,7 +2166,7 @@ private fun ManualWorkoutDialog(
                 if (built == null) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_enter_a_sport_a_positive_duration_3da88ad5),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = NoopType.footnote, color = Palette.accent,
                     )
                 }
                 // #18: editing the Avg HR on a row that carries CAPTURED strain/zones saves the typed
@@ -2202,7 +2176,7 @@ private fun ManualWorkoutDialog(
                 if (built != null && WorkoutEditing.avgHrEdited(built, editing)) {
                     Text(
                         uiString(R.string.l10n_workouts_screen_avg_hr_is_shown_as_typed_2c8db249),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = NoopType.footnote, color = Palette.accent,
                     )
                 }
             }
@@ -2266,9 +2240,9 @@ private fun SpanTimeField(caption: String, millis: Long, onPick: (Long) -> Unit)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceInset)
-                .border(1.dp, Palette.hairline, RoundedCornerShape(10.dp))
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .clickable {
                     val cal = Calendar.getInstance().apply { timeInMillis = millis }
                     DatePickerDialog(
@@ -2492,8 +2466,8 @@ private fun sportGroups(rows: List<WorkoutRow>): List<SportGroup> =
  * label ("my-whoop" / "Apple Health" / "health-connect"), so we classify on both. This used to be a
  * binary `isWhoop ? "Whoop" : "Apple"`, which mislabelled EVERY Health Connect workout as "Apple"
  * (#53). "HC" is abbreviated to fit the narrow column (Apple is likewise short for "Apple Health");
- * the Data Sources and Today screens spell out "Health Connect". Tints match those screens: WHOOP
- * accent green, Apple cyan, Health Connect purple.
+ * the Data Sources and Today screens spell out "Health Connect". Tints match those screens: accent
+ * for detected / imported sources, the warning tone for manual, secondary for lifting.
  */
 /**
  * Pure source → short badge label. `internal` + Compose-free so the unit test can pin the three
@@ -2555,7 +2529,7 @@ internal fun zoneSummary(rows: List<WorkoutRow>): ZoneSummary? {
 /**
  * The Src-column badge (label + tint). "HC" is abbreviated to fit the narrow column (Apple is
  * likewise short for "Apple Health"); Data Sources / Today spell out "Health Connect". Tints match
- * those screens: WHOOP accent green, Apple cyan, Health Connect purple.
+ * those screens: accent for detected / imported sources, the warning tone for manual, secondary for lifting.
  */
 private val WorkoutRow.sourceBadge: Pair<String, Color>
     get() = when (WorkoutEditing.classify(source)) {
@@ -2565,14 +2539,14 @@ private val WorkoutRow.sourceBadge: Pair<String, Color>
         // ellipsising ("Manual"->"MA...", "Whoop"->"WH...", "Detected"->"DE..."). The colour + the row
         // context disambiguate. iOS keeps the full words — its Source column is a fixed 80pt that fits them
         // and those labels are localized; Android's badge labels are hardcoded, so this stays platform-local.
-        WorkoutSource.DETECTED -> "AUTO" to Palette.metricPurple
-        WorkoutSource.MANUAL -> "MAN" to Palette.statusWarning
-        WorkoutSource.LIFTING -> "LIFT" to Palette.zone2 // imported Hevy / Liftosaur strength log
-        WorkoutSource.ACTIVITY_FILE -> "FILE" to Palette.metricAmber // imported GPX / TCX / FIT
+        WorkoutSource.DETECTED -> "AUTO" to Palette.accent
+        WorkoutSource.MANUAL -> "MAN" to Palette.accent
+        WorkoutSource.LIFTING -> "LIFT" to Palette.textSecondary // imported Hevy / Liftosaur strength log
+        WorkoutSource.ACTIVITY_FILE -> "FILE" to Palette.accent // imported GPX / TCX / FIT
         else -> when (workoutSourceLabel(deviceId, source)) {
-            "HC" -> "HC" to Palette.metricPurple
+            "HC" -> "HC" to Palette.accent
             "Whoop" -> "WHP" to Palette.accent
-            else -> "APL" to Palette.metricCyan
+            else -> "APL" to Palette.accent
         }
     }
 

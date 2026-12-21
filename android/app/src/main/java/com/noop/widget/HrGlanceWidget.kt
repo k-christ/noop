@@ -1,4 +1,5 @@
 package com.noop.widget
+import androidx.compose.ui.graphics.compositeOver
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -17,7 +18,6 @@ import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -39,6 +39,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
+import com.noop.ui.AccentColor
 import com.noop.ui.MainActivity
 import com.noop.ui.uiString
 import java.text.DateFormat
@@ -62,7 +63,8 @@ class HrGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
         val dark = WidgetTheme.isDark(context)
-        provideContent { HrWidgetContent(snap, dark) }
+        val accent = WidgetTheme.accent(context)
+        provideContent { HrWidgetContent(snap, dark, accent) }
     }
 
     /** Same defence as [NoopGlanceWidget.onCompositionError]: swap Glance's built-in error layout for
@@ -80,14 +82,11 @@ class HrGlanceWidget : GlanceAppWidget() {
     }
 }
 
-// Local widget colours, mirroring the siblings rather than reading Palette: Glance composes outside the
-// app theme, so every widget in this package carries its own copy on purpose.
-/** The card colour as a raw Color, so the renderer can paint it as the bitmap's ground. */
-private fun hrSurfaceColor(dark: Boolean) = if (dark) Color(0xFF0A1322) else Color(0xFFF4F1EA)
-
-private fun hrSurface(dark: Boolean) = ColorProvider(hrSurfaceColor(dark))
-private fun hrTextPrimary(dark: Boolean) = ColorProvider(if (dark) Color(0xFFF4F6F8) else Color(0xFF1A2230))
-private fun hrTextSecondary(dark: Boolean) = ColorProvider(if (dark) Color(0xFF8A94A4) else Color(0xFF7C8696))
+// Local widget colours live in WidgetPalette.kt, mirroring the app's monochrome tokens.
+private fun hrSurfaceColor(dark: Boolean) = widgetSurfaceColor(dark)
+private fun hrSurface(dark: Boolean) = widgetSurface(dark)
+private fun hrTextPrimary(dark: Boolean) = widgetTextPrimary(dark)
+private fun hrTextSecondary(dark: Boolean) = widgetTextSecondary(dark)
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
  *  labels drift out of line with the trace they annotate. */
@@ -112,15 +111,11 @@ private const val HR_CHART_TARGET_DP = 92f
 private fun hrChartWidthDp(widthDp: Float): Float =
     (widthDp - HR_CARD_PADDING_DP - HR_SCALE_COLUMN_DP).coerceAtLeast(24f)
 
-/** The trace tint. A heart reads red in this app's language, not the screenshot's blue.
- *
- *  These are the HR ZONE-5 hexes: `StrandPalette.zone5` on the Apple side resolves to exactly this
- *  pair, so the two widgets are one colour rather than two approximations. Kept as a local literal for
- *  the same reason every other colour in this package is — Glance composes outside the app theme. */
-private fun hrAccent(dark: Boolean) = if (dark) Color(0xFFE0662F) else Color(0xFFC84E1E)
+/** The trace tint: the user's accent preset, resolved for this widget process by [WidgetTheme]. */
+private fun hrAccent(dark: Boolean, accent: AccentColor) = widgetAccentColor(dark, accent)
 
 @Composable
-private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
+private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentColor) {
     val size = LocalSize.current
     val stats = HrTrace.stats(snap.hrSeries)
 
@@ -128,7 +123,6 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         modifier = GlanceModifier
             .fillMaxSize()
             .background(hrSurface(dark))
-            .cornerRadius(16.dp)
             .padding(14.dp)
             .clickable(actionStartActivity<MainActivity>()),
     ) {
@@ -139,7 +133,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                 provider = ImageProvider(R.drawable.ic_stat_heart),
                 contentDescription = null,
                 modifier = GlanceModifier.width(14.dp).height(14.dp),
-                colorFilter = ColorFilter.tint(ColorProvider(hrAccent(dark))),
+                colorFilter = ColorFilter.tint(ColorProvider(hrAccent(dark, accent))),
             )
             Spacer(GlanceModifier.width(6.dp))
             Text(
@@ -194,8 +188,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
                     text = uiString(R.string.l10n_hr_glance_widget_min_lo_max_hi_ef900e49, stats.min, stats.max),
                     style = TextStyle(color = hrTextPrimary(dark), fontSize = 11.sp),
                     modifier = GlanceModifier
-                        .background(ColorProvider(hrAccent(dark).copy(alpha = 0.18f)))
-                        .cornerRadius(10.dp)
+                        .background(ColorProvider(widgetSurfaceRaisedColor(dark)))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
@@ -206,7 +199,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // few minutes — a void reads as broken where a shorter widget reads as new.
         if (snap.hrSeries.isNotEmpty()) {
             Spacer(GlanceModifier.height(8.dp))
-            HrTraceImage(snap, dark, widthDp = size.width.value, stats = stats,
+            HrTraceImage(snap, dark, accent, widthDp = size.width.value, stats = stats,
                          modifier = GlanceModifier.defaultWeight())
             HrTimeAxis(snap, dark, hasScale = stats != null && stats.max > stats.min)
         }
@@ -241,6 +234,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
 private fun HrTraceImage(
     snap: WidgetSnapshot,
     dark: Boolean,
+    accent: AccentColor,
     widthDp: Float,
     // Passed in rather than recomputed: the caller already scanned the series for it, and a second scan
     // per render also meant two places deciding what the scale describes.
@@ -271,8 +265,8 @@ private fun HrTraceImage(
             points = HrTrace.points(snap.hrSeries, wPx.toFloat(), hPx.toFloat()),
             widthPx = wPx,
             heightPx = hPx,
-            lineColor = hrAccent(dark).toArgb(),
-            fillTopColor = hrAccent(dark).copy(alpha = 0.35f).toArgb(),
+            lineColor = hrAccent(dark, accent).toArgb(),
+            fillTopColor = hrAccent(dark, accent).copy(alpha = 0.14f).compositeOver(hrSurfaceColor(dark)).toArgb(),
             backgroundColor = hrSurfaceColor(dark).toArgb(),
             strokePx = 2f * density,
         )

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
@@ -17,8 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
@@ -59,9 +59,8 @@ import kotlin.math.roundToInt
 // Settings → About, the ⓘ on each Today score, and the one-time first-run card.
 //
 // All copy here is the single approved source of truth, shared verbatim across
-// macOS / iOS / Android. Design Reset: each score section is accented with the SAME Reset
-// score token its Today hero ring draws with (Charge = green, Effort = blue accent, Rest =
-// slate) — no gold / strain / sleep-purple — so a glance maps a section to its Today ring.
+// macOS / iOS / Android. Each score section is accented with the same accent its Today hero
+// card draws with, so a glance maps a section to its card.
 
 /**
  * The three score sections the guide can deep-link to. Case names mirror the macOS/iOS
@@ -74,14 +73,13 @@ enum class ScoreSection {
     EFFORT,
     REST;
 
-    /** The accent each section uses — the SAME Reset score token its Today hero ring draws with, so a
-     *  section reads as that score's colour. No gold / strain / sleep-purple: Charge = chargeColor green,
-     *  Effort = effortColor blue accent, Rest = restColor slate (Design Reset, 2026-06-23). */
+    /** The accent each section uses — the same accent its Today hero card draws with, so a section
+     *  reads as that score's colour. */
     val accent: Color
         get() = when (this) {
-            CHARGE -> Palette.chargeColor   // Charge hero ring — green
-            EFFORT -> Palette.effortColor   // Effort hero ring — blue accent
-            REST -> Palette.restColor       // Rest hero ring — slate
+            CHARGE -> Palette.accent
+            EFFORT -> Palette.accent
+            REST -> Palette.accent
         }
 
     /** The header glyph (heart/spark · flame · moon). */
@@ -154,7 +152,7 @@ fun ScoringGuideScreen(
     // card's captured root-Y can be converted to a content offset for animateScrollTo.
     var viewportTop by remember { mutableStateOf<Int?>(null) }
 
-    // Deep-link: once the target card has measured, scroll to it and pulse its accent ring, then
+    // Deep-link: once the target card has measured, scroll to it and pulse its accent border, then
     // fade it. Keyed on the anchor becoming available so it fires after layout, not before.
     val targetY = initialSection?.let { anchors[it] }
     LaunchedEffect(initialSection, targetY) {
@@ -286,7 +284,7 @@ private fun LegendDot(section: ScoreSection) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(RectangleShape)
                 .background(section.accent),
         )
         Text(stringResource(section.labelRes), style = NoopType.caption, color = Palette.textSecondary)
@@ -304,30 +302,30 @@ private fun ScoreCard(
     highlighted: Boolean,
     onPositioned: (Int) -> Unit,
 ) {
-    // Deep-link highlight: a brief accent ring when arrived at via an ⓘ, fading back to the hairline.
+    // Deep-link highlight: a brief accent border when arrived at via an ⓘ, fading back to the hairline.
     val ringColor by animateColorAsState(
         targetValue = if (highlighted) section.accent else Palette.hairline,
         label = uiString(R.string.l10n_scoring_guide_screen_scorecardhighlight_4af6985c),
     )
-    val shape = RoundedCornerShape(Metrics.cardRadius)
+    val shape = RectangleShape
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { onPositioned(it.positionInRoot().y.toInt()) }
             .clip(shape)
-            // Design Reset: a FLAT neutral frosted surface (no domain-colour navy bevel), faintly washed
-            // with the section's Reset accent so a glance still maps a card to its Today ring.
-            .frostedCardSurface(tint = section.accent, cornerRadius = Metrics.cardRadius)
+            // A flat neutral surface, faintly washed with the section's accent so a glance still
+            // maps a card to its Today card.
+            .frostedCardSurface()
             .border(if (highlighted) 2.dp else 1.dp, ringColor, shape)
             .padding(20.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Header row — a clean flat sample ring (no bloom) of the section's accent beside the headline.
+            // Header row — a clean flat sample meter of the section's accent beside the headline.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SampleRing(section)
+                SampleInstrument(section)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.weight(1f),
@@ -374,23 +372,20 @@ private fun ScoreCard(
 }
 
 /**
- * The flat illustrative ring for a score section — a clean [GlowRing] (Design Reset: solid crisp arc,
- * NO bloom) in the section's Reset accent, the same primitive the Today hero rings use, with the score
- * name as a small caption below. Decorative ("what a strong day looks like"), so it carries no semantics.
- * Replaces the old per-section bloom [BevelGauge].
+ * The flat illustrative meter for a score section, in the section's accent, with the score name as a
+ * small caption below. Decorative ("what a strong day looks like"), so it carries no semantics.
  */
 @Composable
-private fun SampleRing(section: ScoreSection) {
+private fun SampleInstrument(section: ScoreSection) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        GlowRing(
-            fraction = section.sampleFraction.toFloat(),
-            value = section.sampleFraction * 100.0,
-            color = section.accent,
-            diameter = 76.dp,
-            lineWidth = 8.dp,
+        ScoreInstrument(
+            fraction = section.sampleFraction,
+            tint = section.accent,
+            width = 76.dp,
+            numberText = (section.sampleFraction * 100.0).roundToInt().toString(),
         )
         Text(
             stringResource(section.labelRes).uppercase(),

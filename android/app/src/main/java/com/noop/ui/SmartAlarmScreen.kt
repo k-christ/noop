@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bedtime
@@ -156,7 +157,7 @@ fun SmartAlarmScreen(vm: AppViewModel) {
                 Text(
                     uiString(R.string.l10n_smart_alarm_screen_noop_doesn_t_have_permission_to_5b67cef0),
                     style = NoopType.footnote,
-                    color = Palette.statusWarning,
+                    color = Palette.accent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -319,7 +320,7 @@ private fun StrapAlarmCard(vm: AppViewModel) {
                 if (live.whoop5Detected && !protocolProbesOn) {
                     Text(
                         uiString(R.string.l10n_smart_alarm_screen_your_whoop_5_mg_won_t_75029bae),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = NoopType.footnote, color = Palette.accent,
                     )
                 } else if (live.whoop5Detected) {
                     // 5/MG with Protocol probes ON: the rev-4 command arms the strap. One wake was
@@ -368,9 +369,8 @@ private fun StrapAlarmCard(vm: AppViewModel) {
 // MARK: - Cards
 
 /**
- * The always-visible "you WILL be woken by" guarantee card — a small Rest-world frosted hero. The
- * wake window reads as a clean earliest→deadline time pairing in big rounded numerals over a scenic
- * Rest backdrop (it's about waking, so it lives in the indigo world, not the brand-green chrome).
+ * The always-visible "you WILL be woken by" guarantee card. The wake window reads as a clean
+ * earliest→deadline time pairing in big numerals on the standard card surface.
  */
 @Composable
 private fun WindowCard(
@@ -383,9 +383,8 @@ private fun WindowCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(Metrics.cardRadius)),
+            .clip(RectangleShape),
     ) {
-        ScenicHeroBackground(modifier = Modifier.matchParentSize(), domain = DomainTheme.Rest)
         Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Shield, contentDescription = null, tint = DomainTheme.Rest.color)
             Spacer(Modifier.width(12.dp))

@@ -156,17 +156,9 @@ object TrendsReportData {
 
 // MARK: - Metric → colour (mirror Swift's per-metric hue; raw ARGB for the native Canvas)
 
-private fun ReportMetric.accentArgb(): Int = when (this) {
-    ReportMetric.WORKOUTS -> 0xFFD98A3D.toInt()       // activity → the Effort (amber) world
-    ReportMetric.STRESS -> 0xFFF0A020.toInt()         // the Stress world hue (matches stressColor)
-    ReportMetric.RECOVERY -> 0xFF03E095.toInt()       // charge — WHOOP green (matches chargeColor)
-    ReportMetric.STRAIN -> 0xFF4090E0.toInt()         // effort — WHOOP blue (matches effortColor)
-    ReportMetric.SLEEP_HOURS -> 0xFF83A0B8.toInt()    // rest — slate (matches restColor)
-    ReportMetric.HRV -> 0xFF4A90E2.toInt()            // HRV shares the rest/blue world
-    ReportMetric.RESTING_HR -> 0xFFE0662F.toInt()     // burnt-orange risk hue
-    ReportMetric.RESP_RATE -> 0xFF3FA9C9.toInt()      // breath / air — teal (metricCyan)
-    ReportMetric.SKIN_TEMP_DEV -> 0xFFE0662F.toInt()  // temperature — warm (shares RHR's hue)
-}
+// One accent for every metric in the report; labels and units carry identity, not colour.
+private const val REPORT_ACCENT_ARGB = 0xFFFF6A3D.toInt()
+private fun ReportMetric.accentArgb(): Int = REPORT_ACCENT_ARGB
 
 // MARK: - Formatting (mirror the Swift page)
 
@@ -237,17 +229,17 @@ object TrendsReportRenderer {
     private const val PAGE_H = 850
     private const val MARGIN = 28f
 
-    // Palette (raw ARGB — the same hex tokens as Theme.kt's Palette / StrandPalette dark, WHOOP-reset).
-    private const val SURFACE_BASE = 0xFF121518.toInt()
-    private const val CARD_TOP = 0xFF15243C.toInt()
-    private const val CARD_BOTTOM = 0xFF0B1424.toInt()
-    private const val HAIRLINE = 0xFF21304A.toInt()
-    private const val TEXT_PRIMARY = 0xFFF4F6F8.toInt()
-    private const val TEXT_SECONDARY = 0xFFC8CFD8.toInt()
-    private const val TEXT_TERTIARY = 0xFF8A94A4.toInt()
-    private const val ACCENT = 0xFF60A0E0.toInt()     // WHOOP blue accent (gold killed 2026-06-22)
-    private const val POSITIVE = 0xFF03E095.toInt()   // WHOOP green (matches statusPositive)
-    private const val NEGATIVE = 0xFFE0662F.toInt()
+    // Palette (raw ARGB — the dark industrial-monochrome tokens from PaletteTokens.kt).
+    private const val SURFACE_BASE = 0xFF0A0A0A.toInt()
+    private const val CARD_TOP = 0xFF111111.toInt()
+    private const val CARD_BOTTOM = 0xFF111111.toInt()
+    private const val HAIRLINE = 0xFF262626.toInt()
+    private const val TEXT_PRIMARY = 0xFFF5F5F5.toInt()
+    private const val TEXT_SECONDARY = 0xFFA3A3A3.toInt()
+    private const val TEXT_TERTIARY = 0xFF737373.toInt()
+    private const val ACCENT = 0xFFFF6A3D.toInt()
+    private const val POSITIVE = 0xFF3FA873.toInt()
+    private const val NEGATIVE = 0xFFE05252.toInt()
 
     private val sans = Typeface.create("sans-serif", Typeface.NORMAL)
     private val sansBold = Typeface.create("sans-serif", Typeface.BOLD)
@@ -459,7 +451,7 @@ object TrendsReportRenderer {
         val pillTop = baselineY - 12f
         val pillBottom = baselineY + 3f
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, 0.14f) }
-        canvas.drawRoundRect(RectF(pillLeft, pillTop, pillRight, pillBottom), 8f, 8f, bg)
+        canvas.drawRect(RectF(pillLeft, pillTop, pillRight, pillBottom), bg)
         canvas.drawText(label, pillLeft + padX, baselineY, paint)
     }
 
@@ -503,30 +495,18 @@ object TrendsReportRenderer {
 
     private fun drawCard(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, tint: Int?) {
         val rect = RectF(l, t, r, b)
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.LinearGradient(
-                l, t, r, b, CARD_TOP, CARD_BOTTOM, android.graphics.Shader.TileMode.CLAMP,
-            )
-        }
-        canvas.drawRoundRect(rect, 18f, 18f, fill)
-        if (tint != null) {
-            // Faint diagonal hue wash, mirroring the frosted-card surface.
-            val wash = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.LinearGradient(
-                    l, t, r, b,
-                    intArrayOf(withAlpha(tint, 0.10f), withAlpha(tint, 0.03f), AndroidColor.TRANSPARENT),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    android.graphics.Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawRoundRect(rect, 18f, 18f, wash)
-        }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = CARD_TOP }
+        canvas.drawRect(rect, fill)
         val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 1f
-            color = if (tint != null) withAlpha(tint, 0.22f) else HAIRLINE
+            color = HAIRLINE
         }
-        canvas.drawRoundRect(rect, 18f, 18f, border)
+        canvas.drawRect(rect, border)
+        if (tint != null) {
+            val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint; strokeWidth = 2f; style = Paint.Style.STROKE }
+            canvas.drawLine(l, t, r, t, accent)
+        }
     }
 
     private fun drawSparkline(canvas: Canvas, values: List<Double>, l: Float, t: Float, r: Float, b: Float, color: Int) {
@@ -545,8 +525,8 @@ object TrendsReportRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 2f
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.BUTT
+            strokeJoin = Paint.Join.MITER
             this.color = color
         }
         canvas.drawPath(path, paint)
@@ -554,7 +534,7 @@ object TrendsReportRenderer {
         val lastX = r
         val lastNorm = ((values.last() - minV) / span).toFloat().coerceIn(0f, 1f)
         val lastY = b - lastNorm * h
-        canvas.drawCircle(lastX, lastY, 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+        canvas.drawRect(lastX - 3f, lastY - 3f, lastX + 3f, lastY + 3f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
     }
 
     private fun line(canvas: Canvas, x0: Float, y0: Float, x1: Float, y1: Float, color: Int) {
@@ -680,7 +660,7 @@ object TrendsReportShare {
 
 /**
  * The trends-report export entry: a short blurb, a range SegmentedPillControl, the resolved
- * range's day-count, and a gold "Export PDF" CTA. Built only from the locked component system.
+ * range's day-count, and an accent "Export PDF" CTA. Built only from the locked component system.
  * Drop it into Settings (or Trends). Reads the merged history off [vm].
  */
 @Composable
@@ -718,7 +698,7 @@ fun TrendsReportExportSection(vm: AppViewModel, modifier: Modifier = Modifier) {
             )
             Text(range.longName, style = NoopType.footnote, color = Palette.textTertiary)
 
-            // Routed through the unified NoopButton (crisp filled accent, no gold) — the same button
+            // Routed through the unified NoopButton (crisp filled accent, no accent) — the same button
             // system every other CTA uses, mirroring the iOS exportReportRow.
             NoopButton(
                 text = uiString(R.string.l10n_trends_report_export_pdf_3dd7d56a),

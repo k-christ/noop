@@ -1,4 +1,7 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
+
+import androidx.compose.ui.graphics.RectangleShape
 
 import com.noop.R
 import androidx.compose.ui.res.stringResource
@@ -18,8 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
@@ -97,9 +98,7 @@ private enum class Outcome(
     val label: String,
     val outcomeName: String,
     val higherIsBetter: Boolean,
-    /** The Bevel colour world the outcome belongs to, drives the card wash so the
-     *  Behaviour Effects section sits in one world (Charge→green, HRV/Rest→indigo,
-     *  RHR→Stress teal), mirroring the Swift Outcome.domain. */
+    /** The score domain the outcome belongs to, which groups the Behaviour Effects section. */
     val domain: DomainTheme,
     val pick: (DailyMetric) -> Double?,
     val format: (Double) -> String,
@@ -309,25 +308,9 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
     // otherwise insert a 0-height row that the 20dp arrangement flanks, shifting layout. The one
     // composable-only block (`run { … remember(snapshot) … }`) moves inside its `item { }` (which is
     // @Composable). Order is preserved exactly.
-    // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the static time-of-day liquid sky
-    // settles into the theme canvas behind the header + the first cards (and bleeds full-width up behind the
-    // status bar via the scaffold's topBackground plumbing), top-aligned, so the analysis cards float OVER
-    // the sky on the flat surface below. The Android equivalent of the iOS
-    // `ScreenScaffold(topBackground: liquidScaffoldSky())`; reuses the shared LiquidScreenSky() slot verbatim.
-    // Insights has no day-cycle gate of its own, so the sky is always drawn (matching the liquid explorer).
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
-    val skyCtx = androidx.compose.ui.platform.LocalContext.current
-    val showDayCycleBackground = remember { NoopPrefs.showDayCycleBackground(skyCtx) }
-    val skyBehindCards = remember { NoopPrefs.skyBehindCards(skyCtx) }
     LazyScreenScaffold(
         title = uiString(R.string.l10n_insights_screen_insights_b4510362),
         subtitle = "Interrogate what affects what.",
-        topBackground = screenBackdropSlot(showDayCycleBackground, skyBehindCards),
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
-        fullBleedBackground = screenBackdropFullBleed(showDayCycleBackground, skyBehindCards),
     ) {
 
         // --- "What moves you" deep-link into the v5 Insights Hub (ranked, lag-aware ranked-effect feed +
@@ -529,21 +512,21 @@ fun InsightsScreen(vm: AppViewModel, onOpenInsightsHub: () -> Unit = {}) {
 //
 // A single NoopCard row into the v5 Insights Hub, the ranked, lag-aware "which of your habits actually
 // move your Charge" feed plus the personal alcohol/caffeine dose-response. Charge-world wash (chargeColor
-// tint), an accent auto_awesome glyph in a soft rounded chip, a short lag-aware blurb, and a trailing
+// tint), an accent auto_awesome glyph in a square chip, a short lag-aware blurb, and a trailing
 // chevron. One combined accessibility label so screen readers announce it as a single link. Mirrors the
 // Swift InsightsView.whatMovesYouLink.
 
 @Composable
 private fun WhatMovesYouLink(onOpen: () -> Unit) {
-    // liquidPress: the tappable card settles inward on press (the iOS LiquidPressStyle feel). The SAME
-    // interactionSource drives the clickable + the press, and indication is nulled so only the liquid
-    // settle reads (no ripple). Same onOpen nav + same combined accessibility label.
+    // The tappable card dims on press. The SAME interactionSource drives the clickable + the press,
+    // and indication is nulled so only the press feedback reads (no ripple). Same onOpen nav + same
+    // combined accessibility label.
     val interaction = remember { MutableInteractionSource() }
     NoopCard(
-        tint = Palette.chargeColor,
+        tint = Palette.accent,
         modifier = Modifier
             .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
-            .liquidPress(interaction)
+            .pressFeedback(interaction)
             .semantics {
                 contentDescription =
                     uiString(R.string.l10n_insights_screen_what_moves_you_ranked_patterns_in_7d89e628)
@@ -556,7 +539,7 @@ private fun WhatMovesYouLink(onOpen: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RectangleShape)
                     .background(Palette.accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -652,14 +635,14 @@ private fun ActivityCostSection(costs: List<com.noop.analytics.ActivityCost>) {
 @Composable
 private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
     // Sign-aware accent: a POSITIVE delta means the next morning sat BELOW baseline (it cost you) →
-    // warm/critical; a negative delta means you woke higher → green. Near-zero reads neutral gold so
-    // "barely moves" doesn't shout either way.
+    // warm/critical; a negative delta means you woke higher → green. Near-zero reads the neutral
+    // accent so "barely moves" doesn't shout either way.
     val costing = cost.delta >= com.noop.analytics.ActivityCostEngine.barelyMovesPoints
     val lifting = cost.delta <= -com.noop.analytics.ActivityCostEngine.barelyMovesPoints
     val accent: Color = when {
         costing -> Palette.statusCritical
         lifting -> Palette.statusPositive
-        else -> Palette.chargeColor
+        else -> Palette.accent
     }
     val solid = cost.confidence == com.noop.analytics.ScoreConfidence.SOLID
     val pointsLabel = (if (cost.delta >= 0) "−" else "+") + abs(cost.delta).roundToInt()
@@ -712,7 +695,7 @@ private fun ActivityCostCard(cost: com.noop.analytics.ActivityCost) {
                     label = uiString(R.string.l10n_insights_screen_bounce_back_be2d66a4),
                     value = cost.daysToBaseline?.let { "${it}d" } ?: "—",
                     caption = if (cost.daysToBaseline != null) "to baseline" else "not within 7d",
-                    accent = Palette.chargeColor,
+                    accent = Palette.accent,
                 )
                 StatTile(
                     modifier = Modifier.weight(1f),
@@ -806,8 +789,8 @@ private fun EffectCard(e: BehaviorEffect, outcome: Outcome) {
                     Box(
                         modifier = Modifier
                             .size(8.dp)
-                            .clip(CircleShape)
-                            .drawBehind { drawCircle(tintColor) },
+                            .clip(RectangleShape)
+                            .drawBehind { drawRect(color = tintColor) },
                     )
                     Text(
                         e.behavior,
@@ -1108,17 +1091,16 @@ private fun ActiveExperimentCard(
                 label = uiString(R.string.l10n_insights_screen_compliance_68f0ae49),
                 value = "${snapshot.compliance.roundToInt()}%",
                 caption = if (snapshot.loggedToday) "logged today" else "not logged today",
-                tint = if (snapshot.loggedToday) Palette.statusPositive else Palette.statusWarning,
+                tint = if (snapshot.loggedToday) Palette.statusPositive else Palette.accent,
             )
         }
 
         // Progress bar + day count + confidence pill.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // LiquidTube: a genuine SINGLE-value goal bar (day N of the window), so it liquid-fills to
-            // `snapshot.progress` in the accent tint. Static (animated = false) — a scrolling explorer must
-            // not carry a live Canvas clock. Same fraction, same tint, same accessibility label as the
-            // hand-drawn track it replaces.
-            LiquidTube(
+            // A genuine SINGLE-value goal bar (day N of the window), filled to `snapshot.progress` in the
+            // accent tint. Static (animated = false) — a scrolling explorer must not carry a live Canvas
+            // clock. Same fraction, same tint, same accessibility label as the hand-drawn track it replaces.
+            MeterBar(
                 frac = snapshot.progress.toDouble(),
                 tint = Palette.accent,
                 height = 6.dp,
@@ -1187,9 +1169,9 @@ private fun ExperimentField(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(8.dp))
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1210,9 +1192,9 @@ private fun ExperimentMeasure(
     Column(
         modifier = modifier
             .heightIn(min = 92.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RectangleShape)
             .background(Palette.surfaceInset)
-            .border(1.dp, Palette.hairline, RoundedCornerShape(8.dp))
+            .border(1.dp, Palette.hairline, RectangleShape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1236,18 +1218,18 @@ private fun ExperimentBehaviourPicker(
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    // liquidPress on the tappable picker row (same interactionSource on the clickable + press; indication
-    // nulled so only the liquid settle reads). Same expand-on-tap + same accessibility label.
+    // Press feedback on the tappable picker row (same interactionSource on the clickable + press;
+    // indication nulled so only the dim reads). Same expand-on-tap + same accessibility label.
     val interaction = remember { MutableInteractionSource() }
     Box {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RectangleShape)
                 .background(Palette.surfaceBase)
-                .border(1.dp, Palette.hairline, RoundedCornerShape(6.dp))
+                .border(1.dp, Palette.hairline, RectangleShape)
                 .clickable(interactionSource = interaction, indication = null) { expanded = true }
-                .liquidPress(interaction)
+                .pressFeedback(interaction)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .semantics { contentDescription = uiString(R.string.l10n_insights_screen_experiment_behaviour_selection_bcb29b58, selection) },
             verticalAlignment = Alignment.CenterVertically,
@@ -1532,17 +1514,14 @@ private fun RBar(r: Double, color: Color) {
         modifier = Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .clip(CircleShape)
+            .clip(RectangleShape)
             .drawBehind {
                 val half = size.width / 2f
                 val mag = (abs(r).coerceAtMost(1.0)).toFloat() * half
                 // Inset track.
-                drawLine(
+                drawRect(
                     color = Palette.surfaceInset,
-                    start = Offset(size.height / 2f, size.height / 2f),
-                    end = Offset(size.width - size.height / 2f, size.height / 2f),
-                    strokeWidth = size.height,
-                    cap = StrokeCap.Round,
+                    size = Size(size.width, size.height),
                 )
                 // Centre tick.
                 drawLine(
@@ -1553,16 +1532,11 @@ private fun RBar(r: Double, color: Color) {
                 )
                 // Value fill from centre outward.
                 if (mag > 0f) {
-                    val start = if (r >= 0) Offset(half, size.height / 2f)
-                    else Offset(half - mag, size.height / 2f)
-                    val end = if (r >= 0) Offset(half + mag, size.height / 2f)
-                    else Offset(half, size.height / 2f)
-                    drawLine(
+                    val startX = if (r >= 0) half else half - mag
+                    drawRect(
                         color = color,
-                        start = start,
-                        end = end,
-                        strokeWidth = size.height,
-                        cap = StrokeCap.Round,
+                        topLeft = Offset(startX, 0f),
+                        size = Size(mag, size.height),
                     )
                 }
             },
@@ -1736,7 +1710,7 @@ private fun relationshipSentence(rel: Relationship): String {
         "(r = ${String.format(Locale.US, "%.2f", rel.r)}, n = ${rel.n})."
 }
 
-/** Tint a correlation by strength, keyed on the recovery gradient so strong positive
+/** Tint a correlation by strength, keyed on the recovery ramp so strong positive
  *  reads mint and strong negative reads red. Maps r∈[-1,1] → 0…1 of the scale. */
 private fun correlationColor(r: Double): Color =
-    Palette.sample(Palette.recoveryStops, ((r + 1.0) / 2.0).toFloat())
+    Palette.recoveryColor((r + 1.0) * 50.0)

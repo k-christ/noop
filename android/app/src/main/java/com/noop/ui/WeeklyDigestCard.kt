@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -274,7 +275,7 @@ private fun DeltaChip(s: WeeklyMetricSummary) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         modifier = Modifier
-            .background(tone.copy(alpha = 0.12f), RoundedCornerShape(Metrics.cornerPill))
+            .background(tone.copy(alpha = 0.12f), RectangleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp)
             .clearAndSetSemantics { },
     ) {

@@ -1,4 +1,5 @@
 package com.noop.ui
+import androidx.compose.ui.geometry.Size
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +40,8 @@ fun RouteCanvas(polyline: String, modifier: Modifier = Modifier) {
                     val end = Offset(screen.last().first, screen.last().second)
                     onDrawBehind {
                         drawPath(path, color = Palette.accent, style = stroke)
-                        drawCircle(Palette.accent, radius = 9f, center = start)
-                        drawCircle(Palette.statusCritical, radius = 9f, center = end)
+                        drawRect(Palette.accent, topLeft = Offset(start.x - 9f, start.y - 9f), size = Size(18f, 18f))
+                        drawRect(Palette.statusCritical, topLeft = Offset(end.x - 9f, end.y - 9f), size = Size(18f, 18f))
                     }
                 }
             },

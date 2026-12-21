@@ -1103,7 +1103,7 @@ private fun ExperimentalAlgorithmsCard(vm: AppViewModel) {
     var hrvReadiness by remember { mutableStateOf(puffin.hrvReadiness) }
     // The SAME nightly HRV series the recovery UI reads (repo-merged DailyMetric.avgHrv, oldest-first), fed
     // into the pure HRVReadiness engine ONLY to render the toggle's own reading inline below — the default
-    // Charge ring / analyzeDay path is never touched, and this feeds no downstream gate.
+    // Charge meter / analyzeDay path is never touched, and this feeds no downstream gate.
     val recentDays by vm.recentDays.collectAsStateWithLifecycle()
     SettingsSectionTC(
         icon = Icons.Filled.Science,
@@ -1140,7 +1140,7 @@ private fun ExperimentalAlgorithmsCard(vm: AppViewModel) {
  * Inline, opt-in HRV-readiness readout. Renders directly under the "HRV readiness (Plews/Altini)" toggle when
  * the flag is on, so the toggle's own effect is visible in place. Reads the SAME repo-merged nightly
  * [DailyMetric.avgHrv] series (oldest-first) the recovery UI has and runs it through the pure [HRVReadiness]
- * engine — it never touches the default Charge ring or analyzeDay. Below [HRVReadiness.MIN_NIGHTS] valid
+ * engine — it never touches the default Charge meter or analyzeDay. Below [HRVReadiness.MIN_NIGHTS] valid
  * nights it shows the honest calibrating count instead of a fabricated tier. Twin of the Swift
  * `hrvReadinessReadout`.
  */
@@ -1159,7 +1159,7 @@ private fun HrvReadinessReadoutTC(days: List<DailyMetric>) {
             val (word, color) = when (result.tier) {
                 ReadinessTier.PRIMED -> "primed" to Palette.statusPositive
                 ReadinessTier.NORMAL -> "normal" to Palette.textPrimary
-                ReadinessTier.SUPPRESSED -> "suppressed" to Palette.statusWarning
+                ReadinessTier.SUPPRESSED -> "suppressed" to Palette.accent
             }
             Text(uiString(R.string.l10n_test_centre_screen_hrv_readiness_experimental_word_a471930e, word), style = NoopType.subhead, color = color)
             val base = result.baseline7Ms.roundToInt()
@@ -1225,7 +1225,7 @@ private fun ReportReviewDialog(
                     // ships a report a maintainer can't act on. Twin of the Swift review-sheet warning.
                     Text(
                         uiString(R.string.l10n_test_centre_screen_heads_up_this_test_mode_is_8b82ed69),
-                        style = NoopType.footnote, color = Palette.statusWarning,
+                        style = NoopType.footnote, color = Palette.accent,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }

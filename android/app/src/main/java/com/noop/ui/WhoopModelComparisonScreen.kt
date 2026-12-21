@@ -184,7 +184,7 @@ private fun SupportCell(support: Support) {
         when (support) {
             Support.YES -> SupportGlyph(Icons.Filled.Check, Palette.statusPositive, "Yes")
             Support.NO -> SupportGlyph(Icons.Filled.Close, Palette.textTertiary, "No")
-            Support.PARTIAL -> SupportGlyph(Icons.Filled.Remove, Palette.statusWarning, "Partly")
+            Support.PARTIAL -> SupportGlyph(Icons.Filled.Remove, Palette.accent, "Partly")
         }
     }
 }
@@ -196,7 +196,7 @@ private fun SupportGlyph(icon: ImageVector, tint: Color, label: String) {
 
 @Composable
 private fun ReassuranceCard() {
-    NoopCard(padding = 20.dp, tint = Palette.metricCyan) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(uiString(R.string.l10n_whoop_model_comparison_screen_on_a_whoop_4_0_32a5968d), style = NoopType.headline, color = Palette.textPrimary)
             Text(

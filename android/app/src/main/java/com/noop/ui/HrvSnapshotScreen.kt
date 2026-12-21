@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -207,9 +208,9 @@ fun HrvSnapshotScreen(
         }
         }
 
-        // Capture card — the progress dial over a calm Rest-world starfield.
+        // Capture card — the progress meter.
         item {
-        NoopCard(padding = 24.dp, tint = Palette.restColor) {
+        NoopCard(padding = 24.dp, tint = Palette.accent) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -218,14 +219,9 @@ fun HrvSnapshotScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(260.dp)
-                        .clip(RoundedCornerShape(Metrics.cardRadius)),
+                        .clip(RectangleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    ScenicHeroBackground(
-                        modifier = Modifier.matchParentSize(),
-                        domain = DomainTheme.Rest,
-                        starCount = 48,
-                    )
                     CaptureDial(
                         fraction = captureFraction(phase, secondsRemaining),
                         value = dialValue(phase, runningRmssd, result),
@@ -239,7 +235,7 @@ fun HrvSnapshotScreen(
                 Text(
                     text = instruction(phase, bonded, result),
                     style = NoopType.subhead,
-                    color = if (phase == HrvPhase.Capturing) Palette.restBright else Palette.textSecondary,
+                    color = if (phase == HrvPhase.Capturing) Palette.accent else Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -322,7 +318,7 @@ fun HrvSnapshotScreen(
         // The same RMSSD math the nightly HRV uses (Task Force 1996, cleaned), so the spot number is
         // comparable to your overnight figure.
         item {
-        NoopCard(tint = Palette.restColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Overline("How this is measured")
                 Text(
@@ -345,9 +341,9 @@ fun HrvSnapshotScreen(
 
 private enum class HrvPhase { Idle, Capturing, Done }
 
-// MARK: - Capture dial
+// MARK: - Capture meter
 
-/** The centre dial: a progress ring around the live RMSSD / countdown. */
+/** The centre read-out: live RMSSD / countdown over a flat square segmented meter. */
 @Composable
 private fun CaptureDial(fraction: Float, value: String, unit: String, sub: String?) {
     val animatedFraction by animateFloatAsState(
@@ -359,52 +355,31 @@ private fun CaptureDial(fraction: Float, value: String, unit: String, sub: Strin
         sub != null -> "Capturing. $value milliseconds RMSSD so far. $sub."
         else -> "$value $unit"
     }
-    Box(
+    Column(
         modifier = Modifier
-            .size(190.dp)
+            .width(190.dp)
             .clearAndSetSemantics { contentDescription = a11y },
-        contentAlignment = Alignment.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val stroke = 10.dp.toPx()
-            val inset = stroke / 2f
-            val arcSize = Size(size.width - stroke, size.height - stroke)
-            // Track.
-            drawArc(
-                color = Palette.restColor.copy(alpha = 0.20f),
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            // Progress — Rest-world sweep, 12 o'clock origin.
-            drawArc(
-                brush = Brush.sweepGradient(listOf(Palette.restDeep, Palette.restBright)),
-                startAngle = -90f,
-                sweepAngle = 360f * animatedFraction,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = NoopType.number(48f), color = Palette.metricPurple)
+        Text(value, style = NoopType.display(48f), color = Palette.textPrimary)
+        Text(
+            unit,
+            style = NoopType.footnote.copy(letterSpacing = 0.8.sp),
+            color = Palette.textTertiary,
+        )
+        SquareSegmentedMeter(
+            fraction = animatedFraction,
+            tint = Palette.accent,
+            modifier = Modifier.fillMaxWidth(),
+            height = 14.dp,
+        )
+        if (sub != null) {
             Text(
-                unit,
-                style = NoopType.footnote.copy(letterSpacing = 0.8.sp),
+                sub,
+                style = NoopType.footnote,
                 color = Palette.textTertiary,
             )
-            if (sub != null) {
-                Text(
-                    sub,
-                    style = NoopType.footnote,
-                    color = Palette.textTertiary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
         }
     }
 }
@@ -413,7 +388,7 @@ private fun CaptureDial(fraction: Float, value: String, unit: String, sub: Strin
 
 @Composable
 private fun ResultCard(result: HrvAnalyzer.HrvResult) {
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    NoopCard(padding = 18.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Your reading")
 
@@ -422,7 +397,7 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Palette.statusWarning)
+                    Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Palette.accent)
                     Text(
                         uiString(R.string.l10n_hrv_snapshot_screen_not_enough_clean_beats_sit_still_0893e6c2, result.nClean, result.nInput, HrvAnalyzer.MIN_BEATS),
                         style = NoopType.footnote, color = Palette.textSecondary,
@@ -435,28 +410,28 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
                         label = uiString(R.string.l10n_hrv_snapshot_screen_rmssd_e240fd3c),
                         value = formatHrv(result.rmssd, "%.0f"),
                         caption = "ms",
-                        accent = Palette.metricPurple,
+                        accent = Palette.accent,
                     )
                     StatTile(
                         modifier = Modifier.weight(1f),
                         label = uiString(R.string.l10n_hrv_snapshot_screen_sdnn_9ab9ee2a),
                         value = formatHrv(result.sdnn, "%.0f"),
                         caption = "ms",
-                        accent = Palette.restBright,
+                        accent = Palette.accent,
                     )
                     StatTile(
                         modifier = Modifier.weight(1f),
                         label = uiString(R.string.l10n_hrv_snapshot_screen_mean_hr_6c9272dd),
                         value = formatHrv(meanHr(result.meanNN), "%.0f"),
                         caption = "bpm",
-                        accent = Palette.metricRose,
+                        accent = Palette.accent,
                     )
                     StatTile(
                         modifier = Modifier.weight(1f),
                         label = uiString(R.string.l10n_hrv_snapshot_screen_beats_12aafda0),
                         value = "${result.nClean}",
                         caption = "used",
-                        accent = Palette.metricCyan,
+                        accent = Palette.accent,
                     )
                 }
             }
@@ -468,16 +443,16 @@ private fun ResultCard(result: HrvAnalyzer.HrvResult) {
 
 @Composable
 private fun NotBondedHint() {
-    val shape = RoundedCornerShape(Metrics.cardRadius)
+    val shape = RectangleShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Palette.statusWarning.copy(alpha = 0.08f), shape)
-            .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), shape)
+            .background(Palette.accent.copy(alpha = 0.08f), shape)
+            .border(1.dp, Palette.accent.copy(alpha = 0.25f), shape)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Filled.MonitorHeart, contentDescription = null, tint = Palette.statusWarning)
+        Icon(Icons.Filled.MonitorHeart, contentDescription = null, tint = Palette.accent)
         Text(
             uiString(R.string.l10n_hrv_snapshot_screen_an_hrv_reading_needs_the_live_11b70bff),
             style = NoopType.footnote, color = Palette.textSecondary,

@@ -1,5 +1,7 @@
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import android.content.Context
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -235,7 +236,7 @@ fun CaffeineLogCard() {
                         textStyle = NoopType.body,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         colors = caffeineFieldColors(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RectangleShape,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -273,7 +274,7 @@ fun CaffeineLogCard() {
                                     Text(
                                         uiString(R.string.l10n_caffeine_log_after_your_clocklabel_cutoffminutes_cutoff_may_3c023900, clockLabel(cutoffMinutes)),
                                         style = NoopType.caption,
-                                        color = Palette.statusWarning,
+                                        color = Palette.accent,
                                     )
                                 }
                             }
@@ -357,7 +358,7 @@ private fun CaffeineDivider() {
 
 @Composable
 private fun CaffeineChip(label: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         label,
         style = NoopType.caption,
@@ -373,7 +374,7 @@ private fun CaffeineChip(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun CaffeineRemoveButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RectangleShape
     Text(
         uiString(R.string.l10n_caffeine_log_remove_e963907d),
         style = NoopType.caption,

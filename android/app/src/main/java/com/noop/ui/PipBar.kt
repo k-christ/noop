@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +33,7 @@ import kotlin.math.roundToInt
 
 // MARK: - PipBar (the NOOP segmented count-up bar)
 //
-// Compose port of StrandDesign/PipBar.swift. A horizontal row of N equal rounded segments
+// Compose port of StrandDesign/PipBar.swift. A horizontal row of N equal square segments
 // ("pips") separated by small uniform gaps. Segments from the left up to the value's fraction
 // are filled with the tint; the rest stay the track colour (`surfaceInset`). The last filled
 // segment is a touch brighter (the lead edge). NOOP's signature for a 0…max value — a flat,
@@ -89,15 +86,14 @@ fun PipBar(
     val animatedFraction by animateFloatAsState(
         targetValue = driver,
         // Quick eased cascade (~0.6s) so the pips light left→right; instant under Reduce Motion.
-        animationSpec = if (reduced) tween(0) else tween(durationMillis = 600, easing = EaseOut),
+        animationSpec = if (reduced) tween(0) else tween(durationMillis = 180, easing = EaseOut),
         label = uiString(R.string.l10n_pip_bar_pipbar_197c22c4),
     )
     val f = if (reduced) targetFraction else animatedFraction
 
-    // Gap scales with height so the bar reads consistently at any size; pips stay rounded (rx ~2.5).
-    val gap: Dp = maxOf(2.dp, height * 0.28f)
+    // Hard-edged segments separated by a crisp gap.
+    val gap: Dp = maxOf(2.dp, height * 0.22f)
     val track = Palette.surfaceInset
-    val corner = RoundedCornerShape(2.5.dp)
 
     val axValue = run {
         val v = (value * 10f).roundToInt() / 10f
@@ -125,7 +121,6 @@ fun PipBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(height)
-                    .clip(corner)
                     .background(color),
             )
         }
@@ -139,7 +134,7 @@ fun PipBar(
  * edges left→right, so segments fill in sequence. Within a pip the fill ramps over its own span
  * (so the leading pip fades in smoothly rather than snapping); the pip currently holding the lead
  * edge (the target fraction sits inside it) is nudged a touch brighter — the "last filled segment
- * is a touch brighter". Flat — no glow.
+ * is a touch brighter". Flat — no .
  */
 private fun pipColor(
     index: Int,
@@ -161,18 +156,10 @@ private fun pipColor(
 
     if (local <= 0f) return track
 
-    // Lit pips use the tint; the segment holding the live lead edge is nudged a touch brighter for
-    // a crisp leading highlight. Flat — no glow.
-    val isLeadEdge = targetFraction > segStart && targetFraction <= segEnd
-    val base = if (isLeadEdge) brighten(tint) else tint
-
-    // Partially-covered pip (the moving front of the cascade): blend track → fill by coverage so
-    // the sweep edge is smooth, not stepped. Fully covered pips are the solid fill.
-    return if (local >= 1f) base else lerp(track, base, local)
+    // Flat segmented fill: fully covered segments use the tint, the partially covered lead segment
+    // snaps to the tint once it is mostly covered.
+    return if (local >= 0.5f) tint else track
 }
-
-/** A small, glow-free brightness lift for the lead-edge segment — blend the tint toward white. */
-private fun brighten(color: Color): Color = lerp(color, Color.White, 0.22f)
 
 // MARK: - PipBarRow (card-ready WHOOP metric row)
 
@@ -215,7 +202,7 @@ fun PipBarRow(
             color = Palette.textSecondary,
         )
 
-        // Big white value + smaller-weight unit suffix.
+        // Big value + smaller-weight unit suffix.
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
                 text = valueText,

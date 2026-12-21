@@ -2,6 +2,8 @@
 
 package com.noop.ui
 
+import androidx.compose.ui.graphics.RectangleShape
+
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -154,13 +154,13 @@ fun UpdatesInboxScreen(
                 Button(
                     onClick = { store.markAllRead() },
                     enabled = store.unreadCount > 0,
-                    // Filled accent PILL, matching the iOS "Mark all read" button (blue in light, gold in
+                    // Filled accent PILL, matching the iOS "Mark all read" button (accent in
                     // dark). Icon + label inherit the button's contentColor.
-                    shape = RoundedCornerShape(percent = 50),
+                    shape = RectangleShape,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Palette.accent,
-                        contentColor = if (Palette.isLight) Color.White else Palette.goldDeepText,
+                        contentColor = Palette.onAccent,
                         disabledContainerColor = Palette.surfaceInset,
                         disabledContentColor = Palette.textTertiary,
                     ),
@@ -243,7 +243,7 @@ private fun SwipeableUnreadRow(
     )
     SwipeToDismissBox(
         state = dismissState,
-        modifier = Modifier.clip(RoundedCornerShape(Metrics.cardRadius)),
+        modifier = Modifier.clip(RectangleShape),
         enableDismissFromStartToEnd = true,
         enableDismissFromEndToStart = true,
         backgroundContent = { SwipeBackground(direction = dismissState.dismissDirection) },
@@ -264,11 +264,11 @@ private fun SwipeBackground(direction: SwipeToDismissBoxValue) {
     }
     val washColor =
         if (direction == SwipeToDismissBoxValue.Settled) Color.Transparent else Palette.accent
-    val contentColor = if (Palette.isLight) Color.White else Palette.goldDeepText
+    val contentColor = Palette.onAccent
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .clip(RectangleShape)
             .background(washColor)
             .padding(horizontal = 24.dp),
         contentAlignment = alignment,
@@ -301,7 +301,7 @@ private fun UpdateRow(
         // Unread rows carry the kind's colour wash; read rows sit on the plain navy fill.
         tint = if (item.read) null else tint,
         modifier = Modifier
-            .clip(RoundedCornerShape(Metrics.cardRadius))
+            .clip(RectangleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -348,13 +348,13 @@ private fun UpdateRow(
                     )
                 }
                 if (!item.read) {
-                    // Gold unread dot.
+                    // Accent unread dot.
                     Box(
                         modifier = Modifier
                             .padding(top = 5.dp)
                             .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Palette.gold),
+                            .clip(RectangleShape)
+                            .background(Palette.accent),
                     )
                 }
             }
@@ -415,8 +415,8 @@ private fun kindIcon(kind: UpdateKind): ImageVector = when (kind) {
 private fun kindTint(kind: UpdateKind): Color = when (kind) {
     UpdateKind.DISMISSED_CARD -> Palette.textSecondary
     UpdateKind.WHATS_NEW -> Palette.accent
-    UpdateKind.READING -> Palette.restColor
-    UpdateKind.STRAP_ALERT -> Palette.statusWarning
+    UpdateKind.READING -> Palette.accent
+    UpdateKind.STRAP_ALERT -> Palette.accent
     UpdateKind.NEW_VERSION -> Palette.accent
 }
 
