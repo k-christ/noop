@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import android.widget.Toast
@@ -1068,7 +1071,7 @@ private fun fitnessReadyLead(rhrDays: Int, hasAge: Boolean, hasSex: Boolean): St
     }
 }
 
-/** The readiness checklist card: each input as a ✓ / ⚠ / ○ glyph + its detail, grouped by role into
+/** The readiness checklist card: each input as a check / warning / empty icon + its detail, grouped by role into
  *  "Drives your Fitness Age" and "Sharpens your VO₂max". When [headed] (no value yet) it leads with the
  *  [lead] countdown and floats the required-missing items to the top of their group. */
 @Composable
@@ -1164,9 +1167,9 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
     val fixable = onOpenSettings != null && item.status != FitnessReadinessStatus.SATISFIED &&
         item.key in setOf("age", "sex", "bodyMetrics", "waist")
     val glyph = when (item.status) {
-        FitnessReadinessStatus.SATISFIED -> "✓"
-        FitnessReadinessStatus.PARTIAL -> "⚠"
-        FitnessReadinessStatus.MISSING -> "○"
+        FitnessReadinessStatus.SATISFIED -> Icons.Filled.Check
+        FitnessReadinessStatus.PARTIAL -> Icons.Filled.Warning
+        FitnessReadinessStatus.MISSING -> Icons.Filled.RadioButtonUnchecked
     }
     val glyphColor = when (item.status) {
         FitnessReadinessStatus.SATISFIED -> Palette.accent
@@ -1180,11 +1183,11 @@ private fun ReadinessRow(item: FitnessReadinessItem, onOpenSettings: (() -> Unit
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Metrics.space10),
     ) {
-        Text(
+        Icon(
             glyph,
-            style = NoopType.captionNumber,
-            color = glyphColor,
-            modifier = Modifier.width(16.dp),
+            contentDescription = null,
+            tint = glyphColor,
+            modifier = Modifier.size(16.dp),
         )
         Text(
             item.label,

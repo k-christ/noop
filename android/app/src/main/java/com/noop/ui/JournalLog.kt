@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -388,7 +392,14 @@ private fun JournalNumericField(
         JournalChip("+", selected = false) { onCommit((value ?: 0.0) + 1) }
         if (value != null) {
             Spacer(Modifier.width(4.dp))
-            Text("✕", style = NoopType.caption, color = Palette.textTertiary, modifier = Modifier.clickable { onClear() })
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = uiString(R.string.l10n_lab_book_screen_clear_719ea396),
+                tint = Palette.textTertiary,
+                modifier = Modifier
+                    .size(Metrics.iconTiny)
+                    .clickable { onClear() },
+            )
         }
     }
 }

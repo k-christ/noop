@@ -77,8 +77,8 @@ object AlarmReadback {
 
     /** The suffix the debug export appends after the reported time. Byte-identical to the Swift twin. */
     fun suffix(verdict: Verdict): String = when (verdict) {
-        Verdict.MATCHES -> "  ✓ matches"
-        Verdict.MISMATCH -> "  ⚠️ MISMATCH — strap didn't accept the time"
+        Verdict.MATCHES -> "  OK matches"
+        Verdict.MISMATCH -> "  MISMATCH — strap didn't accept the time"
         Verdict.DIFFERENT_STRAP -> "  (readback is from a different strap — not comparable)"
         Verdict.UNATTRIBUTED -> "  (no strap recorded for one of these — not comparable)"
         Verdict.STALE_READBACK -> "  (readback predates this arm — not comparable)"

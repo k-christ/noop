@@ -403,7 +403,7 @@ object Whoop5Ecg {
     /**
      * The mainControlECGDataGeneration argument.
      *
-     * ⚠️ These raw values are ATTESTED ON ONE DEVICE, and they are NOT the vendor client's declaration
+     * CAUTION: These raw values are ATTESTED ON ONE DEVICE, and they are NOT the vendor client's declaration
      * order. The previous `STOP(0) / START(1) / RESTART(2)` was read off that order and shipped
      * unverified (#896). On a WHOOP MG (`WS50_r00`, fw `50.39.1.0`) each argument was sent on its own
      * while watching the type-43 stream rather than the ack:

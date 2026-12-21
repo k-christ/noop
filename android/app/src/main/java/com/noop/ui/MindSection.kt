@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
@@ -40,7 +41,7 @@ import kotlin.math.sqrt
 
 // MARK: - Mind (mood check-in + mood ↔ body correlations)
 //
-// Kotlin mirror of the Swift Mind lane. One 5-face check-in per local day, stored via
+// Kotlin mirror of the Swift Mind lane. One 5-level check-in per local day, stored via
 // MoodStore under the shared cross-platform contract (source id "noop-mood", key "mood",
 // value 1.0–5.0, overwrite on edit). Once ≥7 days are checked in, up to three Pearson
 // correlation lines appear — mood vs HRV / recovery / sleep duration — computed over the
@@ -48,15 +49,15 @@ import kotlin.math.sqrt
 // (the StrandAnalytics/CorrelationEngine.swift port). Deliberately NEUTRAL palette:
 // mood is self-knowledge, not a score, so nothing here is tinted good/bad.
 
-/** One face on the check-in scale. `value` is the stored 1.0–5.0 contract value. */
-private data class MoodFace(val emoji: String, val value: Double, val word: String)
+/** One level on the check-in scale. `value` is the stored 1.0–5.0 contract value. */
+private data class MoodFace(val value: Double, val word: String)
 
 private val MOOD_FACES = listOf(
-    MoodFace("😞", 1.0, "Awful"),   // 😞
-    MoodFace("😕", 2.0, "Low"),     // 😕
-    MoodFace("😐", 3.0, "Okay"),    // 😐
-    MoodFace("🙂", 4.0, "Good"),    // 🙂
-    MoodFace("😄", 5.0, "Great"),   // 😄
+    MoodFace(1.0, "Awful"),
+    MoodFace(2.0, "Low"),
+    MoodFace(3.0, "Okay"),
+    MoodFace(4.0, "Good"),
+    MoodFace(5.0, "Great"),
 )
 
 /** Check-ins needed before the correlation lines unlock (mirrors the Swift gate). */
@@ -148,7 +149,7 @@ fun MindSection(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(face.emoji, style = NoopType.number(26f))
+                        MoodLevel(level = face.value.toInt(), large = true)
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(face.word, style = NoopType.headline, color = Palette.textPrimary)
@@ -209,11 +210,32 @@ private fun MoodFaceButton(face: MoodFace, selected: Boolean, onClick: () -> Uni
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            face.emoji,
-            style = NoopType.number(22f),
+        MoodLevel(
+            level = face.value.toInt(),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
         )
+    }
+}
+
+/** A five-step intensity read: one bar per level, reached levels in the accent. Replaces the old
+ *  emoji faces so the check-in stays in the app's own visual language. */
+@Composable
+private fun MoodLevel(level: Int, modifier: Modifier = Modifier, large: Boolean = false) {
+    val barWidth = if (large) 4.dp else 3.dp
+    val gap = if (large) 3.dp else 2.dp
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
+        repeat(5) { i ->
+            Box(
+                Modifier
+                    .width(barWidth)
+                    .height((if (large) 7 else 4).dp + (i * (if (large) 3 else 2)).dp)
+                    .background(if (i < level) Palette.accent else Palette.hairline),
+            )
+        }
     }
 }
 

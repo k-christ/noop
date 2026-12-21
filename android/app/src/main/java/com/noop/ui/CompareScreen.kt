@@ -733,8 +733,8 @@ private fun MetricChip(
 ) {
     val shape = RectangleShape
     // pressFeedback on the whole pick chip, driven by the SAME interactionSource that drives its only tap
-    // target (the remove ✕) — so pressing to remove settles the chip inward, the pilot's tappable-card feel.
-    // The remove gesture is unchanged (still the ✕ tap → onRemove).
+    // target (the remove control) — so pressing to remove settles the chip inward, the pilot's tappable-card feel.
+    // The remove gesture is unchanged (still the remove tap → onRemove).
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = modifier

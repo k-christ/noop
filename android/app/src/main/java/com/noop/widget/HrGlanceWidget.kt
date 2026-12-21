@@ -84,7 +84,6 @@ class HrGlanceWidget : GlanceAppWidget() {
 
 // Local widget colours live in WidgetPalette.kt, mirroring the app's monochrome tokens.
 private fun hrSurfaceColor(dark: Boolean) = widgetSurfaceColor(dark)
-private fun hrSurface(dark: Boolean) = widgetSurface(dark)
 private fun hrTextPrimary(dark: Boolean) = widgetTextPrimary(dark)
 private fun hrTextSecondary(dark: Boolean) = widgetTextSecondary(dark)
 
@@ -119,13 +118,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentC
     val size = LocalSize.current
     val stats = HrTrace.stats(snap.hrSeries)
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(hrSurface(dark))
-            .padding(14.dp)
-            .clickable(actionStartActivity<MainActivity>()),
-    ) {
+    WidgetFrame(dark, modifier = GlanceModifier.clickable(actionStartActivity<MainActivity>())) {
         Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
             // The notification heart, reused. It is authored as a solid alpha mask for exactly this kind
             // of single-colour tinting, so it takes the accent cleanly.
@@ -138,9 +131,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentC
             Spacer(GlanceModifier.width(6.dp))
             Text(
                 text = uiString(R.string.l10n_noop_glance_widget_heart_rate_410aa15c),
-                style = TextStyle(
-                    color = hrTextPrimary(dark), fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                ),
+                style = WidgetType.overline(hrTextPrimary(dark)),
             )
         }
         Spacer(GlanceModifier.height(6.dp))
@@ -164,10 +155,9 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentC
         Row(verticalAlignment = Alignment.Vertical.Bottom) {
             Text(
                 text = snap.heartRate?.toString() ?: "—",
-                style = TextStyle(
-                    color = if (snap.heartRateStale) hrTextSecondary(dark) else hrTextPrimary(dark),
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
+                style = WidgetType.number(
+                    30.sp,
+                    if (snap.heartRateStale) hrTextSecondary(dark) else hrTextPrimary(dark),
                 ),
                 modifier = GlanceModifier.semantics { contentDescription = hrSpoken },
             )
@@ -177,20 +167,23 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentC
                     // The existing unit resource, not a literal. The audit did not flag one here, but it
                     // has known blind spots and the string already exists translated.
                     text = uiString(R.string.today_unit_bpm),
-                    style = TextStyle(color = hrTextSecondary(dark), fontSize = 12.sp),
+                    style = WidgetType.mono(12.sp, hrTextSecondary(dark)),
                 )
             }
             if (stats != null) {
                 Spacer(GlanceModifier.width(10.dp))
-                // A chip, not loose text: it is a summary OF the chart, and the tinted rounded ground is
-                // what separates it from the unit label sitting next to it.
-                Text(
-                    text = uiString(R.string.l10n_hr_glance_widget_min_lo_max_hi_ef900e49, stats.min, stats.max),
-                    style = TextStyle(color = hrTextPrimary(dark), fontSize = 11.sp),
-                    modifier = GlanceModifier
-                        .background(ColorProvider(widgetSurfaceRaisedColor(dark)))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                )
+                // A chip, not loose text: it is a summary OF the chart, and the framed ground is what
+                // separates it from the unit label sitting next to it. Glance has no border modifier, so
+                // the hairline is an outer background with a one-dp inset.
+                Box(modifier = GlanceModifier.background(widgetHairline(dark))) {
+                    Text(
+                        text = uiString(R.string.l10n_hr_glance_widget_min_lo_max_hi_ef900e49, stats.min, stats.max),
+                        style = WidgetType.mono(11.sp, hrTextPrimary(dark)),
+                        modifier = GlanceModifier
+                            .background(widgetSurfaceRaised(dark))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
         }
 
@@ -216,7 +209,7 @@ private fun HrWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentC
             ) {
                 Text(
                     text = uiString(R.string.l10n_hr_glance_widget_updated_time_1b5feedb, time),
-                    style = TextStyle(color = hrTextSecondary(dark), fontSize = 10.sp),
+                    style = WidgetType.mono(10.sp, hrTextSecondary(dark)),
                 )
             }
         }
@@ -326,7 +319,7 @@ private fun HrTraceImage(
                 ticks.forEachIndexed { i, tick ->
                     Text(
                         text = tick.toString(),
-                        style = TextStyle(color = hrTextSecondary(dark), fontSize = 10.sp),
+                        style = WidgetType.mono(10.sp, hrTextSecondary(dark)),
                         modifier = GlanceModifier.semantics { contentDescription = spoken[i] },
                     )
                     if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
@@ -359,7 +352,7 @@ private fun HrTimeAxis(snap: WidgetSnapshot, dark: Boolean, hasScale: Boolean) {
         ticks.forEachIndexed { i, ts ->
             Text(
                 text = fmt.format(Date(ts * 1000)),
-                style = TextStyle(color = hrTextSecondary(dark), fontSize = 9.sp),
+                style = WidgetType.mono(9.sp, hrTextSecondary(dark)),
             )
             if (i < ticks.size - 1) Spacer(GlanceModifier.defaultWeight())
         }

@@ -1688,7 +1688,7 @@
     <string name="l10n_wheel_picker_accessibility_tap_to_choose_1314c4ed">%1$s。点击进行选择。</string>
     <string name="l10n_workouts_screen_minutes_total_100_roundtoint_5bb7c6d8">%1$s%%</string>
     <string name="intervals_range_step">%1$s – %2$s%3$s · 步长 %4$d</string>
-    <string name="live_workout_saved_summary">✓ 已保存 %1$s · %2$s</string>
+    <string name="live_workout_saved_summary">已保存 %1$s · %2$s</string>
     <string name="skin_temp_reason_summary">%1$s: %2$s</string>
     <string name="stress_score_accessibility">压力值 %1$s / 3，%2$s</string>
     <string name="stress_peak_summary">峰值 %1$s · %2$s</string>
@@ -1778,7 +1778,7 @@
     <string name="l10n_app_changelog_battery_saver_quiets_the_gauges_translated_bdbe8650">省电模式让仪表静止、Android 通知已翻译、图表秒开</string>
     <string name="l10n_health_screen_no_spo_import_or_health_value_408f8c55">无 SpO₂ 导入或健康数值</string>
     <string name="l10n_health_screen_raw_counts_only_needs_an_import_d0e33552">仅原始计数 — 需导入</string>
-    <string name="l10n_settings_screen_r22_accepted_all">✓ 手环已接受全部 %1$d 个 R22 标记</string>
+    <string name="l10n_settings_screen_r22_accepted_all">手环已接受全部 %1$d 个 R22 标记</string>
     <string name="l10n_settings_screen_r22_accepted_partial">手环已接受 %1$d/%2$d 个 R22 标记…</string>
     <string name="l10n_settings_screen_turn_deep_data_back_off_r22disable">重新关闭深层数据</string>
     <string name="l10n_settings_screen_r22disable_needs_bond">需要完整的加密配对：请先关闭官方 WHOOP 应用并将手环与 poop 配对（仅传输实时心率的连接无法承载写入）。</string>
@@ -2637,7 +2637,7 @@
     <string name="coach_no_reply">（无回复）</string>
     <string name="coach_stream_interrupted">%1$s\n\n*(流已中断)*</string>
     <string name="coach_today_brief_format">今日简报\n\n%1$s</string>
-    <string name="coach_brief_widget_title">✦ 教练简报</string>
+    <string name="coach_brief_widget_title">教练简报</string>
     <string name="coach_brief_widget_empty">暂无简报</string>
     <string name="coach_brief_widget_enable">在教练设置中启用晨间简报，即可在此查看今天的准备状态。</string>
     <string name="coach_voice_error_no_speech">未检测到语音。</string>
@@ -2804,4 +2804,5 @@
     <string name="today_more_details">更多今日内容</string>
     <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">更清晰的应用地图</string>
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">跟上变化的部件与设置</string>
+    <string name="widget_open_to_connect">打开 poop 进行连接</string>
 </resources>
