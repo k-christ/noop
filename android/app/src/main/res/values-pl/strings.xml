@@ -2848,4 +2848,5 @@
     <string name="settings_developer_mode_detail">Pokazuje zaawansowane narzędzia w „Więcej”: centrum testów, przechwytywanie czujników, porównanie modeli i kalibrację kroków.</string>
     <string name="insights_behaviour_effects">Efekty nawyków</string>
     <string name="today_more_details">Więcej z dziś</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Prostsza mapa aplikacji</string>
 </resources>

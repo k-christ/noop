@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.1.0"
+    const val CURRENT_VERSION = "1.2.0"
 
     data class Release(
         val version: String,
@@ -37,6 +37,20 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.2.0",
+            title = uiString(R.string.l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391),
+            date = "December 2026",
+            items = listOf(
+                "**A More page you can search.** Four groups (Body, Insights, Data, App) and a search field; developer tools stay hidden until you turn on Developer mode in Settings → About.",
+                "**Health and Insights have hubs.** Health gathers the monitor, vitals, heart rhythm and hydration. Insights gathers What Moves You, Explore, Compare and Behaviour effects.",
+                "**Today, split in two.** The dashboard keeps the scores, the synthesis and your key metrics; More from today opens a detail page with workouts, heart rate, recovery vitals, your cards, cycle, journal and added cards.",
+                "**One place to customize Today.** Arrange, Your Cards, Key Metrics and Added Cards are four panes of one sheet, opened on the pane matching what you tapped.",
+                "**Settings that fit on one screen.** A searchable index with one page per group: Profile, Appearance, Units, Strap, Charge, Health & Wellness, Data, Advanced and About.",
+                "**Plain names.** Intelligence is now Scores explained, Rhythm is Heart rhythm, Your Data Fused is Metric sources, and Coupled view is Day overview.",
+                "**A shorter start.** Expectations moved into What poop does, and notifications plus appearance now share one onboarding page.",
+            ),
+        ),
         Release(
             version = "1.1.0",
             title = uiString(R.string.l10n_app_changelog_a_hard_edged_new_look_in_2d0fba61),

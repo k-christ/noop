@@ -2800,4 +2800,5 @@
     <string name="settings_developer_mode_detail">Mostra gli strumenti avanzati in Altro: centro di test, cattura sensori, confronto modelli e calibrazione passi.</string>
     <string name="insights_behaviour_effects">Effetti delle abitudini</string>
     <string name="today_more_details">Altro da oggi</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Una mappa più semplice dell\'app</string>
 </resources>

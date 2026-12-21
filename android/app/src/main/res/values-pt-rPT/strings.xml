@@ -2824,4 +2824,5 @@
     <string name="settings_developer_mode_detail">Mostra as ferramentas avançadas em Mais: centro de testes, captura de sensores, comparação de modelos e calibração de passos.</string>
     <string name="insights_behaviour_effects">Efeitos dos hábitos</string>
     <string name="today_more_details">Mais de hoje</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">Um mapa mais simples da app</string>
 </resources>

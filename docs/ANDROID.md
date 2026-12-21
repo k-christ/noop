@@ -48,10 +48,23 @@ Android draws its default placeholder.
 
 ## Screens and navigation
 
-`AppRoot.kt` owns the `NavHost`, the drawer and the bottom bar. Top-level
-destinations include Today, Live, Sleep, Stress, Workouts, Trends, Insights,
-Explore, Compare, Health, Data Sources, Devices and Settings; detail routes
-cover workouts, vitals, fused records, alarms, the Test Centre and more.
+`AppRoot.kt` owns the `NavHost`, the bottom bar and the More page. The bar
+carries Today · Sleep · Trends · More; everything else is reached from More.
+
+- **More** is searchable and grouped into Body, Insights, Data and App.
+  Developer surfaces (Test Centre, Ground Truth, Steps Calibration) sit in an
+  Advanced group that appears only after Developer mode is enabled in
+  Settings → About.
+- **Hubs** keep related screens together: Health (monitor, vitals, heart
+  rhythm, hydration) and Insights (What Moves You, Explore, Compare, Behaviour
+  effects).
+- **Today** has two pages: the dashboard (hero scores, quick actions,
+  synthesis, key metrics) and a detail page (`today_detail`) with the remaining
+  sections. One customization sheet covers section order, dashboard cards, key
+  metrics and cards hosted from other tabs.
+- **Settings** is a searchable index; each row opens one card group (Profile,
+  Appearance, Units, Strap, Charge, Health & Wellness, Data, Advanced, About).
+
 `MainActivity` hosts the Compose tree; `AppViewModel` is the single app-wide
 view model over the BLE client and repository.
 

@@ -2802,4 +2802,5 @@
     <string name="settings_developer_mode_detail">在“更多”中显示高级工具：测试中心、传感器采集、型号对比和步数校准。</string>
     <string name="insights_behaviour_effects">行为影响</string>
     <string name="today_more_details">更多今日内容</string>
+    <string name="l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391">更清晰的应用地图</string>
 </resources>
