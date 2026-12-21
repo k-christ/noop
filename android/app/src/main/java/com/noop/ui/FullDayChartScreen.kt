@@ -254,7 +254,7 @@ fun FullDayChartScreen(vm: AppViewModel, onBack: () -> Unit) {
             )
         }
 
-        NoopCard(tint = Palette.metricRose) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -481,12 +481,12 @@ private fun resolutionSubtitle(points: List<TimelinePoint>, isRaw: Boolean, buck
 }
 
 private fun metricColor(metric: TimelineMetric): Color = when (metric) {
-    TimelineMetric.Hr -> Palette.metricRose
-    TimelineMetric.SkinTemp -> Palette.strain033
-    TimelineMetric.Hrv, TimelineMetric.Spo2 -> Palette.sleepLight
+    TimelineMetric.Hr -> Palette.accent
+    TimelineMetric.SkinTemp -> Palette.textSecondary
+    TimelineMetric.Hrv, TimelineMetric.Spo2 -> Palette.textSecondary
     TimelineMetric.Respiration, TimelineMetric.Motion -> Palette.textSecondary
     // #175: the band-state track uses the deep-sleep hue so it reads as a distinct sleep track.
-    TimelineMetric.BandSleepState -> Palette.sleepDeep
+    TimelineMetric.BandSleepState -> Palette.textPrimary
 }
 
 private fun unitSuffix(metric: TimelineMetric, tempUnit: TemperatureUnit): String = when (metric) {

@@ -189,15 +189,15 @@ fun RhythmConsentGate(
                 enabled = checked,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.gold,
-                    contentColor = Palette.goldDeepText,
+                    containerColor = Palette.accent,
+                    contentColor = Palette.onAccent,
                 ),
             ) {
                 Text(uiString(R.string.l10n_rhythm_screen_turn_on_rhythm_2275168c), style = NoopType.body)
             }
             if (onCancel != null) {
                 TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                    Text(uiString(R.string.l10n_rhythm_screen_not_now_e4571490), style = NoopType.body, color = Palette.gold)
+                    Text(uiString(R.string.l10n_rhythm_screen_not_now_e4571490), style = NoopType.body, color = Palette.accent)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -270,7 +270,7 @@ private fun RhythmVisualization(
             null
         },
     ) {
-        item { SourceBadge("Experimental", tint = Palette.restColor) }
+        item { SourceBadge("Experimental", tint = Palette.accent) }
 
         if (allPoints.isEmpty()) {
             item { RhythmEmptyStateNote(emptyReason) }
@@ -322,7 +322,7 @@ private fun SummaryCard(
     headline: RhythmScreener.WindowResult?,
 ) {
     val label = night?.overall ?: headline?.label ?: RhythmRegularity.UNREADABLE
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    NoopCard(padding = 18.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Overline("Last night", modifier = Modifier.weight(1f))
@@ -336,8 +336,8 @@ private fun SummaryCard(
 
 /**
  * OpenStrap-style status chip: a compact pill with an icon + the neutral regularity label. Modelled on
- * [SourceBadge], but in the calm Rest-blue palette — NEVER a warn/alarm colour (§11 forbids alarm styling;
- * OpenStrap tints its chip amber, NOOP does not). States differ by icon + wording only; the label reuses
+ * [SourceBadge], but in a calm palette — NEVER a warn/alarm colour (§11 forbids alarm styling).
+ * States differ by icon + wording only; the label reuses
  * the short [chipLabel]; the sentence [headlineDetail] reads below. Non-diagnostic. Twin of Swift `statusChip`.
  */
 @Composable
@@ -355,18 +355,18 @@ private fun StatusChip(label: RhythmRegularity) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .clip(shape)
-            .background(Palette.restColor.copy(alpha = 0.14f))
-            .border(1.dp, Palette.restColor.copy(alpha = 0.30f), shape)
+            .background(Palette.accent.copy(alpha = 0.14f))
+            .border(1.dp, Palette.accent.copy(alpha = 0.30f), shape)
             .padding(horizontal = Metrics.space12, vertical = 7.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = Palette.restBright, modifier = Modifier.size(16.dp))
-        Text(chipLabel(label), style = NoopType.subhead, color = Palette.restBright)
+        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(16.dp))
+        Text(chipLabel(label), style = NoopType.subhead, color = Palette.accent)
     }
 }
 
 /**
  * Honest confidence chip (mirrors ScoreStatePill) — so a thin night reads truthfully. Drawn
- * via [StatePill] in the calm, non-alarm tones (gold solid / blue building / slate calibrating).
+ * via [StatePill] in the calm, non-alarm tones (accent solid / blue building / slate calibrating).
  */
 @Composable
 private fun ConfidencePill(headline: RhythmScreener.WindowResult?, readable: Int?) {
@@ -387,7 +387,7 @@ private fun ConfidencePill(headline: RhythmScreener.WindowResult?, readable: Int
 
 @Composable
 private fun PlotCard(points: List<RhythmScreener.PoincarePoint>) {
-    NoopCard(padding = 18.dp, tint = Palette.restColor) {
+    NoopCard(padding = 18.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Overline("Beat-to-beat scatter")
             Box(
@@ -420,7 +420,7 @@ private fun PoincarePlot(
     points: List<RhythmScreener.PoincarePoint>,
     modifier: Modifier = Modifier,
 ) {
-    val tint = Palette.restBright
+    val tint = Palette.accent
     val axis = Palette.hairlineStrong
     // Fixed physiological bounds (ms) so the same rhythm reads at the same scale night-to-
     // night — 300…1500 ms covers ~40…200 bpm, the readable resting band.
@@ -477,31 +477,31 @@ private fun StatsCard(headline: RhythmScreener.WindowResult?) {
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             StatTile(
                 label = uiString(R.string.l10n_rhythm_screen_short_axis_66a0b7bf), value = fmt(headline?.sd1, "%.0f"),
-                caption = "SD1 · ms", accent = Palette.restBright,
+                caption = "SD1 · ms", accent = Palette.accent,
                 modifier = Modifier.weight(1f),
             )
             StatTile(
                 label = uiString(R.string.l10n_rhythm_screen_long_axis_02300830), value = fmt(headline?.sd2, "%.0f"),
-                caption = "SD2 · ms", accent = Palette.restColor,
+                caption = "SD2 · ms", accent = Palette.accent,
                 modifier = Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             StatTile(
                 label = uiString(R.string.l10n_rhythm_screen_cloud_shape_2a745ff0), value = fmt(headline?.sd1sd2, "%.2f"),
-                caption = "SD1:SD2 ratio", accent = Palette.metricCyan,
+                caption = "SD1:SD2 ratio", accent = Palette.accent,
                 modifier = Modifier.weight(1f),
             )
             StatTile(
                 label = uiString(R.string.l10n_rhythm_screen_beat_to_beat_34a3a652), value = percent(headline?.normRmssd),
-                caption = "variation index", accent = Palette.metricPurple,
+                caption = "variation index", accent = Palette.accent,
                 modifier = Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             StatTile(
                 label = uiString(R.string.l10n_rhythm_screen_extra_skipped_4a153489), value = percent(headline?.ectopicFraction),
-                caption = "of beats", accent = Palette.restColor,
+                caption = "of beats", accent = Palette.accent,
                 modifier = Modifier.weight(1f),
             )
             StatTile(

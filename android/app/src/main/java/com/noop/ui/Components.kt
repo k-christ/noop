@@ -73,12 +73,8 @@ import kotlin.math.min
 
 // MARK: - Card surface + NoopCard
 
-fun Modifier.frostedCardSurface(
-    tint: Color? = null,
-    cornerRadius: Dp = Metrics.cardRadius,
-    washStrength: Float = 1f,
-): Modifier = composed {
-    // Flat raised surface + one-pixel hairline. Tint/radius/wash are intentionally ignored.
+fun Modifier.frostedCardSurface(): Modifier = composed {
+    // Flat raised surface + one-pixel hairline, zero radius.
     this.drawBehind {
         drawRect(color = Palette.surfaceRaised)
         drawRect(
@@ -92,13 +88,13 @@ fun Modifier.frostedCardSurface(
 fun NoopCard(
     modifier: Modifier = Modifier,
     padding: Dp = Metrics.cardPadding,
-    tint: Color? = null,
+    @Suppress("UNUSED_PARAMETER") tint: Color? = null,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .frostedCardSurface(tint = tint)
+            .frostedCardSurface()
             .padding(padding),
     ) {
         content()
@@ -543,16 +539,20 @@ fun SquareSegmentedMeter(
     }
 }
 
-// MARK: - Score meter (replaces circular gauges)
+// MARK: - Score instrument (the square replacement for circular gauges)
 
+/**
+ * A hard-edged score instrument: an optional overline wordmark, a large tabular number, an optional
+ * state/caption line, and a tick-marked square segmented meter. Below 72dp it collapses to a compact
+ * square fill block for inline rows.
+ */
 @Composable
-private fun ScoreMeter(
+fun ScoreInstrument(
     fraction: Double,
     tint: Color,
-    numberText: String,
     modifier: Modifier = Modifier,
-    diameter: Dp = 200.dp,
-    showsLabel: Boolean = true,
+    width: Dp = 200.dp,
+    numberText: String? = null,
     captionText: String? = null,
     stateText: String? = null,
     supporting: String? = null,
@@ -560,10 +560,9 @@ private fun ScoreMeter(
     targetRange: ClosedFloatingPointRange<Float>? = null,
 ) {
     val frac = fraction.toFloat().coerceIn(0f, 1f)
-    if (diameter < 72.dp) {
-        // Compact inline indicator: a square block that fills bottom-up, no circle.
+    if (width < 72.dp) {
         Box(
-            modifier = modifier.size(diameter).clearAndSetSemantics {},
+            modifier = modifier.size(width).clearAndSetSemantics {},
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawRect(color = Palette.surfaceInset)
@@ -581,7 +580,7 @@ private fun ScoreMeter(
         return
     }
     Column(
-        modifier = modifier.width(diameter),
+        modifier = modifier.width(width),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Metrics.space4),
     ) {
@@ -592,12 +591,23 @@ private fun ScoreMeter(
                 color = Palette.accent,
             )
         }
-        if (showsLabel) {
+        val numberStyle = NoopType.display((width.value * 0.34f).coerceIn(20f, 46f))
+        if (numberText != null) {
             Text(
                 text = numberText,
-                style = NoopType.display((diameter.value * 0.34f).coerceIn(22f, 64f)),
+                style = numberStyle,
                 color = Palette.textPrimary,
                 maxLines = 1,
+            )
+        } else {
+            // Reserve the number line so empty instruments keep the same height and baseline as
+            // populated ones, and the overlays/meters never jump when data arrives.
+            Text(
+                text = "—",
+                style = numberStyle,
+                color = Color.Transparent,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
         if (captionText != null) {
@@ -606,6 +616,9 @@ private fun ScoreMeter(
                 style = NoopType.footnote,
                 color = Palette.textTertiary,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         if (stateText != null) {
@@ -628,130 +641,12 @@ private fun ScoreMeter(
                 style = NoopType.footnote,
                 color = Palette.textSecondary,
                 textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
-}
-
-@Composable
-fun BevelGauge(
-    fraction: Double,
-    stops: List<Pair<Float, Color>>,
-    tipColor: Color,
-    numberText: String,
-    modifier: Modifier = Modifier,
-    captionText: String? = null,
-    stateText: String? = null,
-    supporting: String? = null,
-    diameter: Dp = 200.dp,
-    lineWidth: Dp = 16.dp,
-    showsLabel: Boolean = true,
-    startDeg: Float = 150f,
-    spanDeg: Float = 240f,
-    coreDot: Color? = null,
-    wordmark: String? = null,
-) {
-    ScoreMeter(
-        fraction = fraction,
-        tint = tipColor,
-        numberText = numberText,
-        modifier = modifier,
-        diameter = diameter,
-        showsLabel = showsLabel,
-        captionText = captionText,
-        stateText = stateText,
-        supporting = supporting,
-        wordmark = wordmark,
-    )
-}
-
-fun glowRingCenterTextStyle(diameter: Dp, color: Color = Palette.textPrimary): TextStyle =
-    NoopType.display((diameter.value * 0.36f).coerceIn(16f, 72f)).copy(color = color)
-
-@Composable
-fun GlowRing(
-    fraction: Float,
-    value: Double,
-    color: Color,
-    diameter: Dp,
-    lineWidth: Dp,
-    modifier: Modifier = Modifier,
-    showsLabel: Boolean = true,
-    format: (Double) -> String = { it.toInt().toString() },
-    targetRange: ClosedFloatingPointRange<Float>? = null,
-) {
-    if (diameter < 72.dp) {
-        Box(modifier = modifier.size(diameter)) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val frac = fraction.coerceIn(0f, 1f)
-                drawRect(color = Palette.surfaceInset)
-                drawRect(
-                    color = color,
-                    topLeft = Offset(0f, size.height * (1f - frac)),
-                    size = Size(size.width, size.height * frac),
-                )
-                drawRect(color = Palette.hairline, style = Stroke(width = Metrics.divider.toPx()))
-            }
-        }
-        return
-    }
-    ScoreMeter(
-        fraction = fraction.toDouble(),
-        tint = color,
-        numberText = if (showsLabel) format(value) else "",
-        modifier = modifier,
-        diameter = diameter,
-        showsLabel = showsLabel,
-        targetRange = targetRange,
-    )
-}
-
-@Composable
-fun RecoveryRing(
-    score: Double,
-    modifier: Modifier = Modifier,
-    supporting: String? = null,
-    diameter: Dp = 240.dp,
-    lineWidth: Dp = 16.dp,
-    showsLabel: Boolean = true,
-    valueFormat: ((Double) -> String)? = null,
-) {
-    ScoreMeter(
-        fraction = score / 100.0,
-        tint = Palette.accent,
-        numberText = valueFormat?.invoke(score) ?: score.toInt().toString(),
-        modifier = modifier,
-        diameter = diameter,
-        showsLabel = showsLabel,
-        stateText = Palette.recoveryState(score),
-        supporting = supporting,
-        wordmark = "poop",
-    )
-}
-
-@Composable
-fun StrainGauge(
-    strain: Double,
-    modifier: Modifier = Modifier,
-    outOf: Double = 21.0,
-    valueText: String? = null,
-    diameter: Dp = 240.dp,
-    lineWidth: Dp = 16.dp,
-    showsLabel: Boolean = true,
-) {
-    val clamped = strain.coerceIn(0.0, outOf)
-    val fraction = if (outOf > 0) clamped / outOf else 0.0
-    ScoreMeter(
-        fraction = fraction,
-        tint = Palette.accent,
-        numberText = valueText
-            ?: if (clamped % 1.0 == 0.0) clamped.toInt().toString()
-            else String.format(java.util.Locale.US, "%.1f", clamped),
-        modifier = modifier,
-        diameter = diameter,
-        showsLabel = showsLabel,
-        captionText = "of ${outOf.toInt()}",
-    )
 }
 
 // MARK: - Screen scaffolds

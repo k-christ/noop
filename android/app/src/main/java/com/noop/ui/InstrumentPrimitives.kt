@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 
 // MARK: - Instrument primitives
 //
-// Square, flat, hard-edged replacements for the old liquid surfaces. No circles, no slosh, no glow:
+// Square, flat, hard-edged replacements for the old surfaces. No circles, no slosh, no glow:
 // everything is a segmented meter, a flat trace, or a short opacity fade.
 
 /**

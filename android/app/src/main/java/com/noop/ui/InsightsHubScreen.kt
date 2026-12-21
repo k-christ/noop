@@ -404,7 +404,7 @@ private fun HonestyBanner(text: String, accent: Color) {
     }
 }
 
-/** The confidence-lifecycle pill: Solid (positive/gold) / Building (accent) / Calibrating (neutral). */
+/** The confidence-lifecycle pill: Solid (positive/accent) / Building (accent) / Calibrating (neutral). */
 @Composable
 private fun ConfidencePill(c: ScoreConfidence) {
     val (label, tone) = when (c) {

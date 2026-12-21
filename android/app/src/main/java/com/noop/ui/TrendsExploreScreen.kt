@@ -148,18 +148,18 @@ private val builtInMetrics: List<MetricSpec> = listOf(
     ),
     MetricSpec(
         key = "strain", title = uiString(R.string.l10n_trends_explore_screen_effort_8c974bc6), unit = "/100", category = uiString(R.string.explore_category_effort),
-        accent = Palette.strain066, higherIsBetter = null, decimals = 1,
+        accent = Palette.textSecondary, higherIsBetter = null, decimals = 1,
         dailyPick = { it.strain },
         description = uiString(R.string.explore_description_effort),
     ),
     MetricSpec(
         key = "hrv", title = "HRV", unit = "ms", category = uiString(R.string.explore_category_charge),
-        accent = Palette.metricPurple, higherIsBetter = true, decimals = 0,
+        accent = Palette.accent, higherIsBetter = true, decimals = 0,
         dailyPick = { it.avgHrv },
     ),
     MetricSpec(
         key = "rhr", title = uiString(R.string.l10n_trends_explore_screen_resting_hr_26677094), unit = "bpm", category = uiString(R.string.explore_category_charge),
-        accent = Palette.metricRose, higherIsBetter = false, decimals = 0,
+        accent = Palette.accent, higherIsBetter = false, decimals = 0,
         dailyPick = { it.restingHr?.toDouble() },
     ),
     MetricSpec(
@@ -177,7 +177,7 @@ private val builtInMetrics: List<MetricSpec> = listOf(
     ),
     MetricSpec(
         key = "spo2", title = uiString(R.string.l10n_trends_explore_screen_blood_oxygen_a8ad9ff5), unit = "%", category = uiString(R.string.explore_category_health),
-        accent = Palette.metricCyan, higherIsBetter = true, decimals = 0,
+        accent = Palette.accent, higherIsBetter = true, decimals = 0,
         dailyPick = { it.spo2Pct },
     ),
     MetricSpec(
@@ -196,19 +196,19 @@ private val knownSeriesMetrics: Map<String, MetricSpec> = mapOf(
     // backed (no DailyMetric column), "Heart" category, parity. (Strap-only per-second HR lives in the
     // Deep Timeline; this surfaces the per-day avg/max for imported sources.)
     "avg_hr" to MetricSpec("avg_hr", uiString(R.string.explore_metric_average_heart_rate), "bpm", uiString(R.string.explore_category_heart),
-        Palette.metricRose, null, 0),
+        Palette.accent, null, 0),
     "max_hr" to MetricSpec("max_hr", uiString(R.string.explore_metric_max_heart_rate), "bpm", uiString(R.string.explore_category_heart),
-        Palette.metricRose, null, 0),
+        Palette.accent, null, 0),
     "calories_in" to MetricSpec("calories_in", uiString(R.string.explore_metric_calories_in), "kcal", uiString(R.string.explore_category_nutrition),
-        Palette.metricAmber, null, 0),
+        Palette.accent, null, 0),
     "protein_g" to MetricSpec("protein_g", uiString(R.string.explore_metric_protein), "g", uiString(R.string.explore_category_nutrition),
-        Palette.metricCyan, null, 0),
+        Palette.accent, null, 0),
     "carbs_g" to MetricSpec("carbs_g", uiString(R.string.explore_metric_carbs), "g", uiString(R.string.explore_category_nutrition),
-        Palette.metricCyan, null, 0),
+        Palette.accent, null, 0),
     "fat_g" to MetricSpec("fat_g", uiString(R.string.explore_metric_fat), "g", uiString(R.string.explore_category_nutrition),
-        Palette.metricCyan, null, 0),
+        Palette.accent, null, 0),
     "mood" to MetricSpec("mood", uiString(R.string.explore_metric_mood), "/5", uiString(R.string.explore_category_mind),
-        Palette.metricPurple, true, 0),
+        Palette.accent, true, 0),
 )
 
 // MARK: - A loaded series point (day string + value), oldest first.
@@ -298,7 +298,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
                     title = k.replace('_', ' ').replaceFirstChar { c -> c.uppercase() },
                     unit = "",
                     category = "Other",
-                    accent = Palette.metricCyan,
+                    accent = Palette.accent,
                     higherIsBetter = null,
                     decimals = 1,
                     seriesKey = k,
@@ -434,7 +434,7 @@ fun TrendsExploreScreen(vm: AppViewModel) {
         Text(
             text = rangeCaption(series, windowed, range, effectiveRange, fellBack),
             style = NoopType.footnote,
-            color = if (fellBack) Palette.statusWarning else Palette.textTertiary,
+            color = if (fellBack) Palette.accent else Palette.textTertiary,
         )
         }
 
@@ -476,10 +476,10 @@ private fun DeepTimelineEntry(onClick: () -> Unit) {
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RectangleShape)
-                    .background(Palette.metricRose.copy(alpha = StrandAlpha.chartFillStrong)),
+                    .background(Palette.accent.copy(alpha = StrandAlpha.chartFillStrong)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("∿", style = NoopType.title2, color = Palette.metricRose)
+                Text("∿", style = NoopType.title2, color = Palette.accent)
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.deep_timeline_title), style = NoopType.headline, color = Palette.textPrimary)
@@ -620,7 +620,7 @@ private fun HeroChartCard(
     } else {
         "Trailing ${range.windowName}"
     }
-    // Wash the hero card in the metric's domain world (Charge green / Effort amber / Rest indigo).
+    // Wash the hero card in the metric's domain accent.
     NoopCard(tint = domainTint(metric.category)) {
         Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -657,8 +657,8 @@ private fun HeroChartCard(
                             Text(fmtY(avgV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                             Text(fmtY(minV), style = NoopType.footnote, color = Palette.textTertiary, maxLines = 1)
                         }
-                        // The shared LineChart with a glowing "now" end-cap on its latest sample ,
-                        // the Bevel idiom from Today's OverviewHRChart.
+                        // The shared LineChart with a ing "now" end-cap on its latest sample ,
+                        // the idiom from Today's OverviewHRChart.
                         Box(modifier = Modifier.weight(1f).height(Metrics.chartHeight)) {
                             LineChart(
                                 values = values,
@@ -675,7 +675,7 @@ private fun HeroChartCard(
                                 // the chart agree with itself.
                                 formatValue = metric::format,
                             )
-                            ExploreGlowEndCap(values = values, tipColor = metric.accent)
+                            ExploreEndCap(values = values, tipColor = metric.accent)
                         }
                     }
                     val days = windowed.map { it.day }
@@ -738,19 +738,18 @@ private fun ChartFootItem(label: String, value: String) {
 
 /** The metric category's domain colour world for the card wash; brand green for neutral categories. */
 private fun domainTint(category: String): Color = when (category) {
-    uiString(R.string.explore_category_charge) -> Palette.chargeColor
-    uiString(R.string.explore_category_effort) -> Palette.effortColor
-    uiString(R.string.explore_category_rest) -> Palette.restColor
+    uiString(R.string.explore_category_charge) -> Palette.accent
+    uiString(R.string.explore_category_effort) -> Palette.accent
+    uiString(R.string.explore_category_rest) -> Palette.accent
     else -> Palette.accent
 }
 
 /**
- * A glowing "now" end-cap on a LineChart's latest sample (soft halo + bright core + white centre),
- * matching Today's OverviewHRChart. Reproduces LineChart's own point geometry so the dot sits on the
- * curve's final point. Drawn as a sibling overlay , the shared LineChart stays untouched.
+ * A flat square "now" marker on a LineChart's latest sample. Reproduces LineChart's own point geometry
+ * so the marker sits on the curve's final point, drawn as a sibling overlay.
  */
 @Composable
-private fun ExploreGlowEndCap(values: List<Double>, tipColor: Color) {
+private fun ExploreEndCap(values: List<Double>, tipColor: Color) {
     val clean = remember(values) { values.filter { it.isFinite() } }
     if (clean.size < 2) return
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -763,9 +762,7 @@ private fun ExploreGlowEndCap(values: List<Double>, tipColor: Color) {
         val usableH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
         val norm = ((clean.last() - minV) / span).toFloat().coerceIn(0f, 1f)
         val center = Offset(size.width, topPad + (1f - norm) * usableH)
-        drawRect(color = tipColor.copy(alpha = 0.30f), topLeft = Offset(center.x - 9f, center.y - 9f), size = Size(18f, 18f))
-        drawRect(color = tipColor.copy(alpha = 0.65f), topLeft = Offset(center.x - 5.5f, center.y - 5.5f), size = Size(11f, 11f))
-        drawRect(color = Palette.tipCore, topLeft = Offset(center.x - 2.4f, center.y - 2.4f), size = Size(4.8f, 4.8f))
+        drawRect(color = tipColor, topLeft = Offset(center.x - 4f, center.y - 4f), size = Size(8f, 8f))
     }
 }
 

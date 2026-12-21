@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.sp
 
 // MARK: - NoopButton — hard-edged industrial button system
 //
-// Four roles, one square geometry. Flat fills, one-pixel hairlines, no glow or scale bounce. Press
+// Four roles, one square geometry. Flat fills, one-pixel hairlines, no  or scale bounce. Press
 // feedback is a short dim; disabled drops opacity. Labels are sentence-case and single-line.
 
 enum class NoopButtonKind {

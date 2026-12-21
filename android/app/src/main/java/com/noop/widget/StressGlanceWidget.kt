@@ -38,6 +38,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.noop.R
 import com.noop.analytics.DaytimeStress
+import com.noop.ui.AccentColor
 import com.noop.ui.MainActivity
 import com.noop.ui.uiString
 import java.text.DateFormat
@@ -62,7 +63,8 @@ class StressGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = runCatching { WidgetSnapshotStore.load(context) }.getOrDefault(WidgetSnapshot())
         val dark = WidgetTheme.isDark(context)
-        provideContent { StressWidgetContent(snap, dark) }
+        val accent = WidgetTheme.accent(context)
+        provideContent { StressWidgetContent(snap, dark, accent) }
     }
 
     /** Same defence as its siblings: swap Glance's built-in error layout for ours. The widget heals on
@@ -93,7 +95,7 @@ private fun stressTextSecondary(dark: Boolean) = widgetTextSecondary(dark)
  * red for tense.
  */
 private fun stressCalm(dark: Boolean) = widgetPositiveColor(dark)
-private fun stressSteady(dark: Boolean) = widgetAccentColor(dark)
+private fun stressSteady(dark: Boolean, accent: AccentColor) = widgetAccentColor(dark, accent)
 private fun stressTense(dark: Boolean) = widgetCriticalColor(dark)
 
 /** Card padding, both sides. The chart and the axis under it must subtract the SAME figure or the
@@ -114,7 +116,7 @@ private fun stressChartWidthDp(widthDp: Float): Float =
     (widthDp - STRESS_CARD_PADDING_DP - STRESS_SCALE_COLUMN_DP).coerceAtLeast(24f)
 
 @Composable
-private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
+private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentColor) {
     val size = LocalSize.current
     val stats = StressTrace.stats(snap.stressSeries)
 
@@ -197,7 +199,7 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
         // reads as broken where a shorter widget reads as new.
         if (stats != null) {
             Spacer(GlanceModifier.height(8.dp))
-            StressTraceImage(snap, dark, widthDp = size.width.value,
+            StressTraceImage(snap, dark, accent, widthDp = size.width.value,
                              modifier = GlanceModifier.defaultWeight())
             StressTimeAxis(snap, dark)
         }
@@ -234,6 +236,7 @@ private fun StressWidgetContent(snap: WidgetSnapshot, dark: Boolean) {
 private fun StressTraceImage(
     snap: WidgetSnapshot,
     dark: Boolean,
+    accent: AccentColor,
     widthDp: Float,
     // Weighted by the CALLER: Glance scopes defaultWeight() to Row/ColumnScope, so a composable cannot
     // claim its own share of the parent from in here.
@@ -258,12 +261,12 @@ private fun StressTraceImage(
             widthPx = wPx,
             heightPx = hPx,
             calmColor = stressCalm(dark).toArgb(),
-            steadyColor = stressSteady(dark).toArgb(),
+            steadyColor = stressSteady(dark, accent).toArgb(),
             tenseColor = stressTense(dark).toArgb(),
             backgroundColor = stressSurfaceColor(dark).toArgb(),
             // Composited for the same reason the marks are: the bitmap has no alpha channel, so the
             // translucency has to be resolved against the card before it is handed over.
-            fillTopColor = stressSteady(dark).copy(alpha = 0.14f)
+            fillTopColor = stressSteady(dark, accent).copy(alpha = 0.14f)
                 .compositeOver(stressSurfaceColor(dark)).toArgb(),
             // Composited against the card rather than passed as a translucent colour: the bitmap is
             // RGB_565 and has no alpha to fade into, so an alpha here would have drawn solid.

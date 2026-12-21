@@ -57,8 +57,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The four primer sections, in render order. Each carries its own glyph + accent so a
- * glance maps a card to the part of the app it explains (sleep purple, scores gold,
- * recording sensor-blue, provenance verified-cyan). Mirror the macOS/iOS section order
+ * glance maps a card to the part of the app it explains through its accent. Mirror the
+ * macOS/iOS section order
  * exactly so the three platforms stay in lockstep.
  */
 private enum class PrimerSection(
@@ -111,11 +111,11 @@ private enum class PrimerSection(
     /** The accent each section uses — matched to the surface it explains for continuity. */
     val accent: Color
         get() = when (this) {
-            SLEEP -> Palette.metricPurple        // sleep world
+            SLEEP -> Palette.accent        // sleep world
             SCORES -> Palette.accent             // the daily scores' gold
-            SCORE_RECIPE -> Palette.chargeColor  // the Charge world the recipe explains
-            RECORDING -> Palette.metricCyan      // live / sensor signal
-            PROVENANCE -> Palette.metricCyan     // the By-Day provenance badge tint
+            SCORE_RECIPE -> Palette.accent  // the Charge world the recipe explains
+            RECORDING -> Palette.accent      // live / sensor signal
+            PROVENANCE -> Palette.accent     // the By-Day provenance badge tint
         }
 }
 

@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 // (or, for the hypnogram, the inset well) so layouts never collapse or crash.
 //
 //   Sparkline  — tiny inline trend line, no axes
-//   LineChart  — line with optional soft gradient fill, height driven by Modifier
+//   LineChart  — line with an optional flat fill under the curve, height driven by Modifier
 //   BarChart   — vertical bars from a zero baseline
 //   Hypnogram  — proportional sleep-stage strip (deep / rem / light / awake)
 
@@ -339,7 +339,7 @@ internal fun lineChartSegmentRanges(count: Int, segmentIds: List<String>?): List
 }
 
 /**
- * Line chart with an optional soft vertical gradient fill under the curve. Height is
+ * Line chart with an optional flat fill under the curve. Height is
  * taken from [modifier] (e.g. `Modifier.height(Metrics.chartHeight)`). A faint
  * baseline shows when data is empty. No axes/labels — the surrounding card supplies
  * context, keeping the chart instrument-grade.
@@ -482,21 +482,21 @@ fun LineChart(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Clip drawing to the chart bounds so the gradient fill (which runs to
-            // size.height with no bottom pad) and the round-capped stroke can't bleed
+            // Clip drawing to the chart bounds so the fill (which runs to
+            // size.height with no bottom pad) and the stroke can't bleed
             // past the edges. Compose Canvas does NOT clip by default — macOS parity for
             // TrendChart.swift's `.chartPlotStyle { $0.clipped() }` + `.clipped()`.
             .clipToBounds()
             .clearAndSetSemantics { contentDescription = axSummary }
             .then(interactiveModifier),
     ) {
-        // PERF (#scroll-jank): the fill Path, the line Path AND the verticalGradient Brush were all
+        // PERF (#scroll-jank): the fill Path, the line Path AND the fill colour were all
         // rebuilt inside the draw lambda every frame. Hoist the whole STATIC chart (baseline / fill /
         // line) into drawWithCache, keyed on (cleanValues, color, fill) + the implicit size — it
         // tessellates once and replays on scroll. The fast-moving SELECTION marker stays in a thin
         // separate drawWithContent overlay so a cursor drag re-issues only the marker, never the chart.
         // The pre-laid Paint for the value label is remembered, not allocated per draw. Pixel-identical:
-        // same pointsFor geometry, same strokePx/pads, same gradient stops, same marker + label drawing.
+        // same pointsFor geometry, same strokePx/pads, same fill colour, same marker + label drawing.
         val density = LocalDensity.current
         val selectionTextPx = selectionLabelTextSize?.let { with(density) { it.toPx() } } ?: 30f
         // Workout zone fills keep their color near the baseline. Light cards need a little more
@@ -572,7 +572,7 @@ fun LineChart(
                             // Under the fill and the line: the rule annotates the series rather than
                             // competing with it.
                             if (baselineY != null) drawReferenceRule(baselineY, Palette.hairlineStrong)
-                            // Soft gradient fill under the curve.
+                            // Flat fill under the curve.
                             if (fillColor != null) {
                                 for (path in fillPaths) drawPath(path = path, color = fillColor)
                             }
@@ -1019,8 +1019,8 @@ private fun meanBucketDownsample(values: List<Double>, target: Int): List<Double
  * fill the available width. Stage names are matched case-insensitively to the
  * design-system sleep palette:
  *
- *   "deep"  → Palette.sleepDeep      "rem"   → Palette.sleepREM
- *   "light" → Palette.sleepLight     "awake" → Palette.sleepAwake
+ *   "deep"  → Palette.textPrimary      "rem"   → Palette.accent
+ *   "light" → Palette.textSecondary     "awake" → Palette.textTertiary
  *
  * Unknown names fall back to the light tone. Empty/zero-weight input renders the
  * inset well so the row keeps its height.
@@ -1138,11 +1138,11 @@ private fun DrawScope.drawSegment(color: Color, left: Float, width: Float, heigh
 
 /** Map a stage name to its design-system sleep tone (case-insensitive). */
 private fun stageColor(name: String): Color = when (name.trim().lowercase()) {
-    "deep" -> Palette.sleepDeep
-    "rem" -> Palette.sleepREM
-    "light" -> Palette.sleepLight
-    "awake", "wake" -> Palette.sleepAwake
-    else -> Palette.sleepLight
+    "deep" -> Palette.textPrimary
+    "rem" -> Palette.accent
+    "light" -> Palette.textSecondary
+    "awake", "wake" -> Palette.textTertiary
+    else -> Palette.textSecondary
 }
 
 // MARK: - Deep Timeline chart (#575) — time-indexed, zoom + pan
@@ -1383,7 +1383,7 @@ fun TimelineChart(
                 moveTo(px(vis.first().ts), py(vis.first().value))
                 for (i in 1 until vis.size) lineTo(px(vis[i].ts), py(vis[i].value))
             }
-            // Soft gradient fill under the curve.
+            // Flat fill under the curve.
             val fillPath = Path().apply {
                 moveTo(px(vis.first().ts), size.height)
                 lineTo(px(vis.first().ts), py(vis.first().value))

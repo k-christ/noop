@@ -2,6 +2,7 @@ package com.noop.widget
 
 import androidx.compose.ui.graphics.Color
 import androidx.glance.unit.ColorProvider
+import com.noop.ui.AccentColor
 
 // Local mirror of the app's industrial-monochrome palette. Glance renders outside the Compose theme,
 // so widgets carry their own copy of the same role tokens rather than reading Palette.
@@ -24,11 +25,8 @@ internal fun widgetTextSecondaryColor(dark: Boolean): Color =
 internal fun widgetTextTertiaryColor(dark: Boolean): Color =
     if (dark) Color(0xFF737373) else Color(0xFF737373)
 
-internal fun widgetAccentColor(dark: Boolean): Color =
-    if (dark) Color(0xFFFF6A3D) else Color(0xFFC8380C)
-
-internal fun widgetAccentFillColor(dark: Boolean): Color =
-    Color(0xFFFF4A1C)
+internal fun widgetAccentColor(dark: Boolean, accent: AccentColor = AccentColor.ORANGE): Color =
+    if (dark) accent.darkText else accent.lightText
 
 internal fun widgetPositiveColor(dark: Boolean): Color =
     if (dark) Color(0xFF3FA873) else Color(0xFF1F7A4D)
@@ -40,4 +38,3 @@ internal fun widgetSurface(dark: Boolean) = ColorProvider(widgetSurfaceColor(dar
 internal fun widgetTextPrimary(dark: Boolean) = ColorProvider(widgetTextPrimaryColor(dark))
 internal fun widgetTextSecondary(dark: Boolean) = ColorProvider(widgetTextSecondaryColor(dark))
 internal fun widgetTextTertiary(dark: Boolean) = ColorProvider(widgetTextTertiaryColor(dark))
-internal fun widgetAccent(dark: Boolean) = ColorProvider(widgetAccentColor(dark))

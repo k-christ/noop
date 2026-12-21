@@ -721,12 +721,12 @@ fun SettingsScreen(
         // Day streak (#569): consecutive days with a Charge score, computed on-device from your own
         // history. Uses NoopCard directly (not SettingsSection) to keep the wiring self-contained.
         val streaks by vm.streaks.collectAsStateWithLifecycle()
-        NoopCard(tint = Palette.chargeColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
                 Text(
                     pluralStringResource(R.plurals.settings_streak_run, streaks.current, streaks.current),
-                    style = NoopType.subhead, color = Palette.chargeColor,
+                    style = NoopType.subhead, color = Palette.accent,
                 )
                 Text(
                     pluralStringResource(R.plurals.settings_streak_longest, streaks.longest, streaks.longest),
@@ -2120,7 +2120,7 @@ fun SettingsScreen(
                     Text(
                         uiString(R.string.l10n_settings_screen_ecg_gate_persistent_warning),
                         style = NoopType.caption,
-                        color = Palette.statusWarning,
+                        color = Palette.accent,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         NoopButton(
@@ -2917,7 +2917,7 @@ fun SettingsScreen(
                             UpdateCheck.Result.Failed ->
                                 Text(
                                     uiString(R.string.l10n_settings_screen_couldn_t_check_try_again_b3c885d9),
-                                    style = NoopType.footnote, color = Palette.statusWarning,
+                                    style = NoopType.footnote, color = Palette.accent,
                                 )
                             else -> {}
                         }
@@ -3134,7 +3134,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .clip(RectangleShape)
                         .background(Palette.surfaceInset)
-                        .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), RectangleShape)
+                        .border(1.dp, Palette.accent.copy(alpha = 0.25f), RectangleShape)
                         .padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.Top,
@@ -3142,7 +3142,7 @@ fun SettingsScreen(
                     Icon(
                         Icons.Filled.Info,
                         contentDescription = null,
-                        tint = Palette.statusWarning,
+                        tint = Palette.accent,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(

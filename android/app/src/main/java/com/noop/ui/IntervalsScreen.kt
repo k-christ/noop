@@ -70,7 +70,7 @@ private enum class IntervalPhase(val label: String) {
 
 /**
  * Silent haptic HIIT interval timer: configurable work/rest/rounds, a big glanceable
- * countdown ring, phase + round read-out, Start/Pause/Reset, a session overview, and
+ * countdown meter, phase + round read-out, Start/Pause/Reset, a session overview, and
  * a strap buzz on every transition (triple into WORK, single into REST, a 3-2-1 tick,
  * a long 5-loop buzz on completion). Buzz cues are skipped entirely when no strap is
  * bonded, so it degrades cleanly to a pure visual timer.
@@ -171,10 +171,10 @@ fun IntervalsScreen(vm: AppViewModel) {
         if (rounds > 0) workSeconds * rounds + restSeconds * max(0, rounds - 1) else 0
     val sessionProgress =
         if (totalPlanned > 0) (elapsed.toDouble() / totalPlanned.toDouble()).coerceIn(0.0, 1.0) else 0.0
-    // The active phase's colour world: WORK → Effort (amber), REST → Rest (periwinkle), DONE → green.
+    // The active phase's colour: WORK and REST use the accent, DONE reads positive.
     val phaseColor = when (phase) {
-        IntervalPhase.Work -> Palette.effortColor
-        IntervalPhase.Rest -> Palette.restColor
+        IntervalPhase.Work -> Palette.accent
+        IntervalPhase.Rest -> Palette.accent
         IntervalPhase.Done -> Palette.statusPositive
     }
     val atCleanStart = !running && remaining == phaseDuration &&
@@ -194,7 +194,7 @@ fun IntervalsScreen(vm: AppViewModel) {
 
     // PERF (#707): lazy scaffold — each of the four cards is one `item { }`. The running timer ticks
     // `remaining` once a second at body scope; in a LazyColumn that tick only recomposes the VISIBLE items
-    // (the heavy per-second BevelGauge hero) and off-screen cards (config) don't recompose or get
+    // (the heavy per-second timer hero) and off-screen cards (config) don't recompose or get
     // semantics-walked. Order/spacing unchanged (LazyColumn reproduces the eager `spacedBy(20.dp)`).
     LazyScreenScaffold(
         title = uiString(R.string.l10n_intervals_screen_interval_timer_1d703deb),
@@ -219,9 +219,8 @@ fun IntervalsScreen(vm: AppViewModel) {
 
         // --- Stage hero: the immersive timer face over a scenic Effort backdrop ---
         item {
-        // The running timer is the hero — a layered-ring BevelGauge of the phase progress, glowing
-        // in the active phase's world (WORK → effort amber, REST → rest periwinkle), on a frosted
-        // Effort-tinted card over a starfield. The countdown is the gauge's centred numeral.
+        // The running timer is the hero: a square progress meter of the phase progress in the
+        // active phase's colour, on an accent-tinted card. The countdown is the centred numeral.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,7 +228,7 @@ fun IntervalsScreen(vm: AppViewModel) {
         ) {
             NoopCard(padding = 24.dp, tint = phaseColor) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    // Phase chip + round chip line — both frosted.
+                    // Phase chip + round chip line.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -244,14 +243,12 @@ fun IntervalsScreen(vm: AppViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        BevelGauge(
+                        ScoreInstrument(
                             fraction = if (isFinished) 1.0 else intervalProgress,
-                            stops = listOf(0f to phaseColor),
-                            tipColor = phaseColor,
+                            tint = phaseColor,
+                            width = 240.dp,
                             numberText = if (isFinished) "✓" else remaining.toString(),
                             captionText = if (isFinished) "SESSION DONE" else "SECONDS",
-                            diameter = 240.dp,
-                            lineWidth = 18.dp,
                         )
                     }
 
@@ -369,8 +366,8 @@ fun IntervalsScreen(vm: AppViewModel) {
                 }
 
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    OverviewStat(Modifier.weight(1f), "Work", "${workSeconds}s", Palette.effortColor)
-                    OverviewStat(Modifier.weight(1f), "Rest", "${restSeconds}s", Palette.restColor)
+                    OverviewStat(Modifier.weight(1f), "Work", "${workSeconds}s", Palette.accent)
+                    OverviewStat(Modifier.weight(1f), "Rest", "${restSeconds}s", Palette.accent)
                     OverviewStat(Modifier.weight(1f), "Rounds", rounds.toString(), Palette.textPrimary)
                     OverviewStat(
                         Modifier.weight(1f), "Remaining",
@@ -388,13 +385,13 @@ fun IntervalsScreen(vm: AppViewModel) {
                 Overline("Configure")
                 ConfigStepper(
                     title = uiString(R.string.l10n_intervals_screen_work_00040bab), unit = "sec", value = workSeconds,
-                    range = 5..600, step = 5, tint = Palette.effortColor, enabled = !running,
+                    range = 5..600, step = 5, tint = Palette.accent, enabled = !running,
                     onChange = { workSeconds = it },
                 )
                 Divider()
                 ConfigStepper(
                     title = uiString(R.string.l10n_intervals_screen_rest_b79e5f48), unit = "sec", value = restSeconds,
-                    range = 5..600, step = 5, tint = Palette.restColor, enabled = !running,
+                    range = 5..600, step = 5, tint = Palette.accent, enabled = !running,
                     onChange = { restSeconds = it },
                 )
                 Divider()
@@ -416,9 +413,9 @@ fun IntervalsScreen(vm: AppViewModel) {
     }
 }
 
-// MARK: - Phase + round chips (frosted pills, mirror IntervalTimerView.phaseChip / .roundChip)
+// MARK: - Phase + round chips (pills, mirror IntervalTimerView.phaseChip / .roundChip)
 
-/** Frosted phase pill (WORK / REST / DONE) tinted to the active world. */
+/** phase pill (WORK / REST / DONE) tinted to the active phase. */
 @Composable
 private fun PhaseChip(label: String, color: Color) {
     val shape = RectangleShape
@@ -435,7 +432,7 @@ private fun PhaseChip(label: String, color: Color) {
     )
 }
 
-/** Frosted round chip — "ROUND n / N". */
+/** round chip — "ROUND n / N". */
 @Composable
 private fun RoundChip(currentRound: Int, rounds: Int) {
     val shape = RectangleShape

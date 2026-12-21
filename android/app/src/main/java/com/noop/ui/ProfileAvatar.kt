@@ -202,11 +202,11 @@ object ProfileAvatarStore {
 
 // MARK: - ProfileAvatar composable
 //
-// The one reusable avatar: the saved photo Circle-cropped if set, else the person fallback icon.
+// The one reusable avatar: the saved photo cropped to a square if set, else the person fallback icon.
 // A single [size] drives both the small header avatar (~28dp) and the large Settings avatar.
 
 /**
- * Renders the on-device profile photo, circle-cropped, or the NOOP loop-mark ([LoopMark]) fallback when
+ * Renders the on-device profile photo, cropped to a square, or the NOOP loop-mark ([LoopMark]) fallback when
  * none is set. Reads [ProfileAvatarStore.bitmap] (snapshot state), so it updates live the instant
  * the photo is set/cleared. Token-only: a hairline rim ties it to the rest of the chrome. Decorative by
  * default — pass a [contentDescription] (e.g. on the tappable header avatar) when it needs a spoken label.
@@ -237,8 +237,8 @@ fun ProfileAvatar(
                 modifier = Modifier.size(size).clip(RectangleShape),
             )
         } else {
-            // No photo: the NOOP loop mark (open green ring + white core) — the brand glyph, matching the
-            // iOS default avatar. The user's chosen photo path is untouched; this is only the fallback.
+            // No photo: the NOOP loop mark (square frame + accent core) — the brand glyph. The user's
+            // chosen photo path is untouched; this is only the fallback.
             LoopMark(modifier = Modifier.fillMaxSize())
         }
     }

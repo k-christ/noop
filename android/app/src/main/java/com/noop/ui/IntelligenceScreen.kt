@@ -169,9 +169,8 @@ fun IntelligenceScreen(vm: AppViewModel) {
 //
 // An evening ESTIMATE of tomorrow-morning Charge from tonight's known levers —
 // today's Effort vs your norm, your typical sleep, and the recent recovery baseline.
-// Design Reset (Today parity): a clean flat Charge ring on an opaque flat card — a
-// [GlowRing] (bloom off) on a [NoopCard] surfaceRaised surface, NOT a layered bevel
-// gauge floated over a scenic backdrop — with the ± band + state word beneath it and
+// Design Reset (Today parity): a clean flat Charge meter on an opaque flat card,
+// with the ± band + state word beneath it and
 // the plain-English read-out below. Labelled an estimate; the real Charge is scored
 // from tomorrow's HRV. The number, band and copy are unchanged.
 
@@ -188,12 +187,11 @@ private fun ForecastCard(f: RecoveryForecast) {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    GlowRing(
-                        fraction = (f.charge / 100.0).coerceIn(0.0, 1.0).toFloat(),
-                        value = f.charge,
-                        color = Palette.recoveryColor(f.charge),
-                        diameter = 168.dp,
-                        lineWidth = 168.dp * 0.10f,
+                    ScoreInstrument(
+                        fraction = f.charge / 100.0,
+                        tint = Palette.recoveryColor(f.charge),
+                        width = 168.dp,
+                        numberText = charge.toString(),
                     )
                     Text(
                         uiString(R.string.l10n_intelligence_screen_band_ec8a8993, band),
@@ -240,7 +238,7 @@ private fun sleepHoursLabel(hours: Double): String {
 
 @Composable
 private fun ExplainerCard(effortScale: EffortScale) {
-    NoopCard(padding = 20.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -249,7 +247,7 @@ private fun ExplainerCard(effortScale: EffortScale) {
                 Icon(
                     Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = Palette.chargeColor,
+                    tint = Palette.accent,
                     modifier = Modifier.size(20.dp),
                 )
                 Text(uiString(R.string.l10n_intelligence_screen_how_this_works_b895a8c3), style = NoopType.headline, color = Palette.textPrimary)
@@ -267,7 +265,7 @@ private fun ExplainerCard(effortScale: EffortScale) {
 
 @Composable
 private fun EmptyNote() {
-    NoopCard(padding = 20.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top,
@@ -275,7 +273,7 @@ private fun EmptyNote() {
             Icon(
                 Icons.Filled.AutoAwesome,
                 contentDescription = null,
-                tint = Palette.chargeColor,
+                tint = Palette.accent,
                 modifier = Modifier.size(18.dp),
             )
             Text(
@@ -295,14 +293,14 @@ private fun EmptyNote() {
 
 @Composable
 private fun ModelBreakdownCard(effortScale: EffortScale) {
-    NoopCard(padding = 20.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 20.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Charge model")
-            WeightRow("Heart-rate variability", "~55%", 0.55f, Palette.metricPurple)
-            WeightRow("Resting heart rate", "~20%", 0.20f, Palette.metricRose)
-            WeightRow("Rest quality", "~15%", 0.15f, Palette.metricCyan)
+            WeightRow("Heart-rate variability", "~55%", 0.55f, Palette.accent)
+            WeightRow("Resting heart rate", "~20%", 0.20f, Palette.accent)
+            WeightRow("Rest quality", "~15%", 0.15f, Palette.accent)
             WeightRow("Respiration", "~5%", 0.05f, Palette.accent)
-            WeightRow("Skin-temperature deviation", "~5%", 0.05f, Palette.metricAmber)
+            WeightRow("Skin-temperature deviation", "~5%", 0.05f, Palette.accent)
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -317,7 +315,7 @@ private fun ModelBreakdownCard(effortScale: EffortScale) {
                 Text(
                     uiString(R.string.l10n_intelligence_screen_0_unitformatter_effortscalemax_effortscale_scale_b5c43f56, UnitFormatter.effortScaleMax(effortScale)),
                     style = NoopType.captionNumber,
-                    color = Palette.effortColor,
+                    color = Palette.accent,
                 )
             }
         }
@@ -340,7 +338,7 @@ private fun WeightRow(label: String, percent: String, fraction: Float, color: Co
     }
 }
 
-/** A thin, rounded proportional meter on the inset well. */
+/** A thin proportional meter on the inset well. */
 @Composable
 private fun Meter(fraction: Float, color: Color) {
     val shape = RectangleShape
@@ -369,7 +367,7 @@ private fun Meter(fraction: Float, color: Color) {
 
 @Composable
 private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
-    NoopCard(padding = 18.dp, tint = Palette.chargeColor) {
+    NoopCard(padding = 18.dp, tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -403,19 +401,19 @@ private fun DayCard(d: DailyMetric, effortScale: EffortScale) {
                 DayStat(
                     "Rest",
                     sleepValue(d.totalSleepMin),
-                    Palette.restColor,
+                    Palette.accent,
                     Modifier.weight(1f),
                 )
                 DayStat(
                     "HRV",
                     d.avgHrv?.let { "${it.roundToInt()}" } ?: "—",
-                    Palette.metricPurple,
+                    Palette.accent,
                     Modifier.weight(1f),
                 )
                 DayStat(
                     "RHR",
                     d.restingHr?.toString() ?: "—",
-                    Palette.metricRose,
+                    Palette.accent,
                     Modifier.weight(1f),
                 )
             }
@@ -468,7 +466,7 @@ private fun sleepValue(totalMin: Double?): String {
  * "Apple Health"); imports use the accent tint, computed rows the charge tint. (Sleep overhaul §2.6.)
  */
 internal fun daySourceBadge(deviceId: String): Pair<String, Color> = when {
-    deviceId.endsWith("-noop") -> "On-device" to Palette.chargeColor
+    deviceId.endsWith("-noop") -> "On-device" to Palette.accent
     else -> "Whoop" to Palette.accent
 }
 

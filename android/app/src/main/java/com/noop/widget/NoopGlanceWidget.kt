@@ -42,9 +42,8 @@ import com.noop.ui.ClockPrefs
  * snapshot — no BLE, no DB — so it costs nothing and survives process death. Tapping anywhere opens the
  * app. Each score is honest-null ("—") until NOOP has scored it; it never fabricates a number.
  *
- * Colours are hardcoded mirrors of the Titanium & Gold [com.noop.ui.Palette] (navy surface / textPrimary
- * / textSecondary, and the gold → amber → burnt-orange recovery tiers): Glance composes outside our
- * theme, and the widget is deliberately always-dark like the app.
+ * Colours mirror the industrial monochrome palette (neutral surface / text tiers) through
+ * [WidgetPalette], because Glance composes outside our Compose theme.
  */
 class NoopGlanceWidget : GlanceAppWidget() {
 

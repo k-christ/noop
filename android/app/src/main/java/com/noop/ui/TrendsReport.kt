@@ -660,7 +660,7 @@ object TrendsReportShare {
 
 /**
  * The trends-report export entry: a short blurb, a range SegmentedPillControl, the resolved
- * range's day-count, and a gold "Export PDF" CTA. Built only from the locked component system.
+ * range's day-count, and an accent "Export PDF" CTA. Built only from the locked component system.
  * Drop it into Settings (or Trends). Reads the merged history off [vm].
  */
 @Composable
@@ -698,7 +698,7 @@ fun TrendsReportExportSection(vm: AppViewModel, modifier: Modifier = Modifier) {
             )
             Text(range.longName, style = NoopType.footnote, color = Palette.textTertiary)
 
-            // Routed through the unified NoopButton (crisp filled accent, no gold) — the same button
+            // Routed through the unified NoopButton (crisp filled accent, no accent) — the same button
             // system every other CTA uses, mirroring the iOS exportReportRow.
             NoopButton(
                 text = uiString(R.string.l10n_trends_report_export_pdf_3dd7d56a),

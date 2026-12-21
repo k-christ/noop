@@ -88,7 +88,7 @@ internal fun ThreeDaySelectorBar(
                 Text(
                     text = date,
                     style = NoopType.captionNumber,
-                    // Selected date reads in bright gold-light; unselected sits muted.
+                    // Selected date reads in bright accent-light; unselected sits muted.
                     color = if (selected) Palette.accentHover else Palette.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -162,8 +162,8 @@ internal fun DayNavBar(
             modifier = Modifier
                 .weight(1f)
                 .clip(blockShape)
-                // Clean, material surface — no gold wash behind the date (that read as a murky
-                // dark-yellow block); the gold pop lives only on the date text itself.
+                // Clean, material surface: no accent wash behind the date; the accent lives on the
+                // date text itself.
                 .background(Palette.surfaceInset)
                 .border(Metrics.divider, Palette.hairline, blockShape)
                 .clickable(onClickLabel = "Pick a date") { showPicker = true }
@@ -174,7 +174,7 @@ internal fun DayNavBar(
             Text(
                 date,
                 style = NoopType.captionNumber,
-                // The single gold pop on the chip — the date itself, on a clean material surface.
+                // The single accent pop on the chip — the date itself, on a clean material surface.
                 color = Palette.accentHover,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

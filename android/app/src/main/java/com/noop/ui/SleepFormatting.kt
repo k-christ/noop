@@ -51,7 +51,7 @@ internal fun debtCaption(debt: Double?): String {
 internal fun debtColor(debt: Double?): Color = when {
     debt == null -> Palette.textPrimary
     debt < SleepDebt.ON_TARGET_BAND_MIN -> Palette.statusPositive
-    debt < 60.0 -> Palette.statusWarning
+    debt < 60.0 -> Palette.accent
     else -> Palette.statusCritical
 }
 
@@ -93,7 +93,7 @@ internal fun debtRead(ledger: SleepDebtLedger): String {
  */
 internal fun debtBalanceColor(ledger: SleepDebtLedger): Color = when {
     ledger.magnitudeMin < SleepDebt.ON_TARGET_BAND_MIN || !ledger.isDebt -> Palette.statusPositive
-    ledger.magnitudeMin < 180.0 -> Palette.statusWarning
+    ledger.magnitudeMin < 180.0 -> Palette.accent
     else -> Palette.statusCritical
 }
 

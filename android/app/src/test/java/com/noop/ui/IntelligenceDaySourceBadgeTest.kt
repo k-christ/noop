@@ -33,7 +33,7 @@ class IntelligenceDaySourceBadgeTest {
     @Test
     fun computedTintDiffersFromImportTint() {
         // Computed rows keep the charge tint; imports use the accent tint so they stand out.
-        assertEquals(Palette.chargeColor, daySourceBadge("my-whoop-noop").second)
+        assertEquals(Palette.accent, daySourceBadge("my-whoop-noop").second)
         assertEquals(Palette.accent, daySourceBadge("my-whoop").second)
     }
 

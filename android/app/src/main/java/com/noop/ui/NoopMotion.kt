@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 //
 // Compose port of StrandDesign/NoopMotion.swift. The house motion language for the
 // WHOOP-flavoured redesign: smooth, snappy, almost no bounce. Beauty is in the restraint —
-// type, spacing and a single confident settle, NOT effects. NO glow here, nothing that
+// type, spacing and a single confident settle, NOT effects. NO  here, nothing that
 // pulses or loops. Three things screens reach for constantly:
 //
 //   • a refined spring set (screen / card / value)
@@ -78,10 +78,10 @@ fun rememberReduceMotion(): Boolean {
 /**
  * Process-wide battery-saver state, registered once and read by every animating surface.
  *
- * One receiver, not one per composable: the liquid primitives alone have 26 call sites, and a
+ * One receiver, not one per composable: the animation helpers have many call sites, and a
  * `DisposableEffect` inside each would register and unregister a `BroadcastReceiver` as gauges scroll in
  * and out of composition — churn, in the change that exists to remove per-frame work. The Apple twin is a
- * singleton (`LiquidPowerMonitor.shared`) for the same reason, and like it this is never unregistered:
+ * singleton for the same reason, and like it this is never unregistered:
  * the state is process-lifetime and so is the observer.
  *
  * Backed by Compose snapshot state, so a write from the receiver recomposes exactly the surfaces that
@@ -173,7 +173,7 @@ fun rememberQuietMotion(): Boolean {
  * quiet-motion preference is enabled.
  *
  * **For frame loops only.** The one-shot helpers in this file (`CountUpText`, `staggeredAppear`, the
- * 160 ms tweens in `LiquidPrimitives`) keep asking [rememberReduceMotion] on its own: those settle and
+ * 160 ms tweens) keep asking [rememberReduceMotion] on its own: those settle and
  * stop, so they are not the cost battery saver is asking to avoid, and the Apple change this mirrors
  * (#909) gated only its `TimelineView`s for the same reason.
  *

@@ -132,7 +132,7 @@ internal fun SettingsCard(
 /**
  * A title + explanatory detail on the left with a trailing [Switch], matching the in-section toggle idiom
  * the Strap/Health Connect sections already use. Used by the v5 Health & wellness group so every opt-in
- * reads consistently. The switch colours mirror the rest of Settings (gold track when on).
+ * reads consistently. The switch colours mirror the rest of Settings (accent track when on).
  */
 @Composable
 internal fun SettingsToggleRow(

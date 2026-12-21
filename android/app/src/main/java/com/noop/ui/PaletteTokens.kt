@@ -28,15 +28,7 @@ data class PaletteTokens(
     val accent: Color,
     val statusPositive: Color,
     val statusCritical: Color,
-) {
-    // Compatibility aliases for call sites not yet migrated to the semantic token names.
-    val statusWarning: Color get() = accent
-    val metricCyan: Color get() = accent
-    val metricPurple: Color get() = accent
-    val metricAmber: Color get() = accent
-    val metricRose: Color get() = accent
-    val gold: Color get() = accent
-}
+)
 
 val DarkTokens = PaletteTokens(
     isDark = true,

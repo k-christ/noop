@@ -727,7 +727,7 @@ private fun AppRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // App glyph in a rounded inset tile (stand-in for the real macOS app icon).
+        // App glyph in an inset tile (stand-in for the real macOS app icon).
         Box(
             modifier = Modifier
                 .size(34.dp)

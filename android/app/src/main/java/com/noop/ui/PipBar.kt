@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 
 // MARK: - PipBar (the NOOP segmented count-up bar)
 //
-// Compose port of StrandDesign/PipBar.swift. A horizontal row of N equal rounded segments
+// Compose port of StrandDesign/PipBar.swift. A horizontal row of N equal square segments
 // ("pips") separated by small uniform gaps. Segments from the left up to the value's fraction
 // are filled with the tint; the rest stay the track colour (`surfaceInset`). The last filled
 // segment is a touch brighter (the lead edge). NOOP's signature for a 0…max value — a flat,
@@ -134,7 +134,7 @@ fun PipBar(
  * edges left→right, so segments fill in sequence. Within a pip the fill ramps over its own span
  * (so the leading pip fades in smoothly rather than snapping); the pip currently holding the lead
  * edge (the target fraction sits inside it) is nudged a touch brighter — the "last filled segment
- * is a touch brighter". Flat — no glow.
+ * is a touch brighter". Flat — no .
  */
 private fun pipColor(
     index: Int,

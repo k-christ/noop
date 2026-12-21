@@ -103,8 +103,6 @@ import kotlinx.coroutines.withContext
 fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    // #698: the liquid day-of-sky backdrop is gated on the same "Day-cycle background" setting as Today,
-    // so turning it off falls back to the flat theme canvas on every liquid screen alike.
     val context = LocalContext.current
 
     // Stored daily "stress" values (0–3), keyed by day. Loaded once per device; the
@@ -193,13 +191,6 @@ fun StressScreen(vm: AppViewModel, onBreathe: () -> Unit = {}) {
     LazyScreenScaffold(
         title = uiString(R.string.l10n_stress_screen_stress_bad33342),
         subtitle = uiString(R.string.stress_screen_subtitle),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + hero vessel, full-bleed (full-width, up behind the
-        // status bar via the scaffold's topBackground plumbing), and the cards float OVER it on the flat
-        // surface below. The Android equivalent of the iOS `ScreenScaffold(topBackground: liquidScaffoldSky())`.
-        // Gated on the "Day-cycle background" setting like Today; off passes null (the flat-canvas path).
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
     ) {
         when {
             model != null -> StressContent(
@@ -300,10 +291,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     freqHrv: HrvFreqDomain.Bands?,
     onBreathe: () -> Unit,
 ) {
-    // 1 · HERO — the count-up PipBar + band + one plain-English line, all in one card
-    //     (the needle/semicircle gauge is gone, matching the iOS redesign: a big WHITE
-    //     CountUpText value with "of 3" + the band word beside it, over a band-tinted
-    //     PipBar on the 0…3 scale. Flat, crisp, no needle, no gauge, no glow, no scenic).
+    // 1 · HERO — the count-up meter + band + one plain-English line, all in one card:
+    //     a big CountUpText value with "of 3" + the band word beside it, over a
+    //     band-tinted meter on the 0…3 scale. Flat and crisp. 
     item { StressHeroCard(model, modifier = Modifier.staggeredAppear(0)) }
 
     // 1b · ADVANCED HRV readouts (additive, on-demand). A separate, clearly-labelled card shown
@@ -353,27 +343,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.StressContent(
     item { StressMethodologyCard(model, modifier = Modifier.staggeredAppear(4)) }
 }
 
-// MARK: - Liquid hero tokens (the liquid restyle)
+// MARK: - 1 · Hero
 //
-// The hero card the stress vessel floats on, ported from the iOS liquid heroCard. `LIQUID_HERO_FILL` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky; the vessel + white
-// count-up number read crisp on it. Radius 26 + a white@0.11 hairline give the frosted-glass edge. Same
-// numbers as the Today pilot's hero card.
-private val LIQUID_HERO_RADIUS = 26.dp
-
-// MARK: - 1 · Hero — the liquid stress VESSEL (the flat PipBar is gone)
-//
-// The liquid restyle: the headline 0–3 read is now a band-tinted [LiquidVessel] filling to score/3, with
-// the count-up value rolled up over it in white (the same HeroScoreVessel idiom as the liquid Today). The
-// band word + StatePill + the one plain-English line ride beside / under it. The score, band, tints
-// (StressRamp: calm blue → steady green → tense amber) and the explanation are UNCHANGED — only the
-// presentation moved from the flat PipBar to the sloshing vessel. The card wrapper is the liquid frosted
-// translucent-black hero surface so the vessel + white number stay crisp over the day-of-sky.
+// The headline 0–3 read is a band-tinted meter filling to score/3, with the count-up value rolled up over
+// it. The band word + StatePill + the one plain-English line ride beside / under it, on the standard
+// raised hero card.
 
 @Composable
 private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
     val bandColor = StressRamp.color(model.score)
-    // The vessel fills on the SAME 0–3 scale the score uses (score / 3 → 0..1), tinted by the live band.
+    // The meter fills on the SAME 0–3 scale the score uses (score / 3 → 0..1), tinted by the live band.
     val fraction = (model.score / 3.0).coerceIn(0.0, 1.0)
     Box(
         modifier = modifier
@@ -395,13 +374,13 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                 StatePill(model.band.title, tone = model.band.tone, showsDot = true)
             }
 
-            // The liquid vessel + the count-up value rolled over it, with "of 3" + the band word beside.
+            // The meter + the count-up value rolled over it, with "of 3" + the band word beside.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // The band-tinted vessel with a WHITE count-up number over it — the HeroScoreVessel idiom.
+                // The band-tinted meter with the count-up number over it.
                 // `animated` only once a real score is loaded (model != null here, so always a real value).
                 Box(
                     modifier = Modifier
@@ -421,8 +400,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                         animated = true,
                         modifier = Modifier.size(112.dp),
                     )
-                    // Count-up value over the vessel — white, tabular, a soft shadow for legibility, and
-                    // hit-transparent so the tap reaches the vessel (splash). Mirrors HeroScoreVessel.
+                    // Count-up value over the meter, hit-transparent so the tap reaches it.
                     CountUpText(
                         value = model.score,
                         format = { String.format(Locale.US, "%.1f", it) },
@@ -457,7 +435,7 @@ private fun StressHeroCard(model: StressModel, modifier: Modifier = Modifier) {
                 }
             }
 
-            // One plain-English line, full width under the vessel row.
+            // One plain-English line, full width under the meter row.
             Text(
                 model.explanation,
                 style = NoopType.subhead,
@@ -493,7 +471,7 @@ private fun StressAdvancedCard(
     freqHrv: HrvFreqDomain.Bands?,
     modifier: Modifier = Modifier,
 ) {
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
+    NoopCard(tint = Palette.accent, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -594,7 +572,7 @@ private fun StressDaytimeSection(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday", trailing = timelineTrailing(day))
 
-        NoopCard(tint = Palette.stressColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -621,8 +599,8 @@ private fun StressDaytimeSection(
                     }
                 }
 
-                // Autonomic-load LINE for the day, drawn in the same blue→green→amber WHOOP
-                // ramp as the hero PipBar (README screen 9 "day autonomic-load line").
+                // Autonomic-load LINE for the day, drawn in the same
+                // positive→accent→critical ramp as the hero meter (README screen 9 "day autonomic-load line").
                 // The SLIDING series, not the bare hours (#2144). Everything that COUNTS hours keeps
                 // reading `hours`: the totals bar's shares still have to sum to the day, and the
                 // trailing "Nh" is a count of scored hours, not of drawn points. Only the line and its
@@ -687,8 +665,8 @@ private fun StressDaytimeSection(
             }
         }
 
-        // Totals bar — how the scored hours split across Calm (blue) / Moderate (green) /
-        // High (amber), mirroring the README screen-9 split.
+        // Totals bar — how the scored hours split across Calm / Moderate / High,
+        // mirroring the README screen-9 split.
         StressTotalsBar(day)
 
         // Sustained-high suggestion — only when the recent run stays in the HIGH band.
@@ -724,7 +702,7 @@ internal fun StressTodayCard(
     val markTone = Palette.textSecondary
     val tense = StressRamp.TENSE
 
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
+    NoopCard(tint = Palette.accent, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The SAME title the Customise list offers, so what you added and what appears are
@@ -918,7 +896,7 @@ private fun pointTimeLabel(ts: Long): String =
     java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
         .format(java.util.Date(ts * 1_000L))
 
-// MARK: - Daytime autonomic-load line (gradient, same scale as the gauge)
+// MARK: - Daytime autonomic-load line (flat ramp, same scale as the meter)
 //
 // Interactive Canvas line over the scored waking hours. Tap or drag to scrub across hours
 // and see the stress level at a specific time in a tooltip pill. The Y-axis shows the 0–3
@@ -938,13 +916,13 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
     val hairline = Palette.hairline
     val textTertiary = Palette.textTertiary
     val textPrimary = Palette.textPrimary
-    val stressColor = Palette.stressColor
+    val stressColor = Palette.accent
     val yAxisPx = with(LocalDensity.current) { stressYAxisWidth.toPx() }
 
     // PERF (#scroll-jank — drawing-bound): this chart is scrubbable, so a finger drag re-records the
-    // whole Canvas at ~60fps. Previously every frame rebuilt the gradient line + fill Paths and the
+    // whole Canvas at ~60fps. Previously every frame rebuilt the line + fill Paths and the
     // axis Paint from scratch, even though only the crosshair moves. Split the chart into two layers:
-    //   • a STATIC base — the axis grid/labels and the gradient line+fill — drawn via `drawWithCache`,
+    //   • a STATIC base — the axis grid/labels and the line+fill — drawn via `drawWithCache`,
     //     which rebuilds the Paths + label Paint ONLY when `levels`/size change (NOT per scrub frame);
     //   • a thin DYNAMIC overlay Canvas — just the crosshair, dot and tooltip — that reads `scrubFrac`.
     // The geometry (yAxisPx, 8dp top/bot pad, yFor, stepX) is byte-identical to the old single Canvas,
@@ -996,7 +974,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                 }
             },
     ) {
-        // STATIC base layer — axis + gradient line/fill. `drawWithCache` rebuilds the cached Paths only
+        // STATIC base layer — axis + line/fill. `drawWithCache` rebuilds the cached Paths only
         // when the chart's size or `levels` change (the cache block reads neither `scrubFrac`), so a
         // scrub drag never re-walks the run-builder or re-allocates Paths. Same draw order as before.
         Box(
@@ -1016,7 +994,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                     fun yForC(level: Double): Float =
                         topPad + (1f - (level / 3.0).coerceIn(0.0, 1.0).toFloat()) * usable
 
-                    // Pre-build the gradient line + fill Paths for each contiguous run (null breaks).
+                    // Pre-build the line + fill Paths for each contiguous run (null breaks).
                     data class Run(val fill: Path?, val line: Path?, val dot: Offset?, val dotColor: Color?)
                     val runs = ArrayList<Run>()
                     var i = 0
@@ -1103,7 +1081,7 @@ private fun DaytimeStressLine(hours: List<DaytimeStress.HourPoint>) {
                 val sr = 5.dp.toPx()
                 drawRect(color = stressColor, topLeft = Offset(scrubX - sr, dotY - sr), size = Size(sr * 2f, sr * 2f))
                 val ir = 2.5.dp.toPx()
-                drawRect(color = Palette.tipCore, topLeft = Offset(scrubX - ir, dotY - ir), size = Size(ir * 2f, ir * 2f))
+                drawRect(color = Palette.surfaceBase, topLeft = Offset(scrubX - ir, dotY - ir), size = Size(ir * 2f, ir * 2f))
 
                 // Tooltip pill: "9 am · 1.4" — avoid String.format; use integer tenths.
                 val tenths = (lvl * 10).roundToInt().coerceIn(0, 30)
@@ -1137,14 +1115,13 @@ private fun daytimeLineDescription(hours: List<DaytimeStress.HourPoint>): String
     return "Hourly stress today: " + parts.joinToString(", ")
 }
 
-// MARK: - Time-in-band — Calm / Moderate / High split of the scored waking hours (liquid tubes)
+// MARK: - Time-in-band — Calm / Moderate / High split of the scored waking hours
 //
-// The liquid restyle of the README screen-9 totals split: instead of one stacked proportional bar, each
-// band gets its OWN [LiquidTube] row filled to that band's SHARE of the day's scored hours (a genuine
-// single-value 0..1 fraction per row — Calm hours / total, Moderate / total, High / total), tinted by the
-// SAME StressRamp band colour (blue → green → amber). `animated = false` so the three tubes pose once and
-// cost nothing per frame. The swatch + label sit on the left, the hour count on the right; the shares still
-// sum to the day.
+// The README screen-9 totals split: instead of one stacked proportional bar, each band gets its OWN
+// segmented meter row filled to that band's SHARE of the day's scored hours (a genuine single-value 0..1
+// fraction per row — Calm hours / total, Moderate / total, High / total), tinted by the SAME StressRamp
+// band colour. `animated = false` so the three rows pose once and cost nothing per frame. The swatch +
+// label sit on the left, the hour count on the right; the shares still sum to the day.
 
 @Composable
 private fun StressTotalsBar(day: DaytimeStress.Result) {
@@ -1156,7 +1133,7 @@ private fun StressTotalsBar(day: DaytimeStress.Result) {
     val moderate = scored.size - calm - high
     val total = scored.size.toDouble()
 
-    NoopCard(tint = Palette.stressColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Overline("Time in band")
 
@@ -1168,13 +1145,13 @@ private fun StressTotalsBar(day: DaytimeStress.Result) {
 }
 
 private enum class StressTotalsBand(val title: String, val color: Color) {
-    Calm("Calm", StressRamp.CALM),         // blue — low stress
-    Moderate("Moderate", StressRamp.STEADY), // green — balanced
-    High("High", StressRamp.TENSE),        // amber — high
+    Calm("Calm", StressRamp.CALM),          // positive — low stress
+    Moderate("Moderate", StressRamp.STEADY), // accent — balanced
+    High("High", StressRamp.TENSE),          // critical — high
 }
 
-/** One band's share of the scored waking hours as a liquid tube row: a swatch + label on the left, the
- *  band-tinted [LiquidTube] filled to hours/total, and the hour count on the right. Posed (animated=false). */
+/** One band's share of the scored waking hours as a meter row: a swatch + label on the left, the
+ *  band-tinted [MeterBar] filled to hours/total, and the hour count on the right. Posed (animated=false). */
 @Composable
 private fun TimeInBandRow(band: StressTotalsBand, hours: Int, total: Double) {
     val frac = if (total > 0) hours / total else 0.0
@@ -1227,7 +1204,7 @@ private fun timelineTrailing(day: DaytimeStress.Result): String {
  */
 @Composable
 private fun SustainedBreatheCard(day: DaytimeStress.Result, onBreathe: () -> Unit) {
-    NoopCard(tint = Palette.stressColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1284,7 +1261,7 @@ private fun StressTiles(model: StressModel) {
                 label = uiString(R.string.l10n_stress_screen_resting_hr_26677094),
                 value = model.rhrToday?.let { "$it bpm" } ?: "—",
                 delta = model.rhrDelta,
-                accent = Palette.metricRose,
+                accent = Palette.accent,
                 higherIsStress = true,
             )
         },
@@ -1295,7 +1272,7 @@ private fun StressTiles(model: StressModel) {
                 label = "HRV",
                 value = model.hrvToday?.let { "${it.roundToInt()} ms" } ?: "—",
                 delta = model.hrvDelta,
-                accent = Palette.metricPurple,
+                accent = Palette.accent,
                 higherIsStress = false,
             )
         },
@@ -1349,7 +1326,7 @@ private fun MarkerTile(
         // header two lines up already says "vs 30-day baseline", so spelling "vs base" again inside
         // the chip spent width on a word the reader has just been given (#2145).
         deltaText = "${if (up) "+" else "−"}${kotlin.math.abs(delta).roundToInt()}"
-        deltaColor = if (isStressful) Palette.statusWarning else Palette.statusPositive
+        deltaColor = if (isStressful) Palette.accent else Palette.statusPositive
     } else {
         // "at baseline" shortens the same way: the header supplies "baseline", the chip supplies the
         // distance from it, which is none. No glyph, TrendChip showing one only for a signed value.
@@ -1393,7 +1370,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
         SectionHeader("Stress Trend", overline = "History", trailing = range.label)
         if (points.size >= 2) {
             val avg = values.average()
-            NoopCard(tint = Palette.stressColor) {
+            NoopCard(tint = Palette.accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1447,7 +1424,7 @@ private fun StressTrendSection(model: StressModel, modifier: Modifier = Modifier
                 )
             }
         } else {
-            NoopCard(tint = Palette.stressColor) {
+            NoopCard(tint = Palette.accent) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1478,7 +1455,7 @@ private fun androidx.compose.foundation.layout.RowScope.TrendFooterItem(label: S
 
 @Composable
 private fun StressMethodologyCard(model: StressModel, modifier: Modifier = Modifier) {
-    NoopCard(tint = Palette.stressColor, modifier = modifier) {
+    NoopCard(tint = Palette.accent, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline("How this is computed")
             Text(
@@ -1542,7 +1519,7 @@ private fun androidx.compose.foundation.layout.RowScope.BandLegend(range: String
 private fun StressDaytimeLoading(modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         SectionHeader("Today's Timeline", overline = "Intraday")
-        NoopCard(tint = Palette.stressColor) {
+        NoopCard(tint = Palette.accent) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1603,13 +1580,12 @@ internal enum class StressBand(val title: String, val tone: StrandTone) {
     }
 }
 
-// MARK: - Stress ramp (the WHOOP Stress sweep: blue → green → amber)
+// MARK: - Stress ramp
 //
-// The Stress screen's one ramp, matching the iOS StressRamp exactly. WHOOP has NO gold:
-// calm reads as the link blue, a balanced day as positive green, and a high-stress day as
-// warning amber. The PipBar tint, the day autonomic-load line, the Calm/Moderate/High totals
-// bar and the trend all sample this SAME ramp, so the colour language is identical across the
-// screen. Never the gold or red→green recovery ramp.
+// The Stress screen's one ramp: calm reads as positive green, a balanced day as the accent, and a
+// high-stress day as critical red. The hero meter tint, the day autonomic-load line, the
+// Calm/Moderate/High totals bar and the trend all sample this SAME ramp, so the colour language is
+// identical across the screen.
 
 private object StressRamp {
     val CALM = Palette.statusPositive   // low stress — positive

@@ -292,7 +292,7 @@ private object ComparePrefs {
 
 /** Distinct, high-legibility categorical series colors (avoid the recovery/strain ramps). */
 private val seriesPalette: List<Color> =
-    listOf(Palette.accent, Palette.metricCyan, Palette.metricPurple, Palette.metricAmber)
+    listOf(Palette.accent, Palette.accent, Palette.accent, Palette.accent)
 
 /**
  * One selected metric, resolved over the active window: its descriptor, the windowed
@@ -394,8 +394,6 @@ private object CorrelationEngine {
 fun CompareScreen(vm: AppViewModel) {
     val days by vm.recentDays.collectAsStateWithLifecycle()
 
-    // Liquid finish (pilot pattern): the time-of-day sky settles behind the top of the screen, gated on the
-    // same day-cycle-background preference the liquid Today honours. Off = the flat dark canvas path.
     val context = LocalContext.current
 
     val maxSelection = 4
@@ -475,10 +473,6 @@ fun CompareScreen(vm: AppViewModel) {
     LazyScreenScaffold(
         title = uiString(R.string.l10n_compare_screen_compare_8d105cf4),
         subtitle = "Overlay signals, draw conclusions.",
-        // Liquid sky backdrop (LiquidScreenSky.kt) in the scaffold's topBackground slot, gated on the
-        // day-cycle preference — the same pilot plumbing the liquid Today uses.
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
     ) {
 
         // ── Metric picker section (chips + range control)
@@ -525,7 +519,7 @@ fun CompareScreen(vm: AppViewModel) {
                         Text(
                             rangeCaption,
                             style = NoopType.footnote,
-                            color = if (anyWidened) Palette.statusWarning else Palette.textTertiary,
+                            color = if (anyWidened) Palette.accent else Palette.textTertiary,
                         )
                     }
 
@@ -739,7 +733,7 @@ private fun MetricChip(
     modifier: Modifier = Modifier,
 ) {
     val shape = RectangleShape
-    // liquidPress on the whole pick chip, driven by the SAME interactionSource that drives its only tap
+    // pressFeedback on the whole pick chip, driven by the SAME interactionSource that drives its only tap
     // target (the remove ✕) — so pressing to remove settles the chip inward, the pilot's tappable-card feel.
     // The remove gesture is unchanged (still the ✕ tap → onRemove).
     val interaction = remember { MutableInteractionSource() }
@@ -949,7 +943,6 @@ private fun OverlayChart(series: List<CompareSeries>, modifier: Modifier) {
                     }
 
                     val gridColor = Palette.hairline.copy(alpha = 0.4f)
-                    val tipCore = Palette.tipCore
 
                     onDrawBehind {
                         if (w <= 0f || h <= 0f) return@onDrawBehind
@@ -983,9 +976,7 @@ private fun OverlayChart(series: List<CompareSeries>, modifier: Modifier) {
                             }
                             // Hard-edged "now" end-cap on this series' latest point.
                             b.last?.let { last ->
-                                drawRect(color = b.color.copy(alpha = 0.30f), topLeft = Offset(last.x - 8f, last.y - 8f), size = Size(16f, 16f))
-                                drawRect(color = b.color.copy(alpha = 0.65f), topLeft = Offset(last.x - 5f, last.y - 5f), size = Size(10f, 10f))
-                                drawRect(color = tipCore, topLeft = Offset(last.x - 2.2f, last.y - 2.2f), size = Size(4.4f, 4.4f))
+                                drawRect(color = b.color, topLeft = Offset(last.x - 4f, last.y - 4f), size = Size(8f, 8f))
                             }
                         }
                     }
@@ -1277,7 +1268,7 @@ private fun CorrelationSection(series: List<CompareSeries>, range: CompareRange)
 @Composable
 private fun PairCard(p: PairResult) {
     val tint = correlationColor(p.r)
-    // Frosted card washed by the relationship's own colour (green positive / rose negative), with a
+    // card washed by the relationship's own colour (green positive / rose negative), with a
     // TrendChip surfacing the signed direction at a glance — Today's delta idiom, applied to r.
     NoopCard(tint = tint) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1298,10 +1289,10 @@ private fun PairCard(p: PairResult) {
                     modifier = Modifier.weight(1f),
                 )
                 TrendChip(text = signedR(p.r), color = tint)
-                // Small liquid vessel accent for the headline single value: |r| fills the vessel in the
+                // Small meter accent for the headline single value: |r| fills the meter in the
                 // relationship's own tint, with the signed r rolled up over it (white, tabular, hit-
                 // transparent so a tap falls through). Same r, same tint, same signedR formatting the plain
-                // "r = …" readout used — just visualised as a headline vessel. STATIC (animated = false):
+                // "r = …" readout used — just visualised as a headline meter. STATIC (animated = false):
                 // up to six of these render in a scrolling list, so they pose once (the pilot's small-gauge
                 // static-raster rule) rather than each running a live clock.
                 Box(modifier = Modifier.size(38.dp), contentAlignment = Alignment.Center) {

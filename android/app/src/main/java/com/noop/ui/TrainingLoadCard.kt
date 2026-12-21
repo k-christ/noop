@@ -79,8 +79,8 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
                 )
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.space12)) {
-                    LegendDot(Palette.gold, stringResource(R.string.trends_tl_legend_ctl))
-                    LegendDot(Palette.metricAmber, stringResource(R.string.trends_tl_legend_atl))
+                    LegendDot(Palette.accent, stringResource(R.string.trends_tl_legend_ctl))
+                    LegendDot(Palette.accent, stringResource(R.string.trends_tl_legend_atl))
                 }
                 TwoLineChart(result.points, Modifier.fillMaxWidth().height(Metrics.chartHeight))
                 Row(Modifier.fillMaxWidth()) {
@@ -97,8 +97,8 @@ fun TrainingLoadCard(days: List<DailyMetric>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TwoLineChart(points: List<TrainingLoadEngine.Point>, modifier: Modifier) {
-    val ctl = Palette.gold
-    val atl = Palette.metricAmber
+    val ctl = Palette.accent
+    val atl = Palette.accent
     // Shared y-scale over BOTH series so the gap between the lines is a faithful TSB.
     val maxY = points.fold(1.0) { acc, p -> max(acc, max(p.chronicLoad, p.acuteLoad)) }
     Canvas(modifier) {

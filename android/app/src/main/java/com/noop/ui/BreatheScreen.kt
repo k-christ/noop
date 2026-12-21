@@ -191,14 +191,6 @@ private fun paceCaption(pace: PaceSelection, lockedBpm: Double?): String = when 
 
 private const val REDUCED_STEADY_ORB = 0.5f
 
-// MARK: - Liquid hero tokens (the liquid Breathe restyle)
-//
-// The frosted hero panel the breathe vessel floats on, matching the liquid Today heroCard. `heroFill` is a
-// translucent near-black (mock rgba(13,14,20,.80)) so it floats over the day-of-sky and the vessel + white
-// count-up read crisp on it; radius 26 + a white@0.11 hairline give the frosted-glass edge. Declared here
-// (not shared from Today) because the Today copies are file-private — same values, kept in lockstep.
-private val LIQUID_HERO_RADIUS = 26.dp
-
 /** The three biofeedback layers as a mode switch (mirrors BreathingView.Mode). */
 private enum class BreatheMode {
     Breathe,
@@ -459,18 +451,9 @@ fun BreatheScreen(viewModel: AppViewModel) {
         )
     }
 
-    // Day-cycle sky + sky-behind-cards: the SAME two Appearance gates every other screen honours.
-    // (This screen previously drew the sky unconditionally - it now matches Today/Trends/Sleep,
-    // including turning OFF with the day-cycle setting.) Read once; SharedPreferences isn't reactive.
     ScreenScaffold(
         title = uiString(R.string.l10n_breathe_screen_breathe_282be568),
         subtitle = "Haptic-paced breathing · find your pace · calm down",
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top card and bleeds full-width up behind the status bar
-        // via the scaffold's topBackground plumbing. The Android equivalent of the iOS
-        // `ScreenScaffold(topBackground: liquidScaffoldSky())`; the cards float OVER it on the flat canvas.
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way
-        // down (Today / Trends / Sleep / metric-detail parity - same two prefs, same two behaviours).
     ) {
         // Mode switch — Breathe / Resonance / Calm me.
         SegmentedPillControl(
@@ -543,9 +526,8 @@ fun BreatheScreen(viewModel: AppViewModel) {
             Text(uiString(R.string.l10n_breathe_screen_breathcount_breaths_ce036831, breathCount), style = NoopType.captionNumber, color = Palette.textSecondary)
         }
 
-        // The liquid hero CARD: a translucent near-black frosted panel (mock rgba(13,14,20,.80), radius 26,
-        // white@0.11 hairline) that floats over the day-of-sky so the breathe vessel + white count-up stay
-        // crisp — the card does the contrast work, not a muted sky. Mirrors the iOS liquid heroCard.
+        // The hero card: a raised square panel with a hairline border, the same surface every
+        // instrument card uses.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -584,12 +566,11 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     }
                 }
 
-                // The breathe pacer is now a liquid VESSEL: it FILLS on the inhale and EMPTIES on the exhale,
+                // The breathe pacer is a square meter: it FILLS on the inhale and EMPTIES on the exhale,
                 // driven by the SAME eased `orbProgress` the orb used (0..1, from the phase-duration tween), so
-                // the breath timing is untouched — the fluid just replaces the scaling orb. Only animates while
-                // a session is live (posed/static otherwise, so the still hero costs nothing). The live BPM
-                // counts up over it (white, tabular, soft shadow, hit-transparent so a tap falls to the vessel,
-                // which owns its own splash+haptic). Rest-tinted (restBright), matching the iOS breathe hero.
+                // the breath timing is untouched. Only animates while a session is live (posed/static
+                // otherwise, so the still hero costs nothing). The live BPM counts up over it (hit-transparent
+                // so a tap falls to the meter). Accent-tinted.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -598,7 +579,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 ) {
                     HeroMeter(
                         value = orbProgress.toDouble(),
-                        tint = Palette.restBright,
+                        tint = Palette.accent,
                         animated = running,
                         modifier = Modifier.height(280.dp),
                     )
@@ -618,7 +599,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 Text(
                     text = if (running) phaseWord(phase, phaseLabel) else selectedTagline(pace, lockedBpm),
                     style = NoopType.subhead,
-                    color = if (running) Palette.restBright else Palette.textSecondary,
+                    color = if (running) Palette.accent else Palette.textSecondary,
                     textAlign = TextAlign.Center,
                 )
 
@@ -706,16 +687,16 @@ fun BreatheScreen(viewModel: AppViewModel) {
             else -> null
         }
         if (outcomeLine != null) {
-            // The session's HRV outcome as a frosted Rest-tinted card with a TrendChip for the
+            // The session's HRV outcome as an accent-tinted card with a TrendChip for the
             // vs-start RMSSD change. Presentation-only — the same outcome String + chip source.
             val chipSource = endedOutcome ?: lastStoredOutcome.takeIf { it.isNotEmpty() }
             val trend = chipSource?.takeIf { it != "—" }?.let { leadingSignedPercent(it) }
-            NoopCard(padding = 14.dp, tint = Palette.restColor) {
+            NoopCard(padding = 14.dp, tint = Palette.accent) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Filled.Air,
                         contentDescription = null,
-                        tint = Palette.restBright,
+                        tint = Palette.accent,
                         modifier = Modifier.size(16.dp).padding(end = 8.dp),
                     )
                     Text(
@@ -742,7 +723,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 label = uiString(R.string.l10n_breathe_screen_heart_rate_410aa15c),
                 value = bpm?.toString() ?: "—",
                 unit = "bpm",
-                accent = Palette.metricRose,
+                accent = Palette.accent,
                 caption = if (live.worn) "Live" else "Strap not worn",
             )
             ReadoutTile(
@@ -750,7 +731,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                 label = uiString(R.string.l10n_breathe_screen_hrv_rmssd_51014f87),
                 value = rmssd?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
                 unit = "ms",
-                accent = Palette.metricPurple,
+                accent = Palette.accent,
                 caption = if (rrBuffer.value.isEmpty()) "Waiting for R-R" else "Last ${rrBuffer.value.size} beats",
             )
             ReadoutTile(
@@ -762,7 +743,7 @@ fun BreatheScreen(viewModel: AppViewModel) {
                     else -> "—"
                 },
                 unit = "br/min",
-                accent = Palette.restBright,
+                accent = Palette.accent,
                 caption = when {
                     guided -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
                     paceCaption(pace, lockedBpm) == "guided" -> uiString(R.string.l10n_breathe_screen_guided_timer_g7h8i9j0)
@@ -786,7 +767,7 @@ private fun AudioCueToggle(checked: Boolean, onChange: (Boolean) -> Unit) {
         Icon(
             if (checked) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
             contentDescription = null,
-            tint = if (checked) Palette.restBright else Palette.textTertiary,
+            tint = if (checked) Palette.accent else Palette.textTertiary,
             modifier = Modifier.size(16.dp).padding(end = 10.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -852,12 +833,11 @@ private fun CoherenceCard(rmssd: Double?) {
                 Spacer(Modifier.weight(1f))
                 StatePill(label, tone = tone)
             }
-            // Normalized bar — RMSSD 0..120ms → 0..1 — as a liquid tube (a genuine single-value fill).
-            // Static (animated = false): it settles to the level, no per-frame clock, matching the pilot's
-            // tube usage on non-live contributor bars.
+            // Normalized bar — RMSSD 0..120ms → 0..1 — as a segmented meter (a genuine single-value fill).
+            // Static (animated = false): it settles to the level with no per-frame clock.
             MeterBar(
                 frac = frac.toDouble(),
-                tint = Palette.restBright,
+                tint = Palette.accent,
                 animated = false,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -923,12 +903,12 @@ private fun HapticHint() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Palette.statusWarning.copy(alpha = 0.08f), shape)
-            .border(1.dp, Palette.statusWarning.copy(alpha = 0.25f), shape)
+            .background(Palette.accent.copy(alpha = 0.08f), shape)
+            .border(1.dp, Palette.accent.copy(alpha = 0.25f), shape)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Palette.statusWarning)
+        Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = Palette.accent)
         Text(
             uiString(R.string.l10n_breathe_screen_connect_your_strap_for_haptic_guidance_65660684),
             style = NoopType.footnote, color = Palette.textSecondary,
@@ -974,7 +954,7 @@ private fun ProtocolEduDialog(
                         Text(uiString(it), style = NoopType.footnote, color = Palette.textSecondary)
                     }
                     copy.caution?.let {
-                        Text(uiString(it), style = NoopType.footnote, color = Palette.statusWarning)
+                        Text(uiString(it), style = NoopType.footnote, color = Palette.accent)
                     }
                     Text(
                         uiString(R.string.l10n_breathe_screen_disclaimer_w1x2y3z4),
@@ -1018,10 +998,10 @@ private fun StressCheckInCard(onBreatheNow: () -> Unit) {
     val nudge by StressNudgeCenter.pending.collectAsStateWithLifecycle()
     val n = nudge ?: return
 
-    NoopCard(tint = Palette.restColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Air, contentDescription = null, tint = Palette.restBright,
+                Icon(Icons.Filled.Air, contentDescription = null, tint = Palette.accent,
                     modifier = Modifier.size(16.dp).padding(end = 8.dp))
                 Overline("Stress check-in")
                 Spacer(Modifier.weight(1f))
@@ -1133,7 +1113,7 @@ private fun ResonanceMode(
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // Explainer.
-        NoopCard(tint = Palette.restColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Overline("Find your resonance pace")
@@ -1154,7 +1134,7 @@ private fun ResonanceMode(
 
         if (sweeping) {
             // Live sweep progress.
-            NoopCard(tint = Palette.restColor) {
+            NoopCard(tint = Palette.accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(sweepLabel ?: "Sweeping…", style = NoopType.headline, color = Palette.textPrimary)
@@ -1214,7 +1194,7 @@ private fun ResonanceMode(
 
 @Composable
 private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: android.content.Context) {
-    NoopCard(tint = Palette.restColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Overline(if (result.didLock) "Your resonance pace" else "Couldn't lock today")
@@ -1224,7 +1204,7 @@ private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: an
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(String.format(Locale.US, "%.1f", result.lockedBpm),
-                    style = NoopType.number(40f), color = Palette.restBright)
+                    style = NoopType.number(40f), color = Palette.accent)
                 Spacer(Modifier.width(6.dp))
                 Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 6.dp))
@@ -1247,7 +1227,7 @@ private fun ResonanceResultCard(result: ResonanceEngine.SweepResult, context: an
 
 @Composable
 private fun LockedPaceCard(bpm: Double, context: android.content.Context) {
-    NoopCard(tint = Palette.restColor) {
+    NoopCard(tint = Palette.accent) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Overline("Your locked pace")
@@ -1255,7 +1235,7 @@ private fun LockedPaceCard(bpm: Double, context: android.content.Context) {
                 StatePill("Locked", tone = StrandTone.Positive)
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(String.format(Locale.US, "%.1f", bpm), style = NoopType.number(34f), color = Palette.restBright)
+                Text(String.format(Locale.US, "%.1f", bpm), style = NoopType.number(34f), color = Palette.accent)
                 Spacer(Modifier.width(6.dp))
                 Text("br/min", style = NoopType.subhead, color = Palette.textTertiary,
                     modifier = Modifier.padding(bottom = 4.dp))
@@ -1293,7 +1273,7 @@ private fun RsaCurve(scores: List<ResonanceEngine.PaceScore>) {
                             .fillMaxWidth(frac.coerceIn(0.04f, 1f))
                             .height(8.dp)
                             .clip(RectangleShape)
-                            .background(Palette.restBright.copy(alpha = if (s.scored) 0.9f else 0.25f)),
+                            .background(Palette.accent.copy(alpha = if (s.scored) 0.9f else 0.25f)),
                     )
                 }
                 Text(s.rsaAmplitude?.let { String.format(Locale.US, "%.1f", it) } ?: "—",
@@ -1354,7 +1334,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
 
     Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         // Explainer.
-        NoopCard(tint = Palette.restColor) {
+        NoopCard(tint = Palette.accent) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Overline("Calm me")
@@ -1374,7 +1354,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
         }
 
         if (running) {
-            NoopCard(tint = Palette.restColor) {
+            NoopCard(tint = Palette.accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Overline("Settling")
@@ -1383,13 +1363,13 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
                     }
                     Row(verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(bpm?.toString() ?: "—", style = NoopType.number(48f), color = Palette.metricRose)
+                        Text(bpm?.toString() ?: "—", style = NoopType.number(48f), color = Palette.accent)
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
                             tint = Palette.textTertiary, modifier = Modifier.padding(bottom = 8.dp))
                         Column {
                             Text("target", style = NoopType.footnote, color = Palette.textTertiary)
                             Text(targetBpm?.let { String.format(Locale.US, "%.0f", it) } ?: "—",
-                                style = NoopType.number(22f), color = Palette.restBright)
+                                style = NoopType.number(22f), color = Palette.accent)
                         }
                     }
                     startHr?.let {
@@ -1437,7 +1417,7 @@ private fun CalmMode(viewModel: AppViewModel, live: com.noop.ble.LiveState, bpm:
 
         val o = outcome
         if (o != null && !running) {
-            NoopCard(tint = Palette.restColor) {
+            NoopCard(tint = Palette.accent) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1493,11 +1473,11 @@ private fun calmDidNotFall(
 
 @Composable
 private fun ProgressBar(frac: Float) {
-    // The sweep progress as a liquid tube — a single-value fill. Static (animated = false): it settles to
-    // the current sweep fraction with no per-frame clock, matching the pilot's tube usage.
+    // The sweep progress as a segmented meter — a single-value fill. Static (animated = false): it
+    // settles to the current sweep fraction with no per-frame clock.
     MeterBar(
         frac = frac.toDouble(),
-        tint = Palette.restBright,
+        tint = Palette.accent,
         animated = false,
         modifier = Modifier.fillMaxWidth(),
     )

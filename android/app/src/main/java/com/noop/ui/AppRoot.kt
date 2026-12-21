@@ -122,7 +122,7 @@ import androidx.navigation.compose.rememberNavController
 // MARK: - Navigation model
 //
 // The macOS app's sidebar holds many sections; on Android (mirroring the iOS RootTabView) we surface
-// them through a unified floating "glass" bottom bar (Today · Trends · Sleep · More) for the everyday
+// them through a unified bottom bar (Today · Trends · Sleep · More) for the everyday
 // screens, with a "More" sheet that lists the full grouped set — so every destination is one tap away
 // without a global hamburger/drawer. Destinations are grouped exactly as the sidebar groups them.
 // Routes whose screens belong to later waves point at a ComingSoon placeholder so the app compiles today.
@@ -281,7 +281,7 @@ internal object MoreSectionPrefs {
 }
 
 /**
- * App shell: a single [Scaffold] with a floating [GlassBottomBar] (Today · Trends · Sleep · Coach · More)
+ * App shell: a single [Scaffold] with a floating [BottomBar] (Today · Trends · Sleep · Coach · More)
  * driving one [NavHost], mirroring the iOS RootTabView. There is NO global toolbar and no nav drawer
  * — every screen self-titles via [ScreenScaffold], and the "More" sheet (opened from the bar) reaches
  * every destination in [drawerGroups], so nothing is lost. A single [AppViewModel] is created here and
@@ -309,7 +309,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
         Scaffold(
             containerColor = Palette.surfaceBase,
             bottomBar = {
-                GlassBottomBar(
+                BottomBar(
                     current = current,
                     onTabSelected = { dest ->
                         if (dest.route != currentRoute) nav.navigateTopLevel(dest.route)
@@ -353,7 +353,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         onOpenStress = { nav.navigate(Destination.Stress.route) },
                         onOpenHealth = { nav.navigate(Destination.Health.route) },
                         // Every metric/vital card opens its OWN focused detail trend (vital_detail/<key>),
-                        // not the shared Health hub (2026-07-03). Mirrors the iOS liquidCard metricDetail.
+                        // not the shared Health hub (2026-07-03). Mirrors the iOS card metricDetail.
                         onOpenMetric = { key -> nav.navigate("vital_detail/$key") },
                         // A blank, uncalibrated WHOOP 4.0 Steps tile opens the same calibration screen as
                         // Settings. A normal push returns Back to Today (#1515).
@@ -367,8 +367,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                             viewModel.openActiveWorkout()
                             nav.navigate(Destination.Live.route)
                         },
-                        // The liquid header's strap battery ring taps through to Devices (iOS parity: the
-                        // battery ring → router.openDevices()).
+                        // The header's strap battery read-out taps through to Devices.
                         onOpenDevices = { nav.navigateTopLevel(Destination.Devices.route) },
                         // #627: the journal-reminder card opens the journal (hosted in Insights), same
                         // destination the Sleep screen's morning sheet uses.
@@ -482,7 +481,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
             }
         }
 
-        // Quick-actions sheet, opened by the raised gold centre FAB. Each row routes to an
+        // Quick-actions sheet, opened by the raised accent centre FAB. Each row routes to an
         // existing destination — nothing new is built here, the FAB is just a faster door in.
         if (showQuickActions) {
             ModalBottomSheet(
@@ -501,8 +500,8 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                         modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 6.dp),
                         color = Palette.textTertiary,
                     )
-                    // Updates inbox — relocated here off the Today header (the liquid Today header mirrors iOS,
-                    // which has no notifications bell). The feature is fully intact and one tap away: this row
+                    // Updates inbox — relocated here off the Today header (which mirrors iOS,
+                    // and has no notifications bell). The feature is fully intact and one tap away: this row
                     // opens the same inbox sheet, showing the unread count as a trailing badge.
                     NavigationDrawerItem(
                         selected = false,
@@ -638,13 +637,9 @@ private fun MoreScreen(onNavigate: (String) -> Unit) {
             drawerGroups.forEach { put(it.header, stored.contains(it.header)) }
         }
     }
-    // Day-cycle sky backdrop + sky-behind-cards, the SAME two gates every other tab honours (Today /
-    // Trends / Sleep / metric detail) — More was the one tab still on the flat canvas, so switching to
-    // it visibly "lost" the theme. SharedPreferences isn't reactive; read once like the other tabs.
     ScreenScaffold(
         title = uiString(R.string.l10n_app_root_more_4bab2d8f),
         subtitle = "Everything else, one tap away",
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down.
     ) {
         // Mirror the iOS More page: each group is a tappable UPPERCASE overline header (with a disclosure
         // chevron) over a single grouped white NoopCard whose rows are tight (accent icon + title +
@@ -739,15 +734,14 @@ private fun MoreRow(dest: Destination, onClick: () -> Unit) {
     }
 }
 
-// MARK: - Glass bottom bar
+// MARK: - Bottom bar
 //
-// The signature bar, ported from iOS's FloatingTabBar: ONE rounded "glass" island holding four
-// evenly-spaced inline slots — Today · Trends · Sleep · More. The quick-action "+" now lives in the
-// Today header's top-right (it left the bar to balance the avatar), so the bar is clean tabs only.
-// The "glass" feel is a translucent raised surface with a low elevation and a subtle hairline border
-// — frosted, not a hard opaque slab and not a glow. Each nav slot is an icon over a small label;
-// active = gold accent, inactive = textSecondary. All routing is unchanged: the four tabs switch the
-// same destinations.
+// The signature bar, ported from iOS's FloatingTabBar: ONE square island holding four evenly-spaced
+// inline slots — Today · Trends · Sleep · More. The quick-action "+" now lives in the Today header's
+// top-right (it left the bar to balance the avatar), so the bar is clean tabs only. A raised surface
+// with a hairline border, hard-edged like every other surface. Each nav slot is an icon over a small
+// label; active = accent, inactive = textSecondary. All routing is unchanged: the four tabs switch
+// the same destinations.
 
 /** A single bottom-bar nav slot: the destination it switches to, plus the bar-specific icon/label. */
 internal data class BarTab(val dest: Destination, val icon: ImageVector, @StringRes val labelRes: Int)
@@ -765,7 +759,7 @@ internal val barTrailingTabs = listOf(
 )
 
 @Composable
-private fun GlassBottomBar(
+private fun BottomBar(
     current: Destination,
     onTabSelected: (Destination) -> Unit,
     modifier: Modifier = Modifier,
@@ -860,7 +854,7 @@ private fun BarSlot(
 /** A centre-FAB quick action: a display title, an icon and the destination route it opens. */
 private data class QuickAction(@StringRes val titleRes: Int, val icon: ImageVector, val route: String)
 
-/** The quick actions on the gold centre FAB, each routing to an existing destination. Live HR leads
+/** The quick actions on the accent centre FAB, each routing to an existing destination. Live HR leads
  *  — it moved off the bottom bar (so the FAB no longer overlaps a tab) but stays one tap away here. */
 private val quickActions: List<QuickAction> = listOf(
     QuickAction(R.string.action_live_hr, Destination.Live.icon, Destination.Live.route),
@@ -882,12 +876,9 @@ private val NavEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val navFadeSpec = tween<Float>(durationMillis = 240, easing = NavEasing)
 
 /**
- * BrandMark — the NOOP logo glyph at a small in-app size: an OPEN recovery ring (≈80%
- * arc, round caps, starting at −90° / 12 o'clock, clockwise) in the gold gradient with a
- * solid gold core dot at the centre. This is the same brand glyph the RecoveryRing hero
- * carries (the "O" of NOOP), shrunk for the top bar / drawer header so the logo reads in
- * app. CLEAN/flat per the v3 restraint brief — no bloom, no halo, just the gradient ring.
- * Token-only (gold gradient + hairline track); decorative, so it carries no content label.
+ * BrandMark — the NOOP logo glyph at a small in-app size: a square hairline frame around a solid
+ * accent core, the hard-edged mark the whole app is built from. Shrunk for the top bar / drawer
+ * header so the logo reads in app. Token-only; decorative, so it carries no content label.
  */
 @Composable
 internal fun BrandMark(size: Dp = 22.dp) {

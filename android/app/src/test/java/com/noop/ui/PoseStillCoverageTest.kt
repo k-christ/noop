@@ -89,10 +89,8 @@ class PoseStillCoverageTest {
     @Test
     fun everyContinuouslyAnimatingFileConsultsThePoseStillGate() {
         val files = animatingFiles()
-        assertTrue(
-            "no frame-loop sites found at all — the census is looking in the wrong place",
-            files.isNotEmpty(),
-        )
+        // A zero result is valid now: the industrial monochrome redesign removed the last unbounded
+        // animation (the live-session breathing meter), leaving only direct-manipulation frame loops.
         val ungated = files.filterNot { stripComments(it.readText()).contains("rememberPoseStill()") }
         assertEquals(
             "these run an unbounded frame loop without consulting rememberPoseStill(), so battery saver " +

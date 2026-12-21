@@ -272,7 +272,7 @@ private fun TypeRow(icon: ImageVector, title: String, subtitle: String, onClick:
         modifier = Modifier
             .fillMaxWidth()
             .clip(RectangleShape)
-            .frostedCardSurface(cornerRadius = 14.dp)
+            .frostedCardSurface()
             .clickable(onClick = onClick)
             .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_title_subtitle_8d9004e8, title, subtitle) }
             .padding(16.dp),
@@ -317,7 +317,7 @@ private fun OnePhoneWarningCard() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RectangleShape)
-            .background(Palette.statusWarning.copy(alpha = 0.10f))
+            .background(Palette.accent.copy(alpha = 0.10f))
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Top,
@@ -325,19 +325,19 @@ private fun OnePhoneWarningCard() {
         Icon(
             Icons.Filled.PhonelinkErase,
             contentDescription = null,
-            tint = Palette.statusWarning,
+            tint = Palette.accent,
             modifier = Modifier.size(18.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 uiString(R.string.l10n_add_device_wizard_one_phone_at_a_time_cff4ff44),
                 style = NoopType.headline,
-                color = Palette.statusWarning,
+                color = Palette.accent,
             )
             Text(
                 uiString(R.string.l10n_add_device_wizard_a_whoop_strap_bonds_to_a_d39bdf4a),
                 style = NoopType.footnote,
-                color = Palette.statusWarning,
+                color = Palette.accent,
             )
         }
     }
@@ -363,16 +363,16 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RectangleShape)
-                    .background(Palette.statusWarning.copy(alpha = 0.10f))
+                    .background(Palette.accent.copy(alpha = 0.10f))
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Icon(Icons.Filled.Science, contentDescription = null, tint = Palette.statusWarning, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Science, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(18.dp))
                 Text(
                     uiString(R.string.l10n_add_device_wizard_whoop_5_0_mg_support_is_e452e686),
                     style = NoopType.footnote,
-                    color = Palette.statusWarning,
+                    color = Palette.accent,
                 )
             }
         }
@@ -383,7 +383,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RectangleShape)
-                .frostedCardSurface(cornerRadius = 14.dp)
+                .frostedCardSurface()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -403,7 +403,7 @@ private fun PrepStep(type: DeviceType, onScan: () -> Unit) {
                 .background(Palette.accent)
                 .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_scan_for_type_title_be2c98fb, type.title) },
         ) {
-            Text(uiString(R.string.l10n_add_device_wizard_scan_28cba55d), style = NoopType.headline, color = Palette.goldDeepText)
+            Text(uiString(R.string.l10n_add_device_wizard_scan_28cba55d), style = NoopType.headline, color = Palette.onAccent)
         }
     }
 }
@@ -466,7 +466,7 @@ private fun PickList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RectangleShape)
-                    .frostedCardSurface(cornerRadius = 14.dp)
+                    .frostedCardSurface()
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -490,7 +490,7 @@ private fun DiscoveredRow(name: String, subtitle: String, rssi: Int, onTap: () -
         modifier = Modifier
             .fillMaxWidth()
             .clip(RectangleShape)
-            .frostedCardSurface(cornerRadius = 12.dp)
+            .frostedCardSurface()
             .clickable(onClick = onTap)
             .semantics { contentDescription = uiString(R.string.l10n_add_device_wizard_name_signal_signalbars_level_rssi_of_6aa514f6, name, SignalBars.level(rssi)) }
             .padding(14.dp),
@@ -527,7 +527,7 @@ private fun ConfirmStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RectangleShape)
-                .frostedCardSurface(cornerRadius = 12.dp)
+                .frostedCardSurface()
                 .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -562,7 +562,7 @@ private fun ConfirmStep(
             Text(
                 uiString(R.string.l10n_add_device_wizard_add_61cc55aa),
                 style = NoopType.headline,
-                color = if (name.trim().isNotEmpty()) Palette.goldDeepText else Palette.textTertiary,
+                color = if (name.trim().isNotEmpty()) Palette.onAccent else Palette.textTertiary,
             )
         }
     }

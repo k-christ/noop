@@ -1,7 +1,7 @@
 package com.noop.ui
 
 /**
- * What the Today header's battery ring can honestly show for the active WHOOP strap. Pure, so the
+ * What the Today header's battery read-out can honestly show for the active WHOOP strap. Pure, so the
  * truth table pins with no strap and no BLE.
  */
 object HeaderBatteryDisplay {

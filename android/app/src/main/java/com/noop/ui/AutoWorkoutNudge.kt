@@ -60,7 +60,7 @@ import java.util.Locale
  * (× or "Not a workout") → records the exact window in [AutoWorkoutPrefs]; candidate filtering also honors
  * legacy analytics-dismissal markers. It NEVER creates a workout without the user tapping Save.
  *
- * Design-Reset compliant: a flat accent-tinted [NoopCard], NoopMetrics tokens, no gold — matching the
+ * Design-Reset compliant: a flat accent-tinted [NoopCard], NoopMetrics tokens, no accent — matching the
  * other Today cards (matches the iOS source exactly).
  */
 

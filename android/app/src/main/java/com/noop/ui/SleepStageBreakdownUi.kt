@@ -96,10 +96,10 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
             maxLines = 1,
             modifier = Modifier.width(38.dp),
         )
-        // The stage's share-of-night as a liquid TUBE tinted in the stage colour — a genuine single-value
-        // progress bar (minutes / total), so it liquid-ifies cleanly. Posed static (animated = false): a
-        // hero card carries many stage rows, so a per-frame slosh per row isn't worth the cost — the tube
-        // reads as a filled liquid level, matching the pilot's non-hero tubes. Same fraction the % + the
+        // The stage's share-of-night as a TUBE tinted in the stage colour — a genuine single-value
+        // progress bar (minutes / total). Posed static (animated = false): a hero card carries many
+        // stage rows, so a per-frame animation per row isn't worth the cost.
+        // reads as a filled level, matching the pilot's non-hero tubes. Same fraction the % + the
         // duration carry, so all three agree.
         MeterBar(
             frac = fraction,
@@ -122,7 +122,7 @@ private fun StageBreakdownRow(stage: String, minutes: Double, total: Double, col
 /**
  * The hero hypnogram strip plus an optional onset · midpoint · wake time axis. Mirrors the Swift
  * Hypnogram(showsTimeAxis:): a proportional stage strip with a per-segment WIDTH floor (so a brief
- * stage — especially a short Awake blip — reads as a rounded block, not a hairline tick), three
+ * stage — especially a short Awake blip — reads as a solid block, not a hairline tick), three
  * faint vertical hairlines at frac 0 / 0.5 / 1.0, and a clock-label row underneath. The axis only
  * appears when the session supplies onset/wake timestamps; otherwise this is just the floored strip.
  * Presentation-only — the segment weights and stage→colour mapping are unchanged.
@@ -152,7 +152,7 @@ internal fun HypnogramWithAxis(
             // short segments), and the old loop advanced `x` by the floored width — so the tail ran off
             // the canvas and clipped, leaving only the first ~w/h segments visible as a row of circles
             // (#36). Fix: floor every segment, then if the floored total overflows, scale them ALL to fit
-            // so the strip stays a continuous bar for the WHOLE night. Draw rounded RECTS (not round-capped
+            // so the strip stays a continuous bar for the WHOLE night. Draw RECTS (not round-capped
             // lines, whose h-wide round cap turned any sub-h segment into a full circle) advancing by the
             // SAME width we draw, so `x` can never exceed the canvas.
             val minSegW = h / 2f
@@ -543,10 +543,10 @@ internal fun ClockLabelRow(onsetTs: Long, wakeTs: Long) {
  *  here automatically instead of needing a matching edit. Unknown stages fall back to the Light
  *  tone, as they did before. */
 private fun stageColorFor(name: String): Color = when (canonicalStage(name)) {
-    "deep" -> Palette.sleepDeep
-    "rem" -> Palette.sleepREM
-    "light" -> Palette.sleepLight
-    "awake" -> Palette.sleepAwake
-    else -> Palette.sleepLight
+    "deep" -> Palette.textPrimary
+    "rem" -> Palette.accent
+    "light" -> Palette.textSecondary
+    "awake" -> Palette.textTertiary
+    else -> Palette.textSecondary
 }
 

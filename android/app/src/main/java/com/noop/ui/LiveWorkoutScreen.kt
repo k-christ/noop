@@ -136,14 +136,14 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
-                        .background(Palette.metricRose.copy(alpha = 0.12f), RectangleShape)
+                        .background(Palette.accent.copy(alpha = 0.12f), RectangleShape)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
-                    Box(Modifier.size(7.dp).clip(RectangleShape).background(Palette.metricRose))
+                    Box(Modifier.size(7.dp).clip(RectangleShape).background(Palette.accent))
                     Overline(
                         if (w.pausedAtMs != null) uiString(R.string.workout_action_paused)
                         else uiString(R.string.workout_action_recording),
-                        color = Palette.metricRose,
+                        color = Palette.accent,
                     )
                 }
             }
@@ -177,9 +177,9 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
             // Live stats grid — avg / peak / effort, from the captured window.
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
                 StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_avg_cdc93143), value = if (w.avgHr > 0) "${w.avgHr}" else "—",
-                    accent = if (w.avgHr > 0) Palette.metricRose else Palette.textPrimary)
+                    accent = if (w.avgHr > 0) Palette.accent else Palette.textPrimary)
                 StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_peak_c83dbbd3), value = if (w.peakHr > 0) "${w.peakHr}" else "—",
-                    accent = if (w.peakHr > 0) Palette.metricRose else Palette.textPrimary)
+                    accent = if (w.peakHr > 0) Palette.accent else Palette.textPrimary)
                 StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_workout_screen_effort_8c974bc6), value = UnitFormatter.effortDisplay(w.liveStrain, effortScale),
                     accent = Palette.strainColor(w.liveStrain))
             }
@@ -192,9 +192,9 @@ fun LiveWorkoutScreen(vm: AppViewModel, onClose: () -> Unit) {
             if (w.gpsEnabled && w.track.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), modifier = Modifier.fillMaxWidth()) {
                     StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_distance_42320809),
-                        value = UnitFormatter.distanceFromMeters(w.distanceM, unitSystem), accent = Palette.effortColor)
+                        value = UnitFormatter.distanceFromMeters(w.distanceM, unitSystem), accent = Palette.accent)
                     StatTile(modifier = Modifier.weight(1f), label = uiString(R.string.l10n_live_screen_pace_7a9a6226),
-                        value = UnitFormatter.paceFromSecPerKm(w.paceSecPerKm, unitSystem), accent = Palette.effortColor)
+                        value = UnitFormatter.paceFromSecPerKm(w.paceSecPerKm, unitSystem), accent = Palette.accent)
                 }
             }
 
@@ -293,7 +293,7 @@ private fun EffortGauge(liveStrain: Double, effortScale: EffortScale) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Overline("Effort building", color = Palette.effortColor)
+        Overline("Effort building", color = Palette.accent)
         CountUpText(
             value = value,
             format = { v ->
@@ -315,7 +315,7 @@ private fun HeroHeartRate(bpm: Int?, zone: Int) {
     val tint = when {
         bpm == null -> Palette.textSecondary
         zone >= 1 -> Palette.hrZoneColor(zone)
-        else -> Palette.effortColor
+        else -> Palette.accent
     }
     // Centered free metric — no card chrome, matching the TIME and EFFORT heroes. The zone label moved
     // to the zone-rail header row below, so the heart rate reads as one clean value.
@@ -337,7 +337,7 @@ private fun ZoneRail(zone: Int, zoneSet: com.noop.analytics.HrZoneSet) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Overline("HR zone")
             Spacer(Modifier.weight(1f))
-            val capsuleTint = if (zone >= 1) Palette.hrZoneColor(zone) else Palette.effortColor
+            val capsuleTint = if (zone >= 1) Palette.hrZoneColor(zone) else Palette.accent
             Text(
                 if (zone >= 1) "Zone $zone · ${zoneName(zone)}" else "Below Zone 1",
                 style = NoopType.captionNumber,

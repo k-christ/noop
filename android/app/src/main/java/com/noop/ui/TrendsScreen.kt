@@ -86,14 +86,6 @@ import kotlin.math.roundToInt
 // fake it, the "Recovery history" card renders the real per-day recovery series as a
 // bar strip over the same window, with a short note pointing at the macOS calendar view.
 
-// MARK: - Liquid hero tokens (the liquid Trends restyle)
-//
-// The Charge hero card floats over the day-of-sky, so it carries the liquid translucent near-black fill
-// (rgba(13,14,20,.80)) rather than the classic frosted surface — the card does the contrast work so the
-// crisp line chart + the count-up vessel accent read clean over the sky. Radius 26 + a white@0.11 hairline
-// give it the frosted-glass edge. Mirrors the liquid Today heroCard (LiquidTodayView / TodayScreen).
-private val LIQUID_HERO_RADIUS: Dp = 26.dp
-
 @Composable
 fun TrendsScreen(vm: AppViewModel) {
     // Reactive cache (oldest → newest) as the immediate backing.
@@ -112,12 +104,6 @@ fun TrendsScreen(vm: AppViewModel) {
 
     // Effort display scale (#268) , routes the Effort small-multiple's numbers + unit. Display-only.
     val effortScale = UnitPrefs.effortScale(LocalContext.current)
-
-    // Day-cycle sky backdrop (#698). Default ON. When off, Trends drops the liquid sky and the scaffold
-    // paints the plain dark surface canvas instead. SharedPreferences isn't reactive, so this is read once
-    // into local state (mirrors Today's showDayCycleBackground gate).
-    // Sky-behind-cards (#434 family): when on, the sky fills the whole viewport so the transparent
-    // cards reveal it the whole way down, exactly like Today and the metric-detail screens.
 
     var range by remember { mutableStateOf(TrendsRange.Quarter) }
 
@@ -164,12 +150,6 @@ fun TrendsScreen(vm: AppViewModel) {
     LazyScreenScaffold(
         title = stringResource(R.string.nav_trends),
         subtitle = stringResource(R.string.trends_subtitle),
-        // LIQUID SKY BACKDROP (the pilot pattern — LiquidScreenSky.kt): the time-of-day liquid sky settles
-        // into the theme canvas behind the header + top rows, full-bleed via the scaffold's topBackground
-        // plumbing. Static (LiquidSkyStatic, inside the helper) — never an animated sky behind a scrolling
-        // list. Gated on the same day-cycle pref as Today; when off, the scaffold paints the flat canvas.
-        // Sky-behind-cards fills the viewport so the transparent cards reveal the sky the whole way down
-        // (Today / metric-detail parity — the same two prefs drive the same two behaviours everywhere).
     ) {
         if (days.isEmpty()) {
             item { EmptyTrends() }
@@ -227,13 +207,13 @@ fun TrendsScreen(vm: AppViewModel) {
                 Text(
                     recovery.caption,
                     style = NoopType.footnote,
-                    color = if (recovery.widened) Palette.statusWarning else Palette.textTertiary,
+                    color = if (recovery.widened) Palette.accent else Palette.textTertiary,
                 )
             }
         }
 
         // --- Hero , charge over time. Charge (green) world: domain card wash, a crisp flat line with a
-        // bright "now" end-cap, and a TrendChip for the window's move. ---
+        // flat square "now" marker, and a TrendChip for the window's move. ---
         item {
             ChartCard(
                 modifier = Modifier.staggeredAppear(index = 3),
@@ -242,20 +222,20 @@ fun TrendsScreen(vm: AppViewModel) {
                 // the hero only names its window so the count isn't doubled in one card height.
                 subtitle = rangeSubtitle,
                 trailing = recAvg?.let { "${it.roundToInt()}" },
-                // LIQUID hero: the translucent-black frosted wrapper + a small count-up Charge vessel accent
-                // in the header (the screen's one headline single value — the window-average Charge). The
-                // line chart below stays crisp. Small multiples pass liquidHero = false → untouched.
-                liquidHero = true,
+                // hero: the raised hero surface + a small count-up Charge meter accent in the header
+                // (the screen's one headline single value — the window-average Charge). The line chart
+                // below stays crisp. Small multiples pass heroSurface = false → untouched.
+                heroSurface = true,
                 headlineValue = recAvg,
-                color = Palette.chargeColor,
-                tipColor = Palette.chargeBright,
+                color = Palette.accent,
+                tipColor = Palette.accent,
                 values = recovery.values,
                 dates = recovery.dates,
                 formatY = { "${it.roundToInt()}" },
                 change = periodChange(recovery.values),
                 higherIsBetter = true,
                 changeFmt = { "${it.roundToInt()}" },
-                // Lift the ceiling ~6% so a near-100 peak and the now-cap halo clear the top gridline ,
+                // Lift the ceiling ~6% so a near-100 peak and the now marker clear the top gridline ,
                 // mirrors the iOS hero's `valueRange: 0...106`.
                 chartHeadroom = 0.06f,
                 footer = listOf(
@@ -279,14 +259,14 @@ fun TrendsScreen(vm: AppViewModel) {
                 SectionHeader(stringResource(R.string.trends_daily_signals), overline = stringResource(R.string.nav_trends))
                 MetricTrendCard(
                     title = stringResource(R.string.trends_hrv_full), unit = "ms",
-                    color = Palette.metricPurple,
+                    color = Palette.accent,
                     higherIsBetter = true,
                     resolved = hrv,
                     fmt = { "${it.roundToInt()}" },
                 )
                 MetricTrendCard(
                     title = stringResource(R.string.trends_resting_hr_full), unit = "bpm",
-                    color = Palette.metricRose,
+                    color = Palette.accent,
                     higherIsBetter = false,
                     resolved = rhr,
                     fmt = { "${it.roundToInt()}" },
@@ -295,10 +275,10 @@ fun TrendsScreen(vm: AppViewModel) {
                     // Plotted values stay on the stored 0–100 scale (line shape unchanged); only the displayed
                     // numbers + unit follow the Effort-scale toggle, converted inside `fmt`. (#268)
                     title = stringResource(R.string.trends_effort), unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
-                    // WHOOP: Effort/Strain is always BLUE , a deep→bright blue line, not the amber ramp.
-                    color = Palette.effortColor,
-                    tint = Palette.effortColor,
-                    tipColor = Palette.effortBright,
+                    // Effort/Strain draws in the accent, not a separate ramp.
+                    color = Palette.accent,
+                    tint = Palette.accent,
+                    tipColor = Palette.accent,
                     higherIsBetter = null,
                     resolved = strain,
                     fmt = { UnitFormatter.effortDisplay(it, effortScale) },
@@ -322,7 +302,7 @@ fun TrendsScreen(vm: AppViewModel) {
 
         // --- Export trends report (#436) , the shareable offline PDF exporter. Mirrors the iOS
         // TrendsView.exportReportRow footer; the same composable Settings hosts, so both surfaces
-        // offer it. Routed through NoopButton like every other CTA (no gold). ---
+        // offer it. Routed through NoopButton like every other CTA (no accent). ---
         item {
             Column(modifier = Modifier.staggeredAppear(index = 7)) {
                 TrendsReportExportSection(vm)
@@ -422,7 +402,7 @@ private fun WeekNavBar(weekOffset: Int, minWeekOffset: Int, onStep: (Int) -> Uni
         weekOffset == -1 -> stringResource(R.string.trends_last_week)
         else -> pluralStringResource(R.plurals.trends_weeks_ago, -weekOffset, -weekOffset)
     }
-    // liquidPress on the two week-step chevrons (the screen's tappable controls): each settles inward on
+    // pressFeedback on the two week-step chevrons (the screen's tappable controls): each settles inward on
     // press, wired to the SAME interactionSource the IconButton uses for its own ripple, matching the pilot.
     val prevInteraction = remember { MutableInteractionSource() }
     val nextInteraction = remember { MutableInteractionSource() }
@@ -492,7 +472,7 @@ private fun WeekInReviewCard(
             if (chargeAvg != null) {
                 PipScoreRow(
                     label = stringResource(R.string.trends_charge), value = chargeAvg, range = 0f..100f,
-                    tint = Palette.chargeColor, format = { "${it.roundToInt()}" },
+                    tint = Palette.accent, format = { "${it.roundToInt()}" },
                 )
             }
             if (effortAvg != null) {
@@ -504,14 +484,14 @@ private fun WeekInReviewCard(
                 val oneDecimal = effortScale == EffortScale.WHOOP
                 PipScoreRow(
                     label = stringResource(R.string.trends_effort), value = display, range = 0f..maxV.toFloat(),
-                    tint = Palette.effortColor,
+                    tint = Palette.accent,
                     format = { if (oneDecimal) String.format(Locale.US, "%.1f", it) else "${it.roundToInt()}" },
                 )
             }
             if (restAvg != null) {
                 PipScoreRow(
                     label = stringResource(R.string.trends_rest), value = restAvg, range = 0f..100f,
-                    tint = Palette.restColor, format = { "${it.roundToInt()}" },
+                    tint = Palette.accent, format = { "${it.roundToInt()}" },
                 )
             }
         }
@@ -683,24 +663,23 @@ private fun ChartCard(
     modifier: Modifier = Modifier,
     dates: List<String> = emptyList(),
     formatY: (Double) -> String = { "${it.roundToInt()}" },
-    // Bevel: a domain card wash, a bright end-cap "now" colour, and an optional window-change TrendChip.
+    // A domain card wash, a bright end-cap "now" colour, and an optional window-change TrendChip.
     tint: Color? = null,
     tipColor: Color = color,
     change: Double? = null,
     higherIsBetter: Boolean? = null,
     changeFmt: (Double) -> String = { "${it.roundToInt()}" },
     // Fraction of the plot height left empty above the peak , the Android stand-in for the iOS
-    // hero's `valueRange: 0...106` padded ceiling, so the peak + now-cap halo clear the top
+    // hero's `valueRange: 0...106` padded ceiling, so the peak + now marker clear the top
     // gridline. 0 keeps the curve filling the full height (the small multiples). (#458/parity)
     chartHeadroom: Float = 0f,
-    // LIQUID: the hero card only. When true the card carries the liquid translucent-black frosted wrapper
-    // (rgba(13,14,20,.80), radius 26, white@0.11 hairline) instead of the classic NoopCard surface, and the
-    // trailing readout becomes a small count-up Charge vessel filled to [headlineValue] (0..100). Every
-    // small-multiple card leaves this false → identical classic NoopCard + plain text readout as before.
-    liquidHero: Boolean = false,
+    // The hero card only. When true the card carries the raised hero surface, and the trailing readout
+    // becomes a small count-up Charge meter filled to [headlineValue] (0..100). Every small-multiple
+    // card leaves this false → plain NoopCard + plain text readout.
+    heroSurface: Boolean = false,
     headlineValue: Double? = null,
 ) {
-    // The card body — one composable reused by both the classic and the liquid-hero container so the
+    // The card body — one composable reused by both the plain and the hero container so the
     // header / chart / footer layout is byte-identical between them; only the surface + the header readout
     // treatment differ.
     val body: @Composable () -> Unit = {
@@ -713,11 +692,11 @@ private fun ChartCard(
                         Text(subtitle, style = NoopType.footnote, color = Palette.textTertiary)
                     }
                 }
-                if (liquidHero && headlineValue != null) {
-                    // The one liquid accent on this screen: a small Charge vessel filled to the window
+                if (heroSurface && headlineValue != null) {
+                    // The one accent on this screen: a small Charge meter filled to the window
                     // average, the value counting up over it (white, tabular, soft shadow, hit-transparent).
                     // Same value + charge tint as the plain readout it replaces — the chart stays crisp.
-                    HeadlineVessel(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
+                    HeadlineMeter(value = headlineValue, tint = Palette.recoveryColor(headlineValue))
                 } else if (trailing != null) {
                     // Neutral 15pt readout (matches iOS TrendsView) , not the 22sp tinted figure.
                     Text(trailing, style = NoopType.bodyNumber, color = Palette.textPrimary)
@@ -748,10 +727,9 @@ private fun ChartCard(
         }
     }
 
-    if (liquidHero) {
-        // The liquid hero surface: a translucent near-black that floats over the day-of-sky so the crisp
-        // chart + the vessel accent read clean — the card does the contrast work, not a muted sky. Radius 26
-        // + a faint white hairline give the frosted-glass edge of the iOS liquid heroCard. Mirrors Today.
+    if (heroSurface) {
+        // The hero surface: a raised square panel with a hairline border, the same surface every
+        // instrument card uses.
         Box(
             modifier = modifier
                 .fillMaxWidth()
@@ -768,14 +746,14 @@ private fun ChartCard(
 }
 
 /**
- * The screen's single liquid accent: a small [LiquidVessel] filled to [value] (0..100 → 0..1) in the
+ * The screen's single accent: a small [HeroMeter] filled to [value] (0..100 → 0..1) in the
  * charge [tint], the number rolling up over it via [CountUpText] (white, tabular, a soft shadow so it reads
- * on the vessel, hit-transparent so a tap falls through to the vessel's own splash). The Trends echo of the
- * liquid Today `HeroScoreVessel`, sized down to a header readout so it accents the headline value without
+ * on the meter, hit-transparent so a tap falls through to the meter's own splash). The Trends echo of the
+ * Today `HeroScoreMeter`, sized down to a header readout so it accents the headline value without
  * competing with the crisp chart below.
  */
 @Composable
-private fun HeadlineVessel(value: Double, tint: Color) {
+private fun HeadlineMeter(value: Double, tint: Color) {
     val diameter = 44.dp
     Box(modifier = Modifier.size(diameter), contentAlignment = Alignment.Center) {
         HeroMeter(
@@ -802,7 +780,7 @@ private fun ChangeChip(change: Double?, higherIsBetter: Boolean?, fmt: (Double) 
     val deltaText = uiString(R.string.l10n_trends_screen_sign_fmt_kotlin_math_abs_change_9ad2f71e, sign, fmt(kotlin.math.abs(change)))
     val color = when (higherIsBetter) {
         null -> Palette.textTertiary
-        else -> if ((change > 0) == higherIsBetter) Palette.statusPositive else Palette.metricRose
+        else -> if ((change > 0) == higherIsBetter) Palette.statusPositive else Palette.accent
     }
     // Parity with iOS #967 (fix(trends): label change indicators): a "Trend" overline above the delta chip
     // so it reads as a labeled statistic beside the ChartFooter columns instead of an unlabeled pill at the
@@ -855,14 +833,14 @@ private fun ChartWithAxes(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            // The shared LineChart with a glowing "now" end-cap drawn on top , the Bevel idiom from
+            // The shared LineChart with a flat square "now" marker drawn on top
             // Today's OverviewHRChart. The cap reproduces LineChart's own point geometry (same
             // strokePx/topPad/bottomPad) so the dot lands exactly on the line's final sample.
             //
             // headroom leaves the top fraction of the card empty and pins the plotting Box to the
             // bottom , the Android stand-in for the iOS hero's `valueRange: 0...106` (LineChart has
             // no value-domain hook, so we shrink its drawing box instead). Both LineChart and the
-            // GlowEndCap fill this same Box, so the cap stays on the line.
+            // ChartEndCap fill this same Box, so the cap stays on the line.
             val plotHeight = Metrics.chartHeight * (1f - headroom.coerceIn(0f, 0.5f))
             Box(
                 modifier = Modifier
@@ -882,7 +860,7 @@ private fun ChartWithAxes(
                         formatValue = formatY,
                         selectionLabels = dates.map(::prettyAxisDate),
                     )
-                    GlowEndCap(values = values, tipColor = tipColor)
+                    ChartEndCap(values = values, tipColor = tipColor)
                 }
             }
             val axisLabels = trendAxisLabels(dates)
@@ -952,14 +930,14 @@ internal fun TrendHostCard(card: HostedCard, days: List<DailyMetric>, effortScal
     when (card) {
         HostedCard.TREND_HRV -> MetricTrendCard(
             title = stringResource(R.string.trends_hrv_full), unit = "ms",
-            color = Palette.metricPurple,
+            color = Palette.accent,
             higherIsBetter = true,
             resolved = remember(days) { resolveMetric(days, range) { it.avgHrv } },
             fmt = { "${it.roundToInt()}" },
         )
         HostedCard.TREND_RESTING_HR -> MetricTrendCard(
             title = stringResource(R.string.trends_resting_hr_full), unit = "bpm",
-            color = Palette.metricRose,
+            color = Palette.accent,
             higherIsBetter = false,
             resolved = remember(days) { resolveMetric(days, range) { it.restingHr?.toDouble() } },
             fmt = { "${it.roundToInt()}" },
@@ -970,9 +948,9 @@ internal fun TrendHostCard(card: HostedCard, days: List<DailyMetric>, effortScal
             // Trends tab does it (#268).
             title = stringResource(R.string.trends_effort),
             unit = "/ ${UnitFormatter.effortScaleMax(effortScale)}",
-            color = Palette.effortColor,
-            tint = Palette.effortColor,
-            tipColor = Palette.effortBright,
+            color = Palette.accent,
+            tint = Palette.accent,
+            tipColor = Palette.accent,
             higherIsBetter = null,
             resolved = remember(days) { resolveMetric(days, range) { it.strain } },
             fmt = { UnitFormatter.effortDisplay(it, effortScale) },
@@ -1098,13 +1076,11 @@ private fun RecoveryHistoryCard(days: List<DailyMetric>, range: TrendsRange) {
 // MARK: - Shared bits
 
 /**
- * A glowing dot pinned to a LineChart's latest sample , the Bevel "now" end-cap (a soft halo + bright
- * core + white centre), matching Today's OverviewHRChart. Drawn as a sibling overlay so the shared
- * LineChart stays untouched; it reproduces that chart's point geometry exactly (strokePx 2.5, top/
- * bottom pad strokePx+4, finite-value min/max) so the cap sits on the curve's final point.
+ * A flat square marker pinned to a LineChart's latest sample, drawn as a sibling overlay so the shared
+ * LineChart stays untouched. Reproduces the chart's point geometry so the marker sits on the final point.
  */
 @Composable
-private fun GlowEndCap(values: List<Double>, tipColor: Color) {
+private fun ChartEndCap(values: List<Double>, tipColor: Color) {
     val clean = remember(values) { values.filter { it.isFinite() } }
     if (clean.size < 2) return
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -1119,9 +1095,7 @@ private fun GlowEndCap(values: List<Double>, tipColor: Color) {
         val norm = ((clean.last() - minV) / span).toFloat().coerceIn(0f, 1f)
         val y = topPad + (1f - norm) * usableH
         val center = Offset(x, y)
-        drawRect(color = tipColor.copy(alpha = 0.30f), topLeft = Offset(center.x - 9f, center.y - 9f), size = Size(18f, 18f))
-        drawRect(color = tipColor.copy(alpha = 0.65f), topLeft = Offset(center.x - 5.5f, center.y - 5.5f), size = Size(11f, 11f))
-        drawRect(color = Palette.tipCore, topLeft = Offset(center.x - 2.4f, center.y - 2.4f), size = Size(4.8f, 4.8f))
+        drawRect(color = tipColor, topLeft = Offset(center.x - 4f, center.y - 4f), size = Size(8f, 8f))
     }
 }
 

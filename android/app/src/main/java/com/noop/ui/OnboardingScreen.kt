@@ -322,7 +322,7 @@ private fun StepShell(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 title?.let {
-                    // Big SF-Rounded hero headline — the onboarding's first-impression voice.
+                    // Big hero headline — the onboarding's first-impression voice.
                     Text(
                         it,
                         style = NoopType.display(30f),
@@ -623,7 +623,12 @@ private fun BondedStep(viewModel: AppViewModel) {
             verticalArrangement = Arrangement.Center,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                RecoveryRing(score = 100.0, diameter = 200.dp, lineWidth = 14.dp, showsLabel = false)
+                ScoreInstrument(
+                    fraction = 1.0,
+                    tint = Palette.accent,
+                    width = 200.dp,
+                    wordmark = "poop",
+                )
                 Icon(
                     Icons.Filled.Check,
                     contentDescription = null,
@@ -877,10 +882,10 @@ private fun NotificationsStep() {
     }
 }
 
-// A late step that tells new users NOOP's look is theirs to set — the same System / Light / Dark
-// choice that lives in Settings → Appearance, with a live preview. Writing the choice flips the whole
-// app immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker
-// IS the preview — and two mini swatches show both the warm-paper Light and dark blue-grey looks.
+// A late step that tells new users NOOP's look is theirs to set — the same Light / Dark choice that
+// lives in Settings → Appearance, with a live preview. Writing the choice flips the whole app
+// immediately (AppearancePrefs.mode is snapshot state; Palette re-resolves live), so the picker IS the
+// preview — and two mini swatches show both looks.
 @Composable
 private fun AppearanceStep() {
     val context = LocalContext.current
@@ -895,9 +900,8 @@ private fun AppearanceStep() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Two mini look-swatches so the choice is concrete: warm-paper Light and dark blue-grey.
-            // The one matching the live theme carries an accent (blue) rim; System shows whichever
-            // the phone is currently on.
+            // Two mini look-swatches so the choice is concrete: Light and Dark.
+            // The one matching the live theme carries an accent rim.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
@@ -961,7 +965,7 @@ private fun AppearanceStep() {
     }
 }
 
-/** A small fixed-palette look-swatch (a surface chip + accent ring + hairline) so the user can see a
+/** A small fixed-palette look-swatch (a surface chip + accent border + hairline) so the user can see a
  *  theme without switching to it. Uses the passed token set directly (not the live Palette) so Light
  *  always renders Light and Dark always renders Dark, whatever the current theme. */
 @Composable
@@ -994,9 +998,7 @@ private fun ThemeSwatch(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // A mini score bead in the live accent (reset blue — gold is killed), on the theme's
-                // raised card. Uses the live Palette.accent, not tokens.gold (whose LIGHT value is still
-                // the retired gold), so the bead reads as the reset accent on both swatches.
+                // A mini score bead in the live accent on the swatch's raised surface.
                 Box(
                     modifier = Modifier
                         .size(26.dp)

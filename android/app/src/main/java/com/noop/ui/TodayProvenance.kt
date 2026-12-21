@@ -42,7 +42,7 @@ internal fun provenanceBadgeLabel(owner: FusionSource?): DisplayText? = when (ow
  * from a non-active strap can't fall through to [FusionSource.NOOP_COMPUTED]'s raw "poop" displayName
  * (the internal id must never surface); the imported strap source ([deviceId], normally "my-whoop") reads
  * "Whoop". Any other real source keeps its [FusionSource.displayName], still the genuine merge winner,
- * never a blanket claim. This is the PER-METRIC mapper the Today rings use; the day-level
+ * never a blanket claim. This is the PER-METRIC mapper the Today cards use; the day-level
  * [dayOwnerSource]/[provenanceBadgeLabel] pair stays for the legacy By-Day vocabulary.
  */
 internal fun provenanceDisplayLabel(
@@ -95,7 +95,7 @@ internal fun todayScoreProviderLabel(provider: ScoreInputProvider): DisplayText 
 /**
  * One compact provider label for the score hero. Providers arrive in Charge / Effort / Rest order;
  * identical display names collapse and mixed winners are capped at two so the badge stays readable.
- * Mirrors LiquidTodayView.heroSourceLabel value-for-value.
+ * Mirrors iOS TodayView.heroSourceLabel value-for-value.
  */
 internal fun heroSourceLabel(
     providers: List<ScoreInputProvider>,
@@ -152,9 +152,9 @@ internal fun todayPullToSyncEnabled(
     historyReady: Boolean,
 ): Boolean = WhoopBleClient.canRequestSync(connected, bonded, backfilling) && historyReady
 
-/** The tint for a per-metric provenance badge, keyed on the resolved LABEL, gold for Whoop, cyan for
- *  Apple Health, the positive status hue for on-device (and anything else). Matches the Data Sources
- *  footer + the Swift `provenanceTint` so the same source reads the same colour on Today. */
+/** The tint for a per-metric provenance badge, keyed on the resolved LABEL: accent for Whoop, the
+ *  positive status hue for every other source. Matches the Data Sources footer so the same source
+ *  reads the same colour on Today. */
 internal fun provenanceLabelTint(label: DisplayText): Color = when ((label as? DisplayText.Resource)?.id) {
     R.string.today_source_whoop -> Palette.accent
     else -> Palette.statusPositive
@@ -162,7 +162,7 @@ internal fun provenanceLabelTint(label: DisplayText): Color = when ((label as? D
 
 /**
  * S4 (#205): the one-word readiness read kept on the hero (Push / Maintain / Rest) now the full Readiness
- * card folded into the Charge-ring tap. PURE mapping of the existing [ReadinessEngine.Level]; INSUFFICIENT
+ * card folded into the Charge-card tap. PURE mapping of the existing [ReadinessEngine.Level]; INSUFFICIENT
  * returns null (the hero then shows no word, matching the old card hiding itself). Byte-identical twin of
  * the Swift TodayView.readinessWord.
  */

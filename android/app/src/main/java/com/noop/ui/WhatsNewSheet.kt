@@ -54,7 +54,7 @@ fun WhatsNewSheet(onClose: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // A scenic Charge-tinted hero behind the title region — the same premium backdrop
-            // the Today rings float over, so the changelog opens on-brand.
+            // the Today cards float over, so the changelog opens on-brand.
             Box {
                 Header(onClose = onClose)
             }
@@ -82,7 +82,7 @@ fun WhatsNewSheet(onClose: () -> Unit) {
             ) {
                 item { ExpectationsCard() }
                 // The newest release is the headline — give it the brand-green wash; the rest stay
-                // frosted-neutral so the latest stands out at a glance.
+                // neutral so the latest stands out at a glance.
                 //
                 // DELIBERATELY UNKEYED. Keys exist so recomposition can track identity when a list
                 // inserts, removes or reorders; [AppChangelog.releases] is a compile-time constant

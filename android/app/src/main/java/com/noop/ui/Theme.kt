@@ -57,113 +57,44 @@ object Palette {
     val textSecondary get() = active.textSecondary
     val textTertiary get() = active.textTertiary
 
-    // Legacy hero roles now resolve to ordinary neutral surfaces.
-    val heroFill get() = active.surfaceRaised
-    val heroBorder get() = active.hairline
-    val onDarkSecondary = Color(0xFFA3A3A3)
-
     // Accent — one preset at a time. `accent` is the readable text/icon tone; `accentFill` is the
     // solid fill for primary actions and active indicators; `onAccent` sits on that fill.
     val accentFill get() = AccentPrefs.color.fill
     val onAccent: Color = Color(0xFF0A0A0A)
     val accent get() = AccentPrefs.color.let { if (isLight) it.lightText else it.darkText }
     val accentHover get() = if (isLight) AccentPrefs.color.lightText else AccentPrefs.color.fill
-    val accentMuted get() = accentFill.copy(alpha = 0.14f)
+    val accentMuted get() = accentFill.copy(alpha = 0.12f)
     val focusRing get() = accent
     const val disabledOpacity = 0.45f
 
-    // Legacy glow token is no longer used for any visual effect.
-    val glowAmbient get() = active.surfaceBase
-
     // Recovery / Charge ramp: neutral → accent.
-    val recovery000 get() = active.textTertiary
-    val recovery030 get() = active.textSecondary
-    val recovery055 get() = active.textSecondary
-    val recovery078 get() = accent
-    val recovery100 get() = accent
+    private val recovery000 get() = active.textTertiary
+    private val recovery055 get() = active.textSecondary
+    private val recovery100 get() = accent
 
-    val recoveryStops: List<Pair<Float, Color>>
+    private val recoveryStops: List<Pair<Float, Color>>
         get() = listOf(0.00f to recovery000, 0.55f to recovery055, 1.00f to recovery100)
 
     // Strain / Effort ramp: neutral → accent.
-    val strain000 get() = active.textTertiary
-    val strain033 get() = active.textSecondary
-    val strain066 get() = active.textSecondary
-    val strain100 get() = accent
+    private val strain000 get() = active.textTertiary
+    private val strain055 get() = active.textSecondary
+    private val strain100 get() = accent
 
-    val strainStops: List<Pair<Float, Color>>
+    private val strainStops: List<Pair<Float, Color>>
         get() = listOf(0.00f to strain000, 0.50f to strain055, 1.00f to strain100)
 
-    private val strain055 get() = active.textSecondary
-
-    // Sleep stages: four neutral/accent steps, ordered by depth.
-    val sleepAwake get() = active.textTertiary
-    val sleepLight get() = active.textSecondary
-    val sleepDeep get() = active.textPrimary
-    val sleepREM get() = accent
-
     // HR zones: neutral steps with the top zone in the accent.
-    val zone1 get() = active.textTertiary
-    val zone2 get() = active.textSecondary
-    val zone3 get() = active.textSecondary
-    val zone4 get() = accentFill.copy(alpha = 0.72f)
-    val zone5 get() = accent
+    private val zone1 get() = active.textTertiary
+    private val zone2 get() = active.textSecondary
+    private val zone3 get() = active.textSecondary
+    private val zone4 get() = accentFill.copy(alpha = 0.72f)
+    private val zone5 get() = accent
 
-    val hrZones: List<Color> get() = listOf(zone1, zone1, zone2, zone3, zone4, zone5)
+    private val hrZones: List<Color> get() = listOf(zone1, zone1, zone2, zone3, zone4, zone5)
 
     // Status — positive/critical are the only extra hues. Warning is represented by the accent.
     val statusPositive get() = active.statusPositive
-    val statusWarning get() = accent
     val statusCritical get() = active.statusCritical
-
-    // Per-metric accents all resolve to the single accent.
-    val metricCyan get() = accent
-    val metricPurple get() = accent
-    val metricAmber get() = accent
-    val metricRose get() = accent
-
-    // Domain colour worlds differ by label, not by hue.
-    val chargeColor get() = accent
-    val chargeDeep get() = active.textSecondary
-    val chargeBright get() = accent
-    val chargeGlow get() = accent
-
-    val effortColor get() = accent
-    val effortDeep get() = active.textSecondary
-    val effortBright get() = accent
-    val effortGlow get() = accent
-
-    val restColor get() = accent
-    val restDeep get() = active.textSecondary
-    val restBright get() = accent
-    val restGlow get() = accent
-    val restLine get() = accent
-
-    val stressColor get() = accent
-    val stressDeep get() = active.textSecondary
-    val stressBright get() = accent
-    val stressGlow get() = accent
-
-
-    // Legacy scenic/card/gold/titanium roles mapped onto neutral surfaces and the accent.
-    val scenicCenter get() = active.surfaceBase
-    val scenicEdge get() = active.surfaceBase
-    val scenicStar get() = active.textSecondary
-    val cardFillTop get() = active.surfaceRaised
-    val cardFillBottom get() = active.surfaceRaised
-
-    val gold get() = accent
-    val goldLight get() = accentFill
-    val goldDeep get() = accent
-    val goldDeepText: Color = onAccent
-    val signalYellow get() = accent
-
-    val titaniumTop get() = active.textPrimary
-    val titaniumMid get() = active.textSecondary
-    val titaniumLow get() = active.textSecondary
-    val titaniumDeep get() = active.textTertiary
-
-    val tipCore get() = active.surfaceBase
 
     // MARK: - Sampling helpers
 
@@ -223,33 +154,9 @@ enum class DomainTheme {
     Rest,
     Stress;
 
-    val color: Color
-        get() = when (this) {
-            Charge -> Palette.chargeColor
-            Effort -> Palette.effortColor
-            Rest -> Palette.restColor
-            Stress -> Palette.stressColor
-        }
-
-    val deep: Color
-        get() = when (this) {
-            Charge -> Palette.chargeDeep
-            Effort -> Palette.effortDeep
-            Rest -> Palette.restDeep
-            Stress -> Palette.stressDeep
-        }
-
-    val bright: Color
-        get() = when (this) {
-            Charge -> Palette.chargeBright
-            Effort -> Palette.effortBright
-            Rest -> Palette.restBright
-            Stress -> Palette.stressBright
-        }
-
-    val glow: Color get() = color
-
-
+    val color: Color get() = Palette.accent
+    val deep: Color get() = Palette.textSecondary
+    val bright: Color get() = Palette.accent
     val label: String get() = name
 }
 

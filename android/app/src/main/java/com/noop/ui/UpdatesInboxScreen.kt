@@ -154,7 +154,7 @@ fun UpdatesInboxScreen(
                 Button(
                     onClick = { store.markAllRead() },
                     enabled = store.unreadCount > 0,
-                    // Filled accent PILL, matching the iOS "Mark all read" button (blue in light, gold in
+                    // Filled accent PILL, matching the iOS "Mark all read" button (accent in
                     // dark). Icon + label inherit the button's contentColor.
                     shape = RectangleShape,
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
@@ -348,13 +348,13 @@ private fun UpdateRow(
                     )
                 }
                 if (!item.read) {
-                    // Gold unread dot.
+                    // Accent unread dot.
                     Box(
                         modifier = Modifier
                             .padding(top = 5.dp)
                             .size(8.dp)
                             .clip(RectangleShape)
-                            .background(Palette.gold),
+                            .background(Palette.accent),
                     )
                 }
             }
@@ -415,8 +415,8 @@ private fun kindIcon(kind: UpdateKind): ImageVector = when (kind) {
 private fun kindTint(kind: UpdateKind): Color = when (kind) {
     UpdateKind.DISMISSED_CARD -> Palette.textSecondary
     UpdateKind.WHATS_NEW -> Palette.accent
-    UpdateKind.READING -> Palette.restColor
-    UpdateKind.STRAP_ALERT -> Palette.statusWarning
+    UpdateKind.READING -> Palette.accent
+    UpdateKind.STRAP_ALERT -> Palette.accent
     UpdateKind.NEW_VERSION -> Palette.accent
 }
 
