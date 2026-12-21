@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.2.0"
+    const val CURRENT_VERSION = "1.2.1"
 
     data class Release(
         val version: String,
@@ -37,6 +37,16 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.2.1",
+            title = uiString(R.string.l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44),
+            date = "December 2026",
+            items = listOf(
+                "**Widgets follow your accent.** Changing the accent preset or Light/Dark now refreshes the home-screen widgets immediately instead of waiting for the next data sync.",
+                "**Settings keep their place.** The open Settings page and its search field survive rotation, and so does the search on the More page.",
+                "**No empty detail page.** More from today only appears when the Today detail page actually has something to show.",
+            ),
+        ),
         Release(
             version = "1.2.0",
             title = uiString(R.string.l10n_app_changelog_a_simpler_map_of_the_app_6cf8b391),
