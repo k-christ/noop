@@ -1357,6 +1357,8 @@ internal fun TodayScreen(
                 onOpenDevices = onOpenDevices,
                 onBack = if (mode == TodayMode.Detail) onBack else null,
             )
+            // The wordmark cluster is dashboard chrome: the detail page keeps only the back header.
+            if (mode == TodayMode.Primary) {
             // WORDMARK (iOS Wordmark parity): a subtle centred "N O O P" @ ~50% opacity, with a
             // tap easter egg. Still shares its row with the customization control, as #486 intended,
             // but in a slot of its own rather than underneath it.
@@ -1408,6 +1410,7 @@ internal fun TodayScreen(
                     Wordmark()
                 }
                 CustomizeDisc(onClick = { customizeTab = TodayCustomizeTab.LAYOUT })
+            }
             }
             // The reply to a tap that went nowhere. Wording comes from the BLE layer, the same text
             // Live and Onboarding show, so this adds no copy of its own.

@@ -131,7 +131,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 // No strap bonded → skip the celebration and go straight to Profile.
                 if (!live.bonded) { pageIndex = pages.indexOf(OnboardingPage.Profile); return }
             }
-            OnboardingPage.Notifications -> {
+            OnboardingPage.Appearance -> {
                 val needsNotif = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
@@ -183,8 +183,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
-                    OnboardingPage.Notifications -> NotificationsStep()
-                    OnboardingPage.Appearance -> AppearanceStep()
+                    // Notifications and appearance share one page: both are "make it yours" choices,
+                    // and the permission prompt fires when this page is left.
+                    OnboardingPage.Appearance -> Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        NotificationsStep()
+                        AppearanceStep()
+                    }
                     OnboardingPage.Done -> DoneStep()
                 }
             }
@@ -220,7 +224,6 @@ private enum class OnboardingPage(val ctaRes: Int) {
     Bonded(R.string.onboarding_cta_continue),
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
-    Notifications(R.string.onboarding_cta_continue),
     Appearance(R.string.onboarding_cta_continue),
     Done(R.string.onboarding_cta_enter);
 }

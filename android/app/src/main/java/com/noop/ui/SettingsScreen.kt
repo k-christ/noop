@@ -471,31 +471,10 @@ private enum class SettingsPage(
     ABOUT(R.string.l10n_settings_screen_about_6b21fb79, Icons.Filled.Info),
 }
 
-/** One row on the Settings index: accent glyph, page title, chevron. */
+/** One row on the Settings index. */
 @Composable
 private fun SettingsIndexRow(page: SettingsPage, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(page.icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(
-            uiString(page.titleRes),
-            style = NoopType.body,
-            color = Palette.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = Palette.textTertiary,
-            modifier = Modifier.size(Metrics.iconSmall),
-        )
-    }
+    NavigationRow(icon = page.icon, label = uiString(page.titleRes), onClick = onClick)
 }
 
 /** Back out of a Settings sub-page. */
@@ -866,7 +845,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Outlined.AccountCircle,
             title = uiString(R.string.l10n_settings_screen_profile_photo_33f385bb),
-            blurb = "Optional. Add a photo for the avatar in the top-left. Stored only on this phone. poop is offline, so it's never uploaded.",
+            blurb = "Optional avatar photo. Stored only on this phone, never uploaded.",
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -908,7 +887,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Outlined.Person,
             title = uiString(R.string.l10n_settings_screen_profile_ff4fc027),
-            blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
+            blurb = "These power your HR zones, calories and recovery baselines. Keep them accurate.",
         ) {
             Column {
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_age_ff9f1ff3)) {
@@ -2041,7 +2020,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
-            blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
+            blurb = "Developer experiments for unmapped 5/MG protocol features. Not needed for everyday use.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -2439,7 +2418,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_diagnostics_3af2279f),
-            blurb = "A read-only export of the decoded sensor streams poop already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
+            blurb = "A read-only export of sensor streams poop already stores. Nothing is written or uploaded.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // --- Sleep staging (V2) — the DEFAULT engine after the 44-subject benchmark; toggle off to
@@ -2660,7 +2639,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_health_wellness_93475778),
-            blurb = "Optional, on-device wellness signals. Each is off by default, computed only on this phone from data you already have, and never a medical diagnosis.",
+            blurb = "Optional on-device wellness signals, off by default. Computed on this phone; never a diagnosis.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsToggleRow(
@@ -2810,7 +2789,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.BugReport,
             title = uiString(R.string.l10n_settings_screen_test_centre_37b36828),
-            blurb = "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too.",
+            blurb = "Test one thing at a time, then tap Report. Logs, recalibration, export and probes live here too.",
         ) {
             NoopButton(
                 text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
@@ -2949,7 +2928,7 @@ fun SettingsScreen(
         SettingsCard(
             icon = Icons.Filled.Storage,
             title = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-            blurb = "Export your WHOOP-format history as a zip of CSV files you can copy across or re-import via Data sources.",
+            blurb = "A zip of WHOOP-format CSVs you can copy across or re-import via Data sources.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 NoopButton(
