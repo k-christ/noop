@@ -91,6 +91,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,6 +129,7 @@ import com.noop.analytics.HrZones
 import com.noop.analytics.UserProfile
 import com.noop.analytics.Zones
 import com.noop.R
+import com.noop.widget.WidgetSnapshotStore
 import com.noop.ble.PuffinExperiment
 import com.noop.ble.WhoopBleClient
 // #174: the R22 card reads the flag COUNT off Whoop5Config.enableR22Sequence rather than restating it —
@@ -701,8 +703,8 @@ fun SettingsScreen(
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
     // Settings is one page deep: null is the searchable index, otherwise one card group at a time.
-    var settingsPage by remember { mutableStateOf<SettingsPage?>(null) }
-    var settingsQuery by remember { mutableStateOf("") }
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
+    var settingsQuery by rememberSaveable { mutableStateOf("") }
     // The system back gesture leaves a sub-page before it leaves Settings entirely.
     BackHandler(enabled = settingsPage != null) { settingsPage = null }
 
@@ -1397,6 +1399,7 @@ fun SettingsScreen(
                     onSelect = { mode ->
                         themeMode = mode
                         AppearancePrefs.set(context, mode)
+                        WidgetSnapshotStore.requestRefresh(context)
                     },
                 )
             }
@@ -1409,6 +1412,7 @@ fun SettingsScreen(
                     onSelect = { c ->
                         accentColor = c
                         AccentPrefs.setColor(context, c)
+                        WidgetSnapshotStore.requestRefresh(context)
                     },
                 )
             }

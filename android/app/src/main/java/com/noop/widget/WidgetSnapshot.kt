@@ -1,6 +1,11 @@
 package com.noop.widget
 
 import android.content.Context
+import com.noop.ui.AccentColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 
@@ -72,13 +77,17 @@ object WidgetSnapshotStore {
     private const val KEY_STRESS_SCORED_AT = "stressScoredAt"
     private const val KEY_STRESS_FINGERPRINT = "stressFingerprint"
 
-    suspend fun push(context: Context, snap: WidgetSnapshot) {
+    suspend fun push(context: Context, snap: WidgetSnapshot, force: Boolean = false) {
         val app = context.applicationContext
         // Cheap, non-suspending gate FIRST — at live-HR cadence (~1/s) almost every call ends here.
-        if (!PushGate.admit(snap)) {
+        // `force` is for display-only changes (accent / appearance) no data push would carry; the
+        // RenderedGate below still decides whether anything actually looks different.
+        val admitted = PushGate.admit(snap)
+        if (!admitted && !force) {
             WidgetTelemetry.notePushGated(snap.updatedAtMs)
             return
         }
+        if (!admitted) PushGate.markPushed(snap)
         WidgetTelemetry.notePushAdmitted(snap.updatedAtMs)
 
         // Kept so a push that turns out to carry nothing new can put it back. All three widgets RENDER
@@ -117,7 +126,7 @@ object WidgetSnapshotStore {
         // actually render rather than re-deriving it: `load` resolves staleness and prunes the trace,
         // and a guess at either would be the thing that drifts.
         val visible = runCatching { load(app) }.getOrNull()
-        if (visible != null && !RenderedGate.changed(visible, WidgetTheme.isDark(app))) {
+        if (visible != null && !RenderedGate.changed(visible, WidgetTheme.isDark(app), WidgetTheme.accent(app))) {
             // The stamp reads "Updated <time>", so it names when the data is FROM. A push that carried
             // nothing new must not advance it: doing so would tell the reader 14:47 while showing them
             // 14:32's reading. Putting it back also keeps what the prefs hold and what the widget shows
@@ -141,6 +150,26 @@ object WidgetSnapshotStore {
         if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
         if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
     }
+
+    /**
+     * Re-render widgets after a display-only change (accent preset or appearance) that no data push
+     * would carry. Runs through the same RenderedGate as [push], so it updates the look without
+     * advancing the data stamp, and does nothing if the widgets would look identical.
+     */
+    suspend fun refresh(context: Context) {
+        push(context, load(context), force = true)
+    }
+
+    /**
+     * Fire-and-forget [refresh] for UI call sites. Process-lifetime scope on purpose: a change made in
+     * Settings must survive the screen (and its composition scope) going away mid-update.
+     */
+    fun requestRefresh(context: Context) {
+        val app = context.applicationContext
+        refreshScope.launch { runCatching { refresh(app) } }
+    }
+
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /**
      * Whether a stress widget is actually on a home screen.
@@ -383,7 +412,11 @@ internal object RenderedGate {
     /** True when [visible] differs from what was last sent. The first call after a process start always
      *  admits: the widgets may be showing something an earlier process left them. */
     @Synchronized
-    fun changed(visible: WidgetSnapshot, dark: Boolean): Boolean {
+    fun changed(
+        visible: WidgetSnapshot,
+        dark: Boolean,
+        accent: AccentColor = AccentColor.ORANGE,
+    ): Boolean {
         val newest = visible.hrSeries.lastOrNull()
         // The stress curve joins the key (#2040). Without it a pass that scored a fresh hour, and
         // changed nothing else, would be declined here as "nothing the widgets display changed" and the
@@ -393,7 +426,7 @@ internal object RenderedGate {
             "${visible.batteryPct}|${visible.connected}|${visible.heartRate}|" +
             "${visible.heartRateStale}|${visible.hrSeries.size}|${newest?.ts}|${newest?.bpm}|" +
             "${visible.stressSeries.size}|${newestStress?.ts}|${newestStress?.level}|" +
-            "$dark"
+            "$dark|${accent.storageValue}"
         val differs = key != last
         last = key
         return differs

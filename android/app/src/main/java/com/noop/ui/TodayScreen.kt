@@ -1287,6 +1287,29 @@ internal fun TodayScreen(
             .fillMaxSize()
             .nestedScroll(pullToSyncState.nestedScrollConnection),
     ) {
+    // Hoisted so the render loop, the detail page and the "More from today" entry agree on what
+    // actually renders. A gated-off section emits NO item: an always-present zero-height item would
+    // double the 12dp row gap around its slot, and the entry would promise an empty page.
+    val visibleDashboardCards = enabledDashboardCards.filter {
+        it != DashboardCard.HYDRATION || hydrationEnabled
+    }
+    fun isSectionVisible(section: TodaySection): Boolean = when (section) {
+        TodaySection.LIVE_SESSION ->
+            selectedDayOffset == 0 && (liveSessionsEnabled || activeLiveSession != null)
+        TodaySection.YOUR_CARDS ->
+            selectedDayOffset == 0 && visibleDashboardCards.isNotEmpty()
+        TodaySection.MENSTRUAL_CYCLE ->
+            selectedDayOffset == 0 && !cycleHidden &&
+                (cycleOptInApplies(profileStore.sex) || cycleEnabled || periodStarts.isNotEmpty())
+        TodaySection.JOURNAL ->
+            selectedDayOffset == 0 && journalReminderOn
+        TodaySection.ADDED_CARDS ->
+            selectedDayOffset == 0 && enabledHostedCards.isNotEmpty()
+        else -> true
+    }
+    val visibleSections = todaySectionsFor(mode, sectionOrder, hiddenSections, ::isSectionVisible)
+    val secondarySections = todaySectionsFor(TodayMode.Detail, sectionOrder, hiddenSections, ::isSectionVisible)
+
     LazyScreenScaffold(
         modifier = daySwipeModifier,
         // title = null suppresses the big scaffold header (the nullable-title path); the compact
@@ -1566,38 +1589,12 @@ internal fun TodayScreen(
         // neighbours as it crosses their centres (the screen-level frame loop also auto-scrolls at the
         // viewport edges and keeps swapping while it does), and the order persists on drop. The stagger
         // index follows the section's live position.
-        sectionOrder
-            .filterNot { it in hiddenSections }
-            .filter { (mode == TodayMode.Primary) == (it in primaryTodaySections) }
-            .forEach { section ->
+        visibleSections.forEach { section ->
             // Entrance stagger keyed on the section's FIXED default position, not its live position: the
             // stagger only matters on first appearance (staggeredAppear latches), and a live-position
             // stagger changes every moved section's content lambda on every mid-drag swap — recomposing
             // the heavy sections (Key Metrics grid, HR chart) while the finger is down (drag jank).
             val stagger = TodaySection.defaultOrder.indexOf(section) + 1
-            // A gated-off section (Start session outside today / beta-off; Your Cards outside today or
-            // empty) emits NO item at all: an always-present zero-height item would double the 12dp row
-            // gap around its slot — visible on the DEFAULT layout, where Start session sits right under
-            // the hero and the beta flag is off for most users. The section keeps its place in the saved
-            // order; its item simply reappears when eligible.
-            val visibleDashboardCards = enabledDashboardCards.filter {
-                it != DashboardCard.HYDRATION || hydrationEnabled
-            }
-            val sectionVisible = when (section) {
-                TodaySection.LIVE_SESSION ->
-                    selectedDayOffset == 0 && (liveSessionsEnabled || activeLiveSession != null)
-                TodaySection.YOUR_CARDS ->
-                    selectedDayOffset == 0 && visibleDashboardCards.isNotEmpty()
-                TodaySection.MENSTRUAL_CYCLE ->
-                    selectedDayOffset == 0 && !cycleHidden &&
-                        (cycleOptInApplies(profileStore.sex) || cycleEnabled || periodStarts.isNotEmpty())
-                TodaySection.JOURNAL ->
-                    selectedDayOffset == 0 && journalReminderOn
-                TodaySection.ADDED_CARDS ->
-                    selectedDayOffset == 0 && enabledHostedCards.isNotEmpty()
-                else -> true
-            }
-            if (!sectionVisible) return@forEach
             item(key = TODAY_SECTION_KEY_PREFIX + section.raw) {
                 TodayReorderableSection(
                     section = section,
@@ -1856,7 +1853,7 @@ internal fun TodayScreen(
                 }
             }
         }
-        if (mode == TodayMode.Primary && sectionOrder.any { it !in hiddenSections && it !in primaryTodaySections }) {
+        if (mode == TodayMode.Primary && secondarySections.isNotEmpty()) {
             item {
                 Row(
                     modifier = Modifier
@@ -1890,9 +1887,7 @@ internal fun TodayScreen(
                 }
             }
         }
-        if (mode == TodayMode.Detail &&
-            sectionOrder.none { it !in hiddenSections && it !in primaryTodaySections }
-        ) {
+        if (mode == TodayMode.Detail && visibleSections.isEmpty()) {
             item {
                 NoopCard {
                     Text(
