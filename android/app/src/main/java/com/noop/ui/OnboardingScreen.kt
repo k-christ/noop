@@ -131,7 +131,7 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 // No strap bonded → skip the celebration and go straight to Profile.
                 if (!live.bonded) { pageIndex = pages.indexOf(OnboardingPage.Profile); return }
             }
-            OnboardingPage.Notifications -> {
+            OnboardingPage.Appearance -> {
                 val needsNotif = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
                     PackageManager.PERMISSION_GRANTED
@@ -177,15 +177,18 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
                 when (page) {
                     OnboardingPage.Welcome -> WelcomeStep()
                     OnboardingPage.WhatItDoes -> WhatItDoesStep()
-                    OnboardingPage.Expectations -> ExpectationsStep()
                     OnboardingPage.Bluetooth -> BluetoothStep()
                     OnboardingPage.Wear -> WearStep()
                     OnboardingPage.Connect -> ConnectStep(viewModel)
                     OnboardingPage.Bonded -> BondedStep(viewModel)
                     OnboardingPage.Profile -> ProfileStep()
                     OnboardingPage.Import -> ImportStep(viewModel)
-                    OnboardingPage.Notifications -> NotificationsStep()
-                    OnboardingPage.Appearance -> AppearanceStep()
+                    // Notifications and appearance share one page: both are "make it yours" choices,
+                    // and the permission prompt fires when this page is left.
+                    OnboardingPage.Appearance -> Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        NotificationsStep()
+                        AppearanceStep()
+                    }
                     OnboardingPage.Done -> DoneStep()
                 }
             }
@@ -215,14 +218,12 @@ fun OnboardingScreen(viewModel: AppViewModel, onFinished: () -> Unit) {
 private enum class OnboardingPage(val ctaRes: Int) {
     Welcome(R.string.onboarding_cta_begin),
     WhatItDoes(R.string.onboarding_cta_continue),
-    Expectations(R.string.onboarding_cta_continue),
     Bluetooth(R.string.onboarding_cta_continue),
     Wear(R.string.onboarding_cta_continue),
     Connect(R.string.onboarding_cta_continue),
     Bonded(R.string.onboarding_cta_continue),
     Profile(R.string.onboarding_cta_save_continue),
     Import(R.string.onboarding_cta_continue),
-    Notifications(R.string.onboarding_cta_continue),
     Appearance(R.string.onboarding_cta_continue),
     Done(R.string.onboarding_cta_enter);
 }
@@ -408,17 +409,9 @@ private fun WhatItDoesStep() {
                 title = uiString(R.string.l10n_onboarding_screen_own_your_data_offline_997fe15e),
                 body = uiString(R.string.onboarding_local_data_body),
             )
-        }
-    }
-}
-
-@Composable
-private fun ExpectationsStep() {
-    StepShell(
-        title = uiString(R.string.l10n_onboarding_screen_what_to_expect_ed98f851),
-        subtitle = uiString(R.string.onboarding_expectations_subtitle),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
+            // The expectations used to be a whole page of their own. They are context for the promises
+            // above, so they read better in the same breath and cost one fewer tap.
+            Overline(uiString(R.string.l10n_onboarding_screen_what_to_expect_ed98f851), color = Palette.textTertiary)
             AppChangelog.expectations.forEach { e ->
                 ExpectationCard(e)
             }

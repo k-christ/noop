@@ -15,6 +15,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -39,6 +41,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Bolt
@@ -70,6 +74,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -92,6 +97,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -140,6 +146,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import com.noop.analytics.ClockFormatPreference
+import java.util.Locale
 
 // MARK: - Settings (ported from Strand/Screens/SettingsView.swift)
 //
@@ -445,6 +452,43 @@ class ProfileStore(private val prefs: SharedPreferences) {
 
 // MARK: - Screen
 
+/**
+ * A page of Settings. The home page lists these; picking one shows only its cards. Title and icon are
+ * reused from the existing card copy, so the split adds no new wording.
+ */
+private enum class SettingsPage(
+    @StringRes val titleRes: Int,
+    val icon: ImageVector,
+) {
+    PROFILE(R.string.l10n_settings_screen_profile_ff4fc027, Icons.Outlined.Person),
+    APPEARANCE(R.string.l10n_settings_screen_appearance_41def7a0, Icons.Filled.Brightness6),
+    UNITS(R.string.l10n_settings_screen_units_12748281, Icons.Filled.Straighten),
+    STRAP(R.string.l10n_settings_screen_strap_02b88eeb, Icons.Filled.Sensors),
+    SCORING(R.string.l10n_settings_screen_charge_d4e1aee4, Icons.Filled.Favorite),
+    HEALTH(R.string.l10n_settings_screen_health_wellness_93475778, Icons.Filled.Science),
+    DATA(R.string.more_group_data, Icons.Filled.Storage),
+    ADVANCED(R.string.l10n_settings_screen_advanced_4d064726, Icons.Filled.BugReport),
+    ABOUT(R.string.l10n_settings_screen_about_6b21fb79, Icons.Filled.Info),
+}
+
+/** One row on the Settings index. */
+@Composable
+private fun SettingsIndexRow(page: SettingsPage, onClick: () -> Unit) {
+    NavigationRow(icon = page.icon, label = uiString(page.titleRes), onClick = onClick)
+}
+
+/** Back out of a Settings sub-page. */
+@Composable
+private fun SettingsBackButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(36.dp)) {
+        Icon(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = uiString(R.string.l10n_onboarding_screen_back_b52b36b7),
+            tint = Palette.textSecondary,
+        )
+    }
+}
+
 @Composable
 fun SettingsScreen(
     vm: AppViewModel,
@@ -650,9 +694,17 @@ fun SettingsScreen(
     // In-app quiet motion (#941), default OFF. The process-wide preference observer in NoopMotion makes
     // this take effect on every currently composed looping surface as soon as the switch is flipped.
     var quietMotion by remember { mutableStateOf(NoopPrefs.quietMotion(context)) }
+    // Developer mode reveals the Advanced group in More. Off by default; it is read again when More is
+    // opened, so flipping it here is enough.
+    var developerMode by remember { mutableStateOf(NoopPrefs.developerMode(context)) }
     // HRV window (#141) — whole-night vs deep-sleep (WHOOP-style). NOT display-only: it changes the computed
     // avgHrv, so a switch clears the analyze watermark to force a re-score + re-baseline on the next pass.
     var hrvWindow by remember { mutableStateOf(UnitPrefs.hrvWindow(context)) }
+    // Settings is one page deep: null is the searchable index, otherwise one card group at a time.
+    var settingsPage by remember { mutableStateOf<SettingsPage?>(null) }
+    var settingsQuery by remember { mutableStateOf("") }
+    // The system back gesture leaves a sub-page before it leaves Settings entirely.
+    BackHandler(enabled = settingsPage != null) { settingsPage = null }
 
     // CSV export — the 4-CSV WHOOP-format zip NOOP's own importer re-imports.
     val csvExportLauncher = rememberLauncherForActivityResult(
@@ -699,12 +751,70 @@ fun SettingsScreen(
     }
 
     ScreenScaffold(
-        title = uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
-        subtitle = "Your numbers, your strap, and how poop works. All on this phone.",
+        title = settingsPage?.let { stringResource(it.titleRes) }
+            ?: uiString(R.string.l10n_settings_screen_settings_c7f73bb5),
+        subtitle = if (settingsPage == null) {
+            "Your numbers, your strap, and how poop works. All on this phone."
+        } else null,
+        leading = if (settingsPage != null) {
+            { SettingsBackButton(onClick = { settingsPage = null }) }
+        } else null,
     ) {
         // Read the revision counter so every profile write recomposes this subtree
         // (SharedPreferences is not observable; `mutate` bumps `rev` after each write).
         @Suppress("UNUSED_VARIABLE") val tick = rev
+
+        // The index: search, then one row per page. Picking a page leaves only its cards composed, so
+        // the screen stops being a 13-card scroll and each group gets its own back step.
+        if (settingsPage == null) {
+            OutlinedTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                placeholder = {
+                    Text(uiString(R.string.more_search), style = NoopType.body, color = Palette.textTertiary)
+                },
+                singleLine = true,
+                shape = RectangleShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Palette.surfaceInset,
+                    unfocusedContainerColor = Palette.surfaceInset,
+                    focusedBorderColor = Palette.accent,
+                    unfocusedBorderColor = Palette.hairline,
+                    cursorColor = Palette.accent,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val q = settingsQuery.trim().lowercase(Locale.getDefault())
+            // Developer surfaces are gated by the same switch that reveals the Advanced group in More.
+            val pages = SettingsPage.entries.filter {
+                (it != SettingsPage.ADVANCED || developerMode) &&
+                    (q.isEmpty() || uiString(it.titleRes).lowercase(Locale.getDefault()).contains(q))
+            }
+            if (pages.isEmpty()) {
+                Text(
+                    uiString(R.string.more_no_results),
+                    style = NoopType.body,
+                    color = Palette.textTertiary,
+                )
+            } else {
+                NoopCard(padding = 0.dp) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        pages.forEachIndexed { i, page ->
+                            SettingsIndexRow(page = page, onClick = {
+                                settingsQuery = ""
+                                settingsPage = page
+                            })
+                            if (i < pages.lastIndex) {
+                                HorizontalDivider(
+                                    color = Palette.hairline,
+                                    modifier = Modifier.padding(start = 50.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // --- Profile photo (optional, on-device) ---
         // Split into its own section ahead of the body-numbers Profile card, mirroring the iOS
@@ -714,25 +824,28 @@ fun SettingsScreen(
         // (snapshot state) so the controls update the instant a photo is set or cleared.
         // Day streak (#569): consecutive days with a Charge score, computed on-device from your own
         // history. Uses NoopCard directly (not SettingsSection) to keep the wiring self-contained.
-        val streaks by vm.streaks.collectAsStateWithLifecycle()
-        NoopCard(tint = Palette.accent) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
-                Text(
-                    pluralStringResource(R.plurals.settings_streak_run, streaks.current, streaks.current),
-                    style = NoopType.subhead, color = Palette.accent,
-                )
-                Text(
-                    pluralStringResource(R.plurals.settings_streak_longest, streaks.longest, streaks.longest),
-                    style = NoopType.footnote, color = Palette.textSecondary,
-                )
+        if (settingsPage == null) {
+            val streaks by vm.streaks.collectAsStateWithLifecycle()
+            NoopCard(tint = Palette.accent) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(uiString(R.string.settings_streak_title), style = NoopType.subhead, color = Palette.textPrimary)
+                    Text(
+                        pluralStringResource(R.plurals.settings_streak_run, streaks.current, streaks.current),
+                        style = NoopType.subhead, color = Palette.accent,
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.settings_streak_longest, streaks.longest, streaks.longest),
+                        style = NoopType.footnote, color = Palette.textSecondary,
+                    )
+                }
             }
         }
 
+        if (settingsPage == null || settingsPage == SettingsPage.PROFILE) {
         SettingsCard(
             icon = Icons.Outlined.AccountCircle,
             title = uiString(R.string.l10n_settings_screen_profile_photo_33f385bb),
-            blurb = "Optional. Add a photo for the avatar in the top-left. Stored only on this phone. poop is offline, so it's never uploaded.",
+            blurb = "Optional avatar photo. Stored only on this phone, never uploaded.",
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -767,12 +880,14 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // --- Profile ---
+        if (settingsPage == null || settingsPage == SettingsPage.PROFILE) {
         SettingsCard(
             icon = Icons.Outlined.Person,
             title = uiString(R.string.l10n_settings_screen_profile_ff4fc027),
-            blurb = "These power your heart-rate zones, calorie estimates and recovery baselines. Keep them accurate.",
+            blurb = "These power your HR zones, calories and recovery baselines. Keep them accurate.",
         ) {
             Column {
                 SettingsFormRow(label = uiString(R.string.l10n_settings_screen_age_ff9f1ff3)) {
@@ -1032,8 +1147,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // --- Daily cycle ---
+        if (settingsPage == null || settingsPage == SettingsPage.SCORING) {
         SettingsCard(
             icon = Icons.Filled.Autorenew,
             title = uiString(R.string.settings_day_cycle_title),
@@ -1065,9 +1182,11 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // --- Units ---
         // Independent body and exercise-distance choices plus temperature/effort overrides. Display-only.
+        if (settingsPage == null || settingsPage == SettingsPage.UNITS) {
         SettingsCard(
             icon = Icons.Filled.Straighten,
             title = uiString(R.string.l10n_settings_screen_units_12748281),
@@ -1202,8 +1321,10 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // --- Appearance (Theme) ---
+        if (settingsPage == null || settingsPage == SettingsPage.APPEARANCE) {
         SettingsCard(
             icon = Icons.Filled.Brightness6,
             title = uiString(R.string.l10n_settings_screen_appearance_41def7a0),
@@ -1302,8 +1423,10 @@ fun SettingsScreen(
                 },
             )
         }
+        }
 
         // --- Strap ---
+        if (settingsPage == null || settingsPage == SettingsPage.STRAP) {
         SettingsCard(
             icon = Icons.Filled.Sensors,
             title = uiString(R.string.l10n_settings_screen_strap_02b88eeb),
@@ -1875,6 +1998,7 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
 
         // Lower-frequency sections collapse behind a single default-closed disclosure (S3) so the
@@ -1892,10 +2016,11 @@ fun SettingsScreen(
         // Developer-only 5/MG controls now live in Test Centre. Keep the implementation below during
         // the compatibility transition, but never render a second copy in everyday Settings.
         if (false && showFiveMGControls) {
+        if (settingsPage == null || settingsPage == SettingsPage.ADVANCED) {
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_experimental_whoop_5_mg_41ef7041),
-            blurb = "Normal WHOOP 5/MG recording and history sync are supported. These remaining controls are developer experiments for unmapped protocol features; they are not required for everyday use.",
+            blurb = "Developer experiments for unmapped 5/MG protocol features. Not needed for everyday use.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -2284,14 +2409,16 @@ fun SettingsScreen(
                 )
             }
         }
+        }
         } // end if (showFiveMGControls)
 
         // --- Diagnostics (every model) --- the raw-sensor CSV export is split out of the 5/MG card so it
         // stays available on a WHOOP 4.0 too (#22): a 4.0 owner still needs it to share decoded streams.
+        if (settingsPage == null || settingsPage == SettingsPage.ADVANCED) {
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_diagnostics_3af2279f),
-            blurb = "A read-only export of the decoded sensor streams poop already stores. Works on any strap. Nothing is written to your device, and nothing is uploaded.",
+            blurb = "A read-only export of sensor streams poop already stores. Nothing is written or uploaded.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // --- Sleep staging (V2) — the DEFAULT engine after the 44-subject benchmark; toggle off to
@@ -2499,6 +2626,7 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // --- Trends report (#436) — shareable offline PDF over a date range. Self-contained
         // card (its own NoopCard + range picker + CTA), so it drops in without a SettingsSection wrapper.
@@ -2507,10 +2635,11 @@ fun SettingsScreen(
         } // end SettingsDisclosureGroup("Advanced")
 
         // --- Health & wellness (v5 opt-in toggles) ---
+        if (settingsPage == null || settingsPage == SettingsPage.HEALTH) {
         SettingsCard(
             icon = Icons.Filled.Science,
             title = uiString(R.string.l10n_settings_screen_health_wellness_93475778),
-            blurb = "Optional, on-device wellness signals. Each is off by default, computed only on this phone from data you already have, and never a medical diagnosis.",
+            blurb = "Optional on-device wellness signals, off by default. Computed on this phone; never a diagnosis.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SettingsToggleRow(
@@ -2650,15 +2779,17 @@ fun SettingsScreen(
                 )
             }
         }
+        }
 
         // --- Test Centre (the diagnostic home, #507/#509) ---
         // A nav row into the Test Centre: the single home for the diagnostic, log and test controls (spec
         // section 7). The strap log, recalibrate, scheduled export and experimental toggles also live there
         // on the same bindings, so this is a faster door to the full set without growing this screen.
+        if (settingsPage == null || settingsPage == SettingsPage.ADVANCED) {
         SettingsCard(
             icon = Icons.Filled.BugReport,
             title = uiString(R.string.l10n_settings_screen_test_centre_37b36828),
-            blurb = "Turn on a test for the thing that's wrong, wear the strap, then tap Report. Your strap log, recalibrate, scheduled export and experimental probes all live here too.",
+            blurb = "Test one thing at a time, then tap Report. Logs, recalibration, export and probes live here too.",
         ) {
             NoopButton(
                 text = uiString(R.string.l10n_settings_screen_open_test_centre_a7fbe4e9),
@@ -2668,6 +2799,7 @@ fun SettingsScreen(
                 onClick = onOpenTestCentre,
             )
         }
+        }
 
         // --- Charge (Recovery) advanced ---
         // A manual reset for the personal Charge baseline. If a bad first week poisons it — worn while
@@ -2676,6 +2808,7 @@ fun SettingsScreen(
         // Recalibrate re-learns it from tonight onward. Writes now-seconds to BOTH noop.hrvBaselineEpoch
         // and noop.recoveryBaselineEpoch (so HRV plus resting HR / respiration / skin temp re-anchor);
         // foldHistory drops every night before that epoch and re-seeds. Mirrors the iOS/Mac button.
+        if (settingsPage == null || settingsPage == SettingsPage.SCORING) {
         SettingsCard(
             icon = Icons.Filled.Favorite,
             title = uiString(R.string.l10n_settings_screen_charge_d4e1aee4),
@@ -2699,6 +2832,7 @@ fun SettingsScreen(
                     onClick = { showRecalibrateConfirm = true },
                 )
             }
+        }
         }
 
         // #174: the switch going OFF is the moment to offer the undo. Declining leaves the flags set and
@@ -2790,10 +2924,11 @@ fun SettingsScreen(
             )
         }
 
+        if (settingsPage == null || settingsPage == SettingsPage.DATA) {
         SettingsCard(
             icon = Icons.Filled.Storage,
             title = uiString(R.string.l10n_settings_screen_export_csv_6bce63a3),
-            blurb = "Export your WHOOP-format history as a zip of CSV files you can copy across or re-import via Data sources.",
+            blurb = "A zip of WHOOP-format CSVs you can copy across or re-import via Data sources.",
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 NoopButton(
@@ -2812,8 +2947,10 @@ fun SettingsScreen(
                 }
             }
         }
+        }
 
         // --- About ---
+        if (settingsPage == null || settingsPage == SettingsPage.ABOUT) {
         SettingsCard(
             icon = Icons.Filled.Info,
             title = uiString(R.string.l10n_settings_screen_about_6b21fb79),
@@ -2827,6 +2964,18 @@ fun SettingsScreen(
                     Text("poop", style = NoopType.title2, color = Palette.textPrimary)
                     StatePill("v${BuildConfig.VERSION_NAME}", tone = StrandTone.Neutral, showsDot = false)
                 }
+
+                SettingsRowDivider()
+
+                SettingsToggleRow(
+                    title = uiString(R.string.settings_developer_mode),
+                    detail = uiString(R.string.settings_developer_mode_detail),
+                    checked = developerMode,
+                    onCheckedChange = {
+                        developerMode = it
+                        NoopPrefs.setDeveloperMode(context, it)
+                    },
+                )
 
                 // Project home — poop's code, releases, issues and wiki live on GitHub.
                 val projectHomeInteraction = remember { MutableInteractionSource() }
@@ -3205,6 +3354,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
 
         // What's new sheet, opened from the About row above. Full-screen Dialog so it

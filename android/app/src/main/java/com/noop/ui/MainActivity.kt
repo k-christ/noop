@@ -298,6 +298,16 @@ object NoopPrefs {
      *  "Share strap log" export) work regardless. See [com.noop.ble.WhoopBleClient.debugLogcat]. */
     const val KEY_DEBUG_LOGGING = "noop.debugLogging"
 
+    /** Shows the Advanced group in More (Test Centre, Ground Truth, Model Comparison, Steps
+     *  Calibration). Off by default: these are developer surfaces, not everyday destinations. */
+    const val KEY_DEVELOPER_MODE = "noop.developerMode"
+
+    fun developerMode(context: Context): Boolean = of(context).getBoolean(KEY_DEVELOPER_MODE, false)
+
+    fun setDeveloperMode(context: Context, enabled: Boolean) {
+        of(context).edit().putBoolean(KEY_DEVELOPER_MODE, enabled).apply()
+    }
+
     /** "Broadcast heart rate", when on, NOOP acts as a standard BLE Heart Rate peripheral (0x180D /
      *  0x2A37) and re-broadcasts the live strap HR so a gym treadmill / Zwift / Peloton can read it.
      *  LOCAL Bluetooth only, nothing leaves the device. Default OFF. Drives [com.noop.ble.HrBroadcaster]

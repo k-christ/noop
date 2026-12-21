@@ -174,7 +174,7 @@ fun HealthScreen(
             item { Spacer(Modifier.height(Metrics.selectorTopUp)) }
             item {
                 VitalsSection(
-                    title = uiString(R.string.l10n_health_screen_vital_signs_e7d9e1b1),
+                    title = uiString(R.string.nav_vital_signs),
                     overline = "Latest readings",
                     trailing = null,
                     vitals = latestVitals(
@@ -1897,7 +1897,7 @@ fun VitalDetailScreen(vm: AppViewModel, key: String) {
     // reading -> that reading (trend to follow); two+ -> the trend. Pre-load falls through to trend.
     val loadedPoints = if (seriesLoaded) (detail?.points?.size ?: 0) else -1
     ScreenScaffold(
-        title = detail?.title ?: if (isStepsDetail) uiString(R.string.l10n_health_screen_steps_cdde4f20) else "Vital Signs",
+        title = detail?.title ?: if (isStepsDetail) uiString(R.string.l10n_health_screen_steps_cdde4f20) else uiString(R.string.nav_vital_signs),
         subtitle = when {
             isStepsDetail -> uiString(R.string.steps_history)
             key == "fitness_age" && loadedPoints == 0 -> "What your Fitness Age still needs."

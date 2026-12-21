@@ -109,7 +109,7 @@ fun FusedRecordScreen(
         "$dayLabel · your record, on $deviceNoun."
     }
 
-    ScreenScaffold(title = uiString(R.string.l10n_fused_record_screen_your_data_fused_a740fd4a), subtitle = subtitle, modifier = modifier) {
+    ScreenScaffold(title = uiString(R.string.nav_fused_record), subtitle = subtitle, modifier = modifier) {
         if (isMultiSource) DayBadgeRow(record.dayOwner)
 
         if (record.rows.isEmpty()) {

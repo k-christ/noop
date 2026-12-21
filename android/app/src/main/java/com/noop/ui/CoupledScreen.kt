@@ -194,7 +194,7 @@ fun CoupledScreen(
     var showGuide by remember { mutableStateOf(false) }
 
     ScreenScaffold(
-        title = uiString(R.string.l10n_coupled_screen_day_987b9ced),
+        title = uiString(R.string.nav_coupled_view),
         subtitle = subtitleToday(),
     ) {
         HeroCard(
