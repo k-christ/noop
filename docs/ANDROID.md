@@ -73,9 +73,15 @@ per day; imports win field-by-field, computed rows gap-fill.
 
 - Debug builds use `android/fork-debug.keystore` when present.
 - Release builds need `android/keystore.properties` (`storeFile`,
-  `storePassword`, `keyAlias`, `keyPassword`). Without it, a real release build
-  is refused; `-PstagingRelease` builds a debug-key staging APK instead.
-- No Play Store distribution: the app is sideloaded.
+  `storePassword`, `keyAlias`, `keyPassword`) and the private release keystore.
+  Without it, a real release build is refused; `-PstagingRelease` builds a
+  debug-key staging APK for the testing workflow instead.
+- Release publishing works either through the `Release build` GitHub Actions
+  workflow (signing material comes from repository secrets) or locally via
+  `./android/release.sh` (uses `android/keystore.properties`). Both publish a
+  signed `com.kchrist.poop` APK named `poop-android-v<VER>.apk` for Obtainium.
+- No Play Store distribution: the app is sideloaded. Setup details are in
+  [BUILD.md](BUILD.md).
 
 ## Tests
 

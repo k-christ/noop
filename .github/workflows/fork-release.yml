@@ -1,15 +1,18 @@
-# Bump the version and cut a proper RELEASE (not a rolling snapshot) so the in-app
-# "Check for updates" — which reads GitHub `releases/latest`, and GitHub excludes prereleases —
-# points at this repository.
+# Bump the version and cut a real Android release so GitHub `releases/latest` (used by the
+# in-app "Check for updates" and by Obtainium) points at this repository.
 #
 # The `bump` input (patch / minor / major / none) increments the version IN SOURCE —
 # android/app/build.gradle.kts (versionName + versionCode) — and commits that to the dispatched
 # branch, so the built APK actually REPORTS the new version. Then it publishes a fixed,
-# non-prerelease `v<VERSION>` release with the version-stamped APK. releases/latest returns it,
-# so UpdateCheck finds it.
+# non-prerelease `v<VERSION>` release with the version-stamped APK.
+#
+# The release is built for the real `com.kchrist.poop` id and signed with the release keystore
+# stored in repository secrets:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# See docs/BUILD.md. For a local build + publish without Actions minutes, use android/release.sh.
 #
 # Contrast with fork-testing-build.yml: THAT publishes the rolling `testing-latest` PRERELEASE (a
-# snapshot), which releases/latest deliberately ignores. THIS never touches testing-latest.
+# snapshot under the `.staging` debug-key id), which releases/latest deliberately ignores.
 name: Release build
 
 on:
@@ -33,7 +36,29 @@ concurrency:
   cancel-in-progress: false   # never cancel a release mid-publish
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check release signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "$KEYSTORE_B64" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+          [ -n "$STORE_PASSWORD" ] || missing+=(ANDROID_STORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+          [ -n "$KEY_PASSWORD" ] || missing+=(ANDROID_KEY_PASSWORD)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing release signing secret(s): ${missing[*]}. Configure them under Settings -> Secrets and variables -> Actions; see docs/BUILD.md."
+            exit 1
+          fi
+
   bump:
+    needs: preflight
     runs-on: ubuntu-latest
     # Pushes the version-bump commit to the dispatched branch and creates the GitHub release.
     permissions:
@@ -69,6 +94,8 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Version: $CUR -> $NEW  (tag $TAG)"
 
+          NOTES_MD="docs/releases/${TAG}.md"
+          COMMIT_MSG="Release ${NEW}: bump version (${BUMP})"
           if [ "$NEW" != "$CUR" ]; then
             ACODE=$(grep -m1 'versionCode = ' "$GRADLE" | sed -E 's/.*versionCode = ([0-9]+).*/\1/')
             sed -i -E "s/versionName = \"[^\"]+\"/versionName = \"$NEW\"/" "$GRADLE"
@@ -76,16 +103,19 @@ jobs:
             # In-app "What's New": generate the AppChangelog entry + bump its constant from
             # docs/releases/<TAG>.md's whatsnew: front-matter, so the in-app card ships in sync with
             # this version. Warn (don't fail) if the notes file / its front-matter is missing.
-            if [ -f "docs/releases/${TAG}.md" ]; then
+            if [ -f "$NOTES_MD" ]; then
               python3 -m pip install --quiet pyyaml==6.0.2 >/dev/null 2>&1 || true
-              python3 Tools/appchangelog-gen.py "docs/releases/${TAG}.md" \
-                || echo "::warning::appchangelog-gen failed for ${TAG} — in-app 'What's New' not updated."
+              if python3 Tools/appchangelog-gen.py "$NOTES_MD"; then
+                COMMIT_MSG="${COMMIT_MSG} + What's New"
+              else
+                echo "::warning::appchangelog-gen failed for ${TAG} — in-app 'What's New' not updated."
+              fi
             else
-              echo "::warning::No docs/releases/${TAG}.md — GitHub notes + in-app 'What's New' will use placeholders."
+              echo "::warning::No ${NOTES_MD} — GitHub notes + in-app 'What's New' will use placeholders."
             fi
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -am "Release ${NEW}: bump version (${BUMP}) + What's New"
+            git commit -am "$COMMIT_MSG"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -96,7 +126,6 @@ jobs:
             echo "Release $TAG already exists — re-run: the android job will refresh its asset."
           else
             BODY=$(mktemp)
-            NOTES_MD="docs/releases/${TAG}.md"
             if [ -f "$NOTES_MD" ]; then
               # Strip a leading YAML front-matter block (the `whatsnew:` used by appchangelog-gen) so it
               # never leaks into the GitHub release body; files without front-matter pass through unchanged.
@@ -121,14 +150,14 @@ jobs:
             fi
             {
               printf '\n---\n\n**Downloads:**\n'
-              printf -- '- **Android** — `poop-android-v%s.apk` (`com.kchrist.poop.staging`) — installs **beside** the official app, with its own data.\n' "$NEW"
+              printf -- '- **Android** — `poop-android-v%s.apk` (`com.kchrist.poop`) — signed release APK; Obtainium updates from it.\n' "$NEW"
             } >> "$BODY"
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
               --title "poop ${NEW}" --notes-file "$BODY"
           fi
 
   android:
-    needs: bump
+    needs: [preflight, bump]
     runs-on: ubuntu-latest
     # Uploads the built APK to the release created by the `bump` job.
     permissions:
@@ -146,11 +175,24 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      # Release-only (no debug APK). Signed with the committed fork-debug.keystore via the debug
-      # signingConfig storeFile (release falls back to it when no keystore.properties is present);
-      # -PstagingRelease gives it the .staging app id so it installs beside the official app.
-      - name: Build staging-release APK
-        run: ./gradlew assembleRelease -PstagingRelease
+      - name: Configure release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > release.keystore
+          chmod 600 release.keystore
+          {
+            printf 'storeFile=release.keystore\n'
+            printf 'storePassword=%s\n' "$STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > keystore.properties
+      - name: Build signed release APK
+        run: ./gradlew assembleRelease
       - name: Version the filename + attach
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,3 +201,6 @@ jobs:
           cp app/build/outputs/apk/release/*.apk "poop-android-v${VER}.apk"
           gh release upload "${{ needs.bump.outputs.tag }}" "poop-android-v${VER}.apk" \
             --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Remove signing material
+        if: always()
+        run: rm -f release.keystore keystore.properties

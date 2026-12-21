@@ -1,6 +1,6 @@
 # Contributing
 
-`poop` is an Android-only, WHOOP-only fork of poop. Contributions that keep it
+`poop` is an Android-only, WHOOP-only fork of NOOP. Contributions that keep it
 that way are welcome.
 
 ## Before you start

@@ -1,9 +1,9 @@
 # Compile-and-test verification for the Android app.
 #
-# Debug build only, with unit tests. There is intentionally no signing config,
-# no keystore, no secrets, and no artifact publishing here: release APKs are
-# built and signed by hand. A debug build falls back to the Android debug key
-# automatically, so this job needs nothing from the repository owner to pass.
+# Debug build only, with unit tests and no secrets. Release APKs are built and
+# published by fork-release.yml (or locally by android/release.sh), both with
+# the release keystore. A debug build uses the debug key automatically, so this
+# job needs nothing from the repository owner to pass.
 name: Android CI
 
 on:

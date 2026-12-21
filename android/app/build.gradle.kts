@@ -6,9 +6,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Optional release signing. Credentials live in `keystore.properties` (git-ignored, never
-// committed); when it's absent — clones, CI without secrets — release falls back to the debug
-// key so `assembleRelease` always produces an installable APK. See docs/BUILD.md.
+// Release signing. Credentials live in `keystore.properties` (git-ignored, never committed).
+// A real release is refused without it; `-PstagingRelease` is the debug-key fallback for the
+// testing-build workflow only. GitHub Actions writes keystore.properties from repository
+// secrets, and `android/release.sh` uses the local file. See docs/BUILD.md.
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
@@ -86,9 +87,9 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            // Fork staging release: built with -PstagingRelease (the fork testing-build CI only), the
-            // release APK gets its own id/name so it installs BESIDE both the official app and the
-            // .debug staging build. A real release (no property) keeps the true com.noop.whoop id.
+            // Staging release: built with -PstagingRelease (the testing-build CI only), the release
+            // APK gets its own id/name so it installs beside the real app and the .debug build. A
+            // real release (no property) keeps the true com.kchrist.poop id.
             if (isStagingRelease) {
                 applicationIdSuffix = ".staging"
                 versionNameSuffix = "-staging"

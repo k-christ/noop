@@ -54,6 +54,20 @@ See [docs/BUILD.md](docs/BUILD.md) and [docs/ANDROID.md](docs/ANDROID.md) for
 details, and [docs/SCOPE.md](docs/SCOPE.md) for what this fork deliberately
 does not do.
 
+## Releases and Obtainium
+
+Signed release APKs (`poop-android-v<VER>.apk`, application id
+`com.kchrist.poop`) are published as GitHub releases. They can be built by the
+`Release build` workflow or locally with `./android/release.sh` when GitHub
+Actions minutes are unavailable; both require the release keystore described
+in [docs/BUILD.md](docs/BUILD.md#release-signing-once).
+
+For Obtainium, add `https://github.com/k-christ/noop` as a GitHub source and
+filter assets with `poop-android-v.*\.apk`. Prereleases (`testing-latest`) are
+ignored. Uninstall any older `.debug` or `.staging` build before installing the
+`com.kchrist.poop` release, since Android cannot update across application ids
+or signing keys.
+
 ## Privacy
 
 `poop` is offline by default: no server, no account, no analytics and no crash
