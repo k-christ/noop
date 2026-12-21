@@ -2822,4 +2822,5 @@
     <string name="more_no_results">Sem resultados.</string>
     <string name="settings_developer_mode">Modo de programador</string>
     <string name="settings_developer_mode_detail">Mostra as ferramentas avançadas em Mais: centro de testes, captura de sensores, comparação de modelos e calibração de passos.</string>
+    <string name="insights_behaviour_effects">Efeitos dos hábitos</string>
 </resources>

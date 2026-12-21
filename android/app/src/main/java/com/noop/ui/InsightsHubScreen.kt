@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import com.noop.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +23,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.LocalBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -87,7 +92,12 @@ import kotlin.math.roundToInt
 // Insights hub. All maths is in com.noop.analytics (EffectRanker / DoseResponseEngine).
 
 @Composable
-fun InsightsHubScreen(vm: AppViewModel) {
+fun InsightsHubScreen(
+    vm: AppViewModel,
+    onOpenExplore: () -> Unit = {},
+    onOpenCompare: () -> Unit = {},
+    onOpenBehaviours: () -> Unit = {},
+) {
     val days by vm.recentDays.collectAsState()
     val hub = remember { InsightsHubViewModel() }
     val state by hub.state.collectAsState()
@@ -101,7 +111,32 @@ fun InsightsHubScreen(vm: AppViewModel) {
     // PERF (#707): lazy scaffold — each section (and its standalone Spacer, a real child of the eager
     // `spacedBy(20.dp)` Column) becomes one `item { }`, so the LazyColumn's matching `spacedBy(20.dp)`
     // reproduces identical spacing and only on-screen sections compose + are semantics-walked.
-    LazyScreenScaffold(title = uiString(R.string.l10n_insights_hub_screen_insights_b4510362), subtitle = "Patterns in your own data: association, not cause.") {
+    LazyScreenScaffold(title = uiString(R.string.nav_insights_hub), subtitle = "Patterns in your own data: association, not cause.") {
+        // The other Insights surfaces, nested here rather than listed as separate More rows. Each keeps
+        // its own screen unchanged; the hub only owns the way in.
+        item {
+            NoopCard(padding = 0.dp) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    InsightsNavRow(
+                        icon = Icons.Filled.Explore,
+                        label = uiString(R.string.nav_explore),
+                        onClick = onOpenExplore,
+                    )
+                    HorizontalDivider(color = Palette.hairline, modifier = Modifier.padding(start = 50.dp))
+                    InsightsNavRow(
+                        icon = Icons.AutoMirrored.Filled.CompareArrows,
+                        label = uiString(R.string.nav_compare),
+                        onClick = onOpenCompare,
+                    )
+                    HorizontalDivider(color = Palette.hairline, modifier = Modifier.padding(start = 50.dp))
+                    InsightsNavRow(
+                        icon = Icons.Filled.Insights,
+                        label = uiString(R.string.insights_behaviour_effects),
+                        onClick = onOpenBehaviours,
+                    )
+                }
+            }
+        }
         if (!state.loaded) {
             item {
             NoopCard {
@@ -134,6 +169,33 @@ fun InsightsHubScreen(vm: AppViewModel) {
             }
         }
         }
+    }
+}
+
+/** One navigation row in the hub: accent glyph + label + chevron, matching the More page rows. */
+@Composable
+private fun InsightsNavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RectangleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(label, style = NoopType.body, color = Palette.textPrimary, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Filled.ChevronRight,
+            contentDescription = null,
+            tint = Palette.textTertiary,
+            modifier = Modifier.size(Metrics.iconSmall),
+        )
     }
 }
 

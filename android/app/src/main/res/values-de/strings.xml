@@ -2843,4 +2843,5 @@
     <string name="more_no_results">Keine Treffer.</string>
     <string name="settings_developer_mode">Entwicklermodus</string>
     <string name="settings_developer_mode_detail">Zeigt die erweiterten Werkzeuge in „Mehr“: Testcenter, Sensoraufzeichnung, Modellvergleich und Schrittskalibrierung.</string>
+    <string name="insights_behaviour_effects">Verhaltenseffekte</string>
 </resources>

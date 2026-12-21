@@ -235,7 +235,6 @@ internal val drawerGroups: List<DrawerGroup> = listOf(
         // Explore / Compare / the behaviour explorer are grouped here while the Insights hub grows
         // into their shared front door rather than being listed in four separate places.
         Destination.InsightsHub, Destination.Intelligence,
-        Destination.Insights, Destination.Explore, Destination.Compare,
     ), defaultExpanded = true),
     DrawerGroup("Data", R.string.more_group_data, listOf(
         Destination.Devices, Destination.DataSources,
@@ -449,7 +448,14 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                     )
                 }
                 // --- v5 pillar screens (Wave 3 wiring) ---
-                composable(Destination.InsightsHub.route) { InsightsHubScreen(viewModel) }
+                composable(Destination.InsightsHub.route) {
+                    InsightsHubScreen(
+                        vm = viewModel,
+                        onOpenExplore = { nav.navigate(Destination.Explore.route) },
+                        onOpenCompare = { nav.navigate(Destination.Compare.route) },
+                        onOpenBehaviours = { nav.navigate(Destination.Insights.route) },
+                    )
+                }
                 composable(Destination.Rhythm.route) {
                     RhythmRoute(viewModel)
                 }

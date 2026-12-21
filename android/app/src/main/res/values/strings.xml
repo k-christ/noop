@@ -2859,4 +2859,5 @@
     <string name="more_no_results">No results.</string>
     <string name="settings_developer_mode">Developer mode</string>
     <string name="settings_developer_mode_detail">Show the Advanced tools in More: Test Centre, sensor capture, model comparison and steps calibration.</string>
+    <string name="insights_behaviour_effects">Behaviour effects</string>
 </resources>

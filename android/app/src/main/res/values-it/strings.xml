@@ -2798,4 +2798,5 @@
     <string name="more_no_results">Nessun risultato.</string>
     <string name="settings_developer_mode">Modalità sviluppatore</string>
     <string name="settings_developer_mode_detail">Mostra gli strumenti avanzati in Altro: centro di test, cattura sensori, confronto modelli e calibrazione passi.</string>
+    <string name="insights_behaviour_effects">Effetti delle abitudini</string>
 </resources>
