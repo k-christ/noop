@@ -53,6 +53,10 @@ class NoopApplication : Application() {
         // this is a no-op once a schedule exists, and the worker retires itself when no widget is
         // placed — which is what stops this costing anything for an install that has never had one.
         com.noop.widget.StressWidgetRefresh.ensureScheduled(this)
+        // The score widgets have the same periodic-refresh need, without the stress curve's scoring
+        // cost: a quiet database read and a snapshot push, retiring itself when neither score widget
+        // is placed. Scheduled here so a widget placed by an older build is picked up on next launch.
+        com.noop.widget.ScoreWidgetRefresh.ensureScheduled(this)
         // #2556: the stale-battery warning needs a wake that does NOT depend on the BLE link, because the
         // case it exists for is a strap that stopped talking. Scheduled here rather than beside a widget
         // so it does not inherit that widget's lifecycle. KEEP, so this is a no-op once scheduled.
