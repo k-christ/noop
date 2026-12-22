@@ -2868,4 +2868,5 @@
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets in the app\'s language, and no emoji</string>
     <string name="widget_no_scores_yet">No scores yet</string>
     <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Home-screen scores that fill in</string>
+    <string name="l10n_app_changelog_home_screen_widgets_that_follow_you_e98714ab">Home-screen widgets that follow you</string>
 </resources>

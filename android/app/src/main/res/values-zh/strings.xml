@@ -2809,4 +2809,5 @@
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">与应用一致的部件，不再使用表情符号</string>
     <string name="widget_no_scores_yet">尚无评分</string>
     <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">主屏幕上的评分会显示出来</string>
+    <string name="l10n_app_changelog_home_screen_widgets_that_follow_you_e98714ab">跟随你的主屏幕小组件</string>
 </resources>

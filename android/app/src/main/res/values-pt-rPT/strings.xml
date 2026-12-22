@@ -2831,4 +2831,5 @@
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets na linguagem da app, sem emojis</string>
     <string name="widget_no_scores_yet">Ainda sem pontuação</string>
     <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Pontuações no ecrã principal que aparecem</string>
+    <string name="l10n_app_changelog_home_screen_widgets_that_follow_you_e98714ab">Widgets no ecrã principal que o acompanham</string>
 </resources>

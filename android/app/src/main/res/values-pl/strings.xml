@@ -2855,4 +2855,5 @@
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgety w języku aplikacji i bez emoji</string>
     <string name="widget_no_scores_yet">Brak wyniku</string>
     <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Wyniki na ekranie głównym, które się pojawiają</string>
+    <string name="l10n_app_changelog_home_screen_widgets_that_follow_you_e98714ab">Widgety na ekranie głównym, które za Tobą podążają</string>
 </resources>

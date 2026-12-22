@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.4.0"
+    const val CURRENT_VERSION = "1.5.0"
 
     data class Release(
         val version: String,
@@ -37,6 +37,19 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.5.0",
+            title = uiString(R.string.l10n_app_changelog_home_screen_widgets_that_follow_you_e98714ab),
+            date = "December 2026",
+            items = listOf(
+                "**Appearance that follows the app.** Score, heart-rate and stress widgets now honour Light, Dark and System. With System selected they update when your phone switches, and the error card uses the same palette instead of black.",
+                "**Heart rate from your history.** The heart-rate widget fills in from banked data every fifteen minutes and as soon as it is placed, merging stored history with live samples across the three-hour trace. When the live link is quiet, the latest banked reading stays visible, dimmed with the time it was measured, until it leaves the window.",
+                "**No heart rate yet.** A newly placed heart-rate widget now says so instead of showing an empty dash.",
+                "**Roomier score cards.** The standard score widget is a 4x2 card with heart rate, strap battery and status; the compact widget is a 3x1 card with just Rest, Charge and Effort. Labels stay on one line and secondary detail hides when a card is resized small.",
+                "**One chart family.** Heart rate and stress share the same header, stat chip, footer, responsive hiding and layout decisions, so both chart cards behave alike at any size.",
+                "**Clear descriptions.** Widget-picker descriptions now match the new footprints and empty states in every shipped language.",
+            ),
+        ),
         Release(
             version = "1.4.0",
             title = uiString(R.string.l10n_app_changelog_home_screen_scores_that_fill_in_b7682040),
