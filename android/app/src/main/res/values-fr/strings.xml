@@ -2836,4 +2836,5 @@
     <string name="widget_open_to_connect">Ouvrez poop pour vous connecter</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Des widgets au langage de l\'application, sans emoji</string>
     <string name="widget_no_scores_yet">Pas encore de score</string>
+    <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Des scores sur l\'écran d\'accueil qui s\'affichent</string>
 </resources>

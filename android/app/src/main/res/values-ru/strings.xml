@@ -2742,4 +2742,5 @@
     <string name="widget_open_to_connect">Откройте poop для подключения</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Виджеты в языке приложения и без эмодзи</string>
     <string name="widget_no_scores_yet">Оценок ещё нет</string>
+    <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Оценки на главном экране, которые появляются</string>
 </resources>

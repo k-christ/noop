@@ -26,7 +26,7 @@ object AppChangelog {
      * Bump this when you add a release below. The "What's New" sheet shows automatically when the
      * stored last-seen version is behind this. (Decoupled from the bundle version on purpose.)
      */
-    const val CURRENT_VERSION = "1.3.0"
+    const val CURRENT_VERSION = "1.4.0"
 
     data class Release(
         val version: String,
@@ -37,6 +37,18 @@ object AppChangelog {
 
     /** Newest first. */
     val releases: List<Release> = listOf(
+        Release(
+            version = "1.4.0",
+            title = uiString(R.string.l10n_app_changelog_home_screen_scores_that_fill_in_b7682040),
+            date = "December 2026",
+            items = listOf(
+                "**Scores without a recovery score.** Rest and Effort now appear on the home-screen widgets even when no recovery score exists.",
+                "**Widgets that keep up.** Score widgets refresh in the background every fifteen minutes and fill in as soon as they are placed.",
+                "**A clear empty state.** A widget with no scores yet says so once instead of showing three dashes.",
+                "**Correct German labels.** The German widget now reads Schlaf, Erholung and Belastung.",
+                "**Widget diagnostics.** The Test Centre export now shows the stored widget snapshot, the resolved scores with their source days, and how many score widgets are placed.",
+            ),
+        ),
         Release(
             version = "1.3.0",
             title = uiString(R.string.l10n_app_changelog_widgets_in_the_app_s_language_c0dea144),

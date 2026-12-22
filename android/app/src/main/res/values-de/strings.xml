@@ -2850,4 +2850,5 @@
     <string name="widget_open_to_connect">Öffne poop zum Verbinden</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets in der Sprache der App – und keine Emojis</string>
     <string name="widget_no_scores_yet">Noch kein Score</string>
+    <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Scores auf dem Home-Screen, die sich füllen</string>
 </resources>

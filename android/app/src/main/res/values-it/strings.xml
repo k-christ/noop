@@ -2805,4 +2805,5 @@
     <string name="widget_open_to_connect">Apri poop per connetterti</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widget nel linguaggio dell\'app, senza emoji</string>
     <string name="widget_no_scores_yet">Ancora nessun punteggio</string>
+    <string name="l10n_app_changelog_home_screen_scores_that_fill_in_b7682040">Punteggi nella schermata iniziale che compaiono</string>
 </resources>
