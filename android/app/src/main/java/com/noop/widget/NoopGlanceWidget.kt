@@ -88,35 +88,51 @@ private fun WidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: AccentCol
     WidgetFrame(dark) {
         // The three top scores in one row, Charge centred + enlarged (the app's hero order Rest · Charge ·
         // Effort). Each cell is honest-null until that score exists — never a fabricated number. (#516)
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
-                pct = snap.restPct,
-                valueSize = 22.sp,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_charge_49a8cb83),
-                pct = snap.recoveryPct,
-                valueSize = 28.sp,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            ScoreCell(
-                label = uiString(R.string.l10n_noop_glance_widget_effort_660752e7),
-                pct = snap.effortPct,
-                valueSize = 22.sp,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
+        // When none of the three has a value, say so once instead of drawing three bare dashes: a row of
+        // "—" looked like a broken widget, not an honest "nothing scored yet".
+        val hasAnyScore = snap.restPct != null || snap.recoveryPct != null || snap.effortPct != null
+        if (hasAnyScore) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                ScoreCell(
+                    label = uiString(R.string.l10n_noop_glance_widget_rest_cbaaa181),
+                    pct = snap.restPct,
+                    valueSize = 22.sp,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                ScoreCell(
+                    label = uiString(R.string.l10n_noop_glance_widget_charge_49a8cb83),
+                    pct = snap.recoveryPct,
+                    valueSize = 28.sp,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                ScoreCell(
+                    label = uiString(R.string.l10n_noop_glance_widget_effort_660752e7),
+                    pct = snap.effortPct,
+                    valueSize = 22.sp,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+            }
+        } else {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = uiString(R.string.widget_no_scores_yet),
+                    style = WidgetType.mono(13.sp, textSecondary),
+                )
+            }
         }
         Spacer(modifier = GlanceModifier.height(8.dp))
         // The heart and battery are decorative vector masks; the number beside each carries the

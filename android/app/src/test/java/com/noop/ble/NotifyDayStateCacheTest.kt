@@ -105,4 +105,27 @@ class NotifyDayStateCacheTest {
         assertNull(after.illness)
         assertEquals(1, illnessCalls)
     }
+
+    @Test
+    fun widgetScoresResolveWithoutRecovery() {
+        val cache = NotifyDayStateCache { null }
+        val days = listOf(
+            DailyMetric(
+                deviceId = "my-whoop",
+                day = "2026-07-14",
+                totalSleepMin = 480.0,
+                efficiency = 0.9,
+                deepMin = 96.0,
+                remMin = 120.0,
+                strain = 42.0,
+            ),
+        )
+
+        val state = cache.resolve(days, "2026-07-14", "2026-07-14", illnessEnabled = false)
+
+        assertNull(state.todayRecovery)
+        assertNull(state.widgetRecovery)
+        assertEquals(91, state.widgetRest)
+        assertEquals(42, state.widgetEffort)
+    }
 }

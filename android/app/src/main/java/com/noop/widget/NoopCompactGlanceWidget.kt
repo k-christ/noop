@@ -69,32 +69,46 @@ private fun CompactWidgetContent(snap: WidgetSnapshot, dark: Boolean, accent: Ac
     val textSecondary = widgetTextSecondary(dark)
     val accentColor = widgetAccent(dark, accent)
     WidgetFrame(dark) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
-                pct = snap.restPct,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_charge_49a8cb83),
-                pct = snap.recoveryPct,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
-            CompactScoreCell(
-                label = uiString(R.string.l10n_noop_compact_glance_widget_effort_660752e7),
-                pct = snap.effortPct,
-                dark = dark,
-                accent = accentColor,
-                modifier = GlanceModifier.defaultWeight(),
-            )
+        val hasAnyScore = snap.restPct != null || snap.recoveryPct != null || snap.effortPct != null
+        if (hasAnyScore) {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                CompactScoreCell(
+                    label = uiString(R.string.l10n_noop_compact_glance_widget_rest_cbaaa181),
+                    pct = snap.restPct,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                CompactScoreCell(
+                    label = uiString(R.string.l10n_noop_compact_glance_widget_charge_49a8cb83),
+                    pct = snap.recoveryPct,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                CompactScoreCell(
+                    label = uiString(R.string.l10n_noop_compact_glance_widget_effort_660752e7),
+                    pct = snap.effortPct,
+                    dark = dark,
+                    accent = accentColor,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+            }
+        } else {
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = uiString(R.string.widget_no_scores_yet),
+                    style = WidgetType.mono(12.sp, textSecondary),
+                )
+            }
         }
         Spacer(modifier = GlanceModifier.height(6.dp))
         // Same glyph-in-the-text problem as the standard widget: TalkBack gets a bare number with no

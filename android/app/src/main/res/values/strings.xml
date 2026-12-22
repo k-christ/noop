@@ -2865,4 +2865,5 @@
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Widgets and settings that keep up</string>
     <string name="widget_open_to_connect">Open poop to connect</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets in the app\'s language, and no emoji</string>
+    <string name="widget_no_scores_yet">No scores yet</string>
 </resources>

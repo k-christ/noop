@@ -199,6 +199,26 @@ object WidgetSnapshotStore {
     }.getOrNull()
 
     /**
+     * Whether either score widget (2x2 or compact) is placed, or NULL when the widget host did not
+     * answer. Both providers share one periodic refresh, so a settled "neither is placed" is what
+     * retires the worker; one missing provider is not enough to cancel it while the other still exists.
+     */
+    suspend fun scoreWidgetPlacement(context: Context): Boolean? = scoreWidgetCounts(context)
+        ?.let { (twoByTwo, compact) -> twoByTwo > 0 || compact > 0 }
+
+    /**
+     * How many score widgets of each kind are placed, or NULL when the host lookup failed. Used by both
+     * [scoreWidgetPlacement] and the diagnostics snapshot line, so the two cannot disagree about what
+     * "placed" means.
+     */
+    suspend fun scoreWidgetCounts(context: Context): Pair<Int, Int>? = runCatching {
+        val manager = GlanceAppWidgetManager(context.applicationContext)
+        val twoByTwo = manager.getGlanceIds(NoopGlanceWidget::class.java).size
+        val compact = manager.getGlanceIds(NoopCompactGlanceWidget::class.java).size
+        twoByTwo to compact
+    }.getOrNull()
+
+    /**
      * When stress was last scored for the widget, by EITHER path (#2185).
      *
      * The BLE service and the periodic worker both rescore on the same fifteen minutes, and neither can
@@ -265,6 +285,52 @@ object WidgetSnapshotStore {
             GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
         }.getOrDefault(emptyList())
         if (ids.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
+    }
+
+    /**
+     * Write ONLY the three score fields and the data stamp, then refresh the two score widgets.
+     *
+     * The periodic score worker knows the banked scores and nothing about the live link. Routing it
+     * through [push] would force it to load a snapshot (which resolves a quiet HR to null) and save it
+     * again, flipping `hrLive` or advancing `hrAt` without a fresh sample. This writes the same keys the
+     * score producers write and leaves heart rate, battery and connection untouched, exactly like
+     * [pushStressOnly] does for the curve.
+     *
+     * Returns without writing or redrawing when every score and the stamp are already what the widget
+     * holds, so a wake that finds nothing new is free.
+     */
+    suspend fun pushScoresOnly(
+        context: Context,
+        recoveryPct: Int?,
+        restPct: Int?,
+        effortPct: Int?,
+        updatedAtMs: Long,
+    ) {
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val storedRecovery = prefs.getInt("recovery", -1).takeIf { it >= 0 }
+        val storedRest = prefs.getInt("rest", -1).takeIf { it >= 0 }
+        val storedEffort = prefs.getInt("effort", -1).takeIf { it >= 0 }
+        val storedAt = prefs.getLong("updatedAt", 0L)
+        if (storedRecovery == recoveryPct && storedRest == restPct &&
+            storedEffort == effortPct && storedAt > 0L
+        ) {
+            return
+        }
+        prefs.edit()
+            .putInt("recovery", recoveryPct ?: -1)
+            .putInt("rest", restPct ?: -1)
+            .putInt("effort", effortPct ?: -1)
+            .putLong("updatedAt", updatedAtMs)
+            .apply()
+        val standardIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(NoopGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        val compactIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(NoopCompactGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
+        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
     }
 
     fun save(context: Context, snap: WidgetSnapshot) {
