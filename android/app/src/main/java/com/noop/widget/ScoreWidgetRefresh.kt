@@ -103,6 +103,9 @@ class ScoreWidgetRefreshWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // A system Dark/Light flip cannot reach a manifest receiver; catch it on the periodic wake
+        // before deciding whether this provider's own data needs work.
+        runCatching { WidgetSnapshotStore.refreshIfAppearanceChanged(applicationContext) }
         val immediate = ScoreWidgetRefresh.isImmediate(inputData)
         if (!immediate) {
             val placed = WidgetSnapshotStore.scoreWidgetPlacement(applicationContext)

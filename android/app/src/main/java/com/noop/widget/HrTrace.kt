@@ -30,9 +30,10 @@ object HrTrace {
      *  one-bucket threshold that ordinary jitter would shatter a healthy trace into dots, which is a
      *  worse lie than the joined line being fixed.
      *
-     *  Set to [HrDisplay.STALE_CAP_MS] rather than to a number picked here, so the line breaks exactly
-     *  where the widget would already have dropped the headline reading for being too old to represent
-     *  HR at all. `theGapThresholdMatchesTheStaleCap` pins the two together. */
+     *  Aligned with [HrDisplay.STALE_CAP_MS]: silence longer than the live stale cap is a genuine
+     *  break in the chart. The headline can still fall back to the newest banked point dimmed while
+     *  the point is inside the three-hour window, but the pen should not join across the silence.
+     *  `theGapThresholdMatchesTheStaleCap` pins the two together. */
     const val GAP_SEC: Long = 15 * BUCKET_SEC
 
     /** Hard cap, so a clock jump backwards cannot grow the series without bound. WINDOW_SEC/BUCKET_SEC
@@ -63,6 +64,38 @@ object HrTrace {
         val floor = nowSec - WINDOW_SEC
         val kept = series.filter { it.ts >= floor }.sortedBy { it.ts }
         return if (kept.size <= MAX_POINTS) kept else kept.subList(kept.size - MAX_POINTS, kept.size)
+    }
+
+    /**
+     * Fold raw samples into the one-point-per-minute series, newest winning inside a bucket and
+     * anything outside the window dropped.
+     *
+     * Banked rows from Room arrive at roughly one per second; this is the batch twin of repeatedly
+     * calling [append], used by the heart-rate widget's background refresh so a three-hour read does
+     * not quadratically filter the list for every sample.
+     */
+    fun bucketize(samples: List<HrPoint>, nowSec: Long): List<HrPoint> {
+        val byBucket = LinkedHashMap<Long, Int>()
+        for (p in samples.sortedBy { it.ts }) {
+            if (p.bpm <= 0) continue
+            byBucket[p.ts / BUCKET_SEC * BUCKET_SEC] = p.bpm
+        }
+        return prune(
+            byBucket.map { (ts, bpm) -> HrPoint(ts, bpm) },
+            nowSec,
+        )
+    }
+
+    /**
+     * Combine two already-bucketed series, with [newer] winning a shared minute bucket. Used on the
+     * widget read path to merge the persisted live trace over the banked refresh's series, so neither
+     * a live sample newer than the last database pass nor the background history is lost.
+     */
+    fun merge(banked: List<HrPoint>, live: List<HrPoint>, nowSec: Long): List<HrPoint> {
+        val byBucket = LinkedHashMap<Long, HrPoint>()
+        for (p in banked) if (p.bpm > 0) byBucket[p.ts] = p
+        for (p in live) if (p.bpm > 0) byBucket[p.ts] = p
+        return prune(byBucket.values.toList(), nowSec)
     }
 
     /** `ts:bpm` pairs, comma separated. Compact enough that 200 points sit well inside a prefs string,

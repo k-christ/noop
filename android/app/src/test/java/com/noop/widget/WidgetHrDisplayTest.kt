@@ -41,4 +41,33 @@ class WidgetHrDisplayTest {
         // A lingering `live = true` must NOT bypass the cap — an hour-old reading is dropped, not shown live.
         assertEquals(null to false, HrDisplay.resolve(lastHr = 72, lastHrAtMs = now - 60 * 60_000L, live = true, nowMs = now))
     }
+
+    @Test fun bankedTrace_fallsBackWhenLiveIsGone() {
+        val series = listOf(HrPoint(ts = 600, bpm = 61), HrPoint(ts = 660, bpm = 64))
+        val r = HrDisplay.resolveWithSeries(
+            liveHr = null, liveStale = false, liveAtMs = 0L, series = series,
+        )
+        assertEquals(64, r.bpm)
+        assertEquals(true, r.stale)
+        assertEquals(660_000L, r.atMs)
+    }
+
+    @Test fun liveReadingWinsAndKeepsItsExactTimestamp() {
+        val series = listOf(HrPoint(ts = 600, bpm = 61))
+        val r = HrDisplay.resolveWithSeries(
+            liveHr = 72, liveStale = false, liveAtMs = now, series = series,
+        )
+        assertEquals(72, r.bpm)
+        assertEquals(false, r.stale)
+        assertEquals(now, r.atMs)
+    }
+
+    @Test fun noLiveAndNoTrace_isHonestlyEmpty() {
+        val r = HrDisplay.resolveWithSeries(
+            liveHr = null, liveStale = false, liveAtMs = 0L, series = emptyList(),
+        )
+        assertEquals(null, r.bpm)
+        assertEquals(false, r.stale)
+        assertEquals(0L, r.atMs)
+    }
 }
