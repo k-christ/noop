@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fallback the widget shows if Glance composition ever fails (NoopGlanceWidget.onCompositionError)
-     instead of crashing the app process. Colours mirror the widget's Palette constants. -->
+<!-- Fallback the widget shows if Glance composition ever fails (showWidgetCompositionError).
+     Colours are applied from the same widget design tokens at runtime, so the fallback follows
+     the app's Light/Dark setting instead of being permanently black. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_error_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:padding="12dp"
-    android:background="#0A0A0A"
-    android:textColor="#A3A3A3"
+    android:textColor="?android:attr/textColorSecondary"
     android:textSize="12sp"
     android:text="@string/widget_error" />

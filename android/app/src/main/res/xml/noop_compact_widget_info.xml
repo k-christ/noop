@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Compact home-screen widget metadata. updatePeriodMillis=0: the app pushes updates through
-     WidgetSnapshotStore whenever live state or today's Rest/Charge/Effort changes (#516). -->
+<!-- Compact home-screen widget metadata: 3x1 cells, scores only. The wider target gives each of the
+     three localized one-line labels room; live heart rate and strap battery live on the standard 4x2
+     card and the heart-rate widget. updatePeriodMillis=0: the app pushes updates. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_compact_description"
-    android:minWidth="140dp"
-    android:minHeight="88dp"
-    android:targetCellWidth="2"
+    android:minWidth="210dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="3"
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"

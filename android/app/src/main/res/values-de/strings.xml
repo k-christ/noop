@@ -2,10 +2,11 @@
 <resources>
     <!-- German (de). App name stays untranslated (brand). Nav terms mirror the iOS German pass where
          one exists, so the two platforms read the same. -->
-    <string name="widget_description">Ruhe, Ladung und Anstrengung von heute, mit Live-Herzfrequenz und Band-Akku auf einen Blick.</string>
+    <string name="widget_description">Ruhe, Ladung und Anstrengung von heute, mit Herzfrequenz und Band-Akku auf einen Blick.</string>
     <string name="widget_compact_name">poop Kompakt</string>
-    <string name="widget_compact_description">Kompaktes Widget für Ruhe, Ladung und Anstrengung, mit Live-Herzfrequenz und Band-Akku.</string>
+    <string name="widget_compact_description">Kompaktes Widget für Ruhe, Ladung und Anstrengung.</string>
     <string name="widget_error">Das poop-Widget konnte nicht gezeichnet werden. Es erholt sich beim nächsten Update.</string>
+    <string name="widget_no_hr_yet">Noch keine Herzfrequenz</string>
 
     <string name="nav_today">Heute</string>
     <string name="nav_intelligence">Scores erklärt</string>
@@ -2767,7 +2768,7 @@
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min. %1$d • Max. %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Aktualisiert %1$s</string>
     <string name="widget_hr_name">poop Herzfrequenz</string>
-    <string name="widget_hr_description">Live-Herzfrequenz mit den letzten drei Stunden als Verlauf.</string>
+    <string name="widget_hr_description">Herzfrequenz mit den letzten drei Stunden als Verlauf.</string>
     <string name="widget_stress_name">poop Stress</string>
     <string name="hosted_card_stress_title">Stress im Tagesverlauf</string>
     <string name="widget_stress_description">Der heutige Stress als Stundenverlauf.</string>

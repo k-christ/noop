@@ -148,9 +148,9 @@
             </intent-filter>
         </service>
 
-        <!-- Home-screen widget (today's recovery + live HR + strap battery). exported=true is
-             required so the launcher can deliver APPWIDGET_UPDATE; it renders only from our own
-             SharedPreferences snapshot. -->
+        <!-- Standard 4x2 home-screen score widget (Rest, Charge, Effort + heart rate, strap battery and
+             connection status). exported=true is required so the launcher can deliver APPWIDGET_UPDATE;
+             it renders only from our own SharedPreferences snapshot. -->
         <receiver
             android:name="com.noop.widget.NoopWidgetReceiver"
             android:exported="true"
@@ -163,8 +163,8 @@
                 android:resource="@xml/noop_widget_info" />
         </receiver>
 
-        <!-- Compact home-screen widget, offered as a separate picker entry so the existing 2x2 widget
-             remains available unchanged. -->
+        <!-- Compact 3x1 home-screen score widget: Rest, Charge and Effort only, offered as a separate
+             picker entry alongside the standard 4x2 card. -->
         <receiver
             android:name="com.noop.widget.NoopCompactWidgetReceiver"
             android:exported="true"
@@ -177,8 +177,9 @@
                 android:resource="@xml/noop_compact_widget_info" />
         </receiver>
 
-        <!-- Heart-rate widget (#1957): live bpm with the last three hours as a trace. Same snapshot
-             source as the score widgets; the trace is a Bitmap because Glance cannot draw one. -->
+        <!-- Heart-rate widget (#1957): bpm with the last three hours as a trace, fed by live samples
+             and the periodic banked-HR refresh. Same snapshot source as the score widgets; the trace is
+             a Bitmap because Glance cannot draw one. -->
         <receiver
             android:name="com.noop.widget.HrWidgetReceiver"
             android:exported="true"

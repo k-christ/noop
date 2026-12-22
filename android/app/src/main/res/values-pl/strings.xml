@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">poop</string>
-    <string name="widget_description">Dzisiejsze Odpoczynek, Energia i Wysiłek, z podglądem tętna na żywo i baterią paska.</string>
+    <string name="widget_description">Dzisiejsze Odpoczynek, Energia i Wysiłek, z tętnem i baterią paska na pierwszy rzut oka.</string>
     <string name="widget_compact_name">poop Kompaktowy</string>
-    <string name="widget_compact_description">Kompaktowy widget Odpoczynek, Energia i Wysiłek z bieżącym pomiarem tętna i baterią paska.</string>
+    <string name="widget_compact_description">Kompaktowy widget Odpoczynek, Energia i Wysiłek.</string>
     <string name="widget_error">Widżet poop nie mógł rysować — przywróci to przy następnej aktualizacji.</string>
+    <string name="widget_no_hr_yet">Brak tętna</string>
     <string name="nav_today">Dzisiaj</string>
     <string name="nav_intelligence">Wyjaśnienie wyników</string>
     <string name="nav_coupled_view">Przegląd dnia</string>
@@ -2764,7 +2765,7 @@
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Min %1$d • Maks %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Zaktualizowano %1$s</string>
     <string name="widget_hr_name">poop Tętno</string>
-    <string name="widget_hr_description">Tętno na żywo z ostatnimi trzema godzinami jako wykres.</string>
+    <string name="widget_hr_description">Tętno z ostatnimi trzema godzinami jako wykres.</string>
     <string name="widget_stress_name">poop Stres</string>
     <string name="hosted_card_stress_title">Stres w ciągu dnia</string>
     <string name="widget_stress_description">Dzisiejszy stres jako wykres godzina po godzinie.</string>
