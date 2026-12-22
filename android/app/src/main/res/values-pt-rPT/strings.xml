@@ -2828,4 +2828,5 @@
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Widgets e definições que acompanham</string>
     <string name="widget_open_to_connect">Abre a poop para ligar</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets na linguagem da app, sem emojis</string>
+    <string name="widget_no_scores_yet">Ainda sem pontuação</string>
 </resources>

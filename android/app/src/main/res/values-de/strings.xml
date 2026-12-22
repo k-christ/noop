@@ -708,15 +708,15 @@
     <string name="l10n_mind_section_not_enough_overlapping_history_to_correlate_d36b91f9">Nicht genug überlappende Geschichte, um die Stimmung mit deiner body metrics yet.</string>
     <string name="l10n_mind_section_one_check_in_per_day_picking_b103f22e">Ein Check-in pro Tag; die Auswahl eines anderen Gesichts überschreibt das heutige.</string>
     <string name="l10n_mind_section_reading_your_check_ins_71a100a9">Lese deine Check-ins...</string>
-    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">GEBÜHR</string>
-    <string name="l10n_noop_compact_glance_widget_effort_660752e7">ANSTRENGUNG</string>
+    <string name="l10n_noop_compact_glance_widget_charge_49a8cb83">ERHOLUNG</string>
+    <string name="l10n_noop_compact_glance_widget_effort_660752e7">BELASTUNG</string>
     <string name="l10n_noop_compact_glance_widget_heart_rate_410aa15c">Herzfrequenz</string>
-    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">RUHE</string>
+    <string name="l10n_noop_compact_glance_widget_rest_cbaaa181">SCHLAF</string>
     <string name="l10n_noop_compact_glance_widget_strap_battery_a6c7f09c">Strap-Akku</string>
-    <string name="l10n_noop_glance_widget_charge_49a8cb83">GEBÜHR</string>
-    <string name="l10n_noop_glance_widget_effort_660752e7">ANSTRENGUNG</string>
+    <string name="l10n_noop_glance_widget_charge_49a8cb83">ERHOLUNG</string>
+    <string name="l10n_noop_glance_widget_effort_660752e7">BELASTUNG</string>
     <string name="l10n_noop_glance_widget_heart_rate_410aa15c">Herzfrequenz</string>
-    <string name="l10n_noop_glance_widget_rest_cbaaa181">RUHE</string>
+    <string name="l10n_noop_glance_widget_rest_cbaaa181">SCHLAF</string>
     <string name="l10n_noop_glance_widget_strap_battery_a6c7f09c">Strap-Akku</string>
     <string name="l10n_notifications_settings_screen_02d_02d_ce23a78c">%1$02d:%2$02d</string>
     <string name="l10n_notifications_settings_screen_all_other_apps_51a8af2c">Alle anderen Apps</string>
@@ -2849,4 +2849,5 @@
     <string name="l10n_app_changelog_widgets_and_settings_that_keep_up_18de8c44">Widgets und Einstellungen, die mitkommen</string>
     <string name="widget_open_to_connect">Öffne poop zum Verbinden</string>
     <string name="l10n_app_changelog_widgets_in_the_app_s_language_c0dea144">Widgets in der Sprache der App – und keine Emojis</string>
+    <string name="widget_no_scores_yet">Noch kein Score</string>
 </resources>

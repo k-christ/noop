@@ -333,6 +333,26 @@ object AndroidDiagnostics {
             val merged = repo.daysMerged(activeId)
             add("Last sleep:  ${merged.lastOrNull { (it.totalSleepMin ?: 0.0) > 0.0 }?.let { "${it.day} · ${it.totalSleepMin?.toInt()} min" } ?: "none"}")
             add("Last recov.: ${merged.lastOrNull { it.recovery != null }?.let { "${it.day} · ${it.recovery?.toInt()}%" } ?: "none"}")
+            // The score widgets read a SharedPreferences snapshot, so a blank widget is only diagnosable
+            // when the export shows BOTH the stored snapshot and what the merged rows resolve to now.
+            runCatching {
+                val snapshot = com.noop.widget.WidgetSnapshotStore.load(context)
+                val resolved = com.noop.ui.widgetScores(
+                    merged,
+                    com.noop.ui.logicalDayKeyNow(),
+                    java.time.LocalDate.now().toString(),
+                )
+                val counts = com.noop.widget.WidgetSnapshotStore.scoreWidgetCounts(context)
+                add(
+                    widgetSnapshotLine(
+                        stored = snapshot,
+                        resolved = resolved,
+                        updatedAgo = snapshot.updatedAtMs.takeIf { it > 0L }?.let { relTime(now - it) },
+                        placed2x2 = counts?.first,
+                        placedCompact = counts?.second,
+                    ),
+                )
+            }
             // #1300 follow-up: the header above describes ONE device because it reads the last-connected
             // prefs, not the registry — so a two-strap install produced a log that never mentioned the
             // second strap, leaving `dayOwner readId=` and the funnel's orphan check with nothing to be
@@ -929,6 +949,41 @@ object AndroidDiagnostics {
     internal fun scoringPassLine(ago: String?): String =
         if (ago == null) "Scoring:     no pass has completed on this install"
         else "Scoring:     last pass $ago"
+
+    /**
+     * What the home-screen score widgets currently hold, beside what the database resolves for those
+     * same metrics right now.
+     *
+     * The stored half is the exact snapshot the widgets draw; the resolved half is [widgetScores] over
+     * the merged day rows the producers read, including the day each metric was anchored on. Seeing
+     * both in one line separates "the push never arrived" (stored empty, resolved populated) from "the
+     * database has nothing to show" (both empty) without needing the device's prefs by hand. Placement
+     * counts are tri-state so a failed host lookup reads `unknown`, never a false zero.
+     */
+    internal fun widgetSnapshotLine(
+        stored: com.noop.widget.WidgetSnapshot,
+        resolved: com.noop.ui.WidgetScores?,
+        updatedAgo: String?,
+        placed2x2: Int?,
+        placedCompact: Int?,
+    ): String {
+        fun pct(value: Int?): String = value?.let { "$it%" } ?: "none"
+        fun anchored(value: Int?, day: String?): String =
+            value?.let { "$it% (${day ?: "unknown"})" } ?: "none"
+
+        val resolvedText = resolved?.let {
+            "recovery=${anchored(it.recoveryPct, it.recoveryDay)} " +
+                "rest=${anchored(it.restPct, it.restDay)} " +
+                "effort=${anchored(it.effortPct, it.effortDay)}"
+        } ?: "unavailable"
+        val placed = if (placed2x2 == null || placedCompact == null) "unknown" else {
+            "2x2=$placed2x2 compact=$placedCompact (${placed2x2 + placedCompact} total)"
+        }
+        return "Widget snapshot: stored recovery=${pct(stored.recoveryPct)} " +
+            "rest=${pct(stored.restPct)} effort=${pct(stored.effortPct)} " +
+            "battery=${pct(stored.batteryPct)} updated=${updatedAgo ?: "never"} · " +
+            "resolved $resolvedText · placed $placed"
+    }
 
     /**
      * Whether automatic workout suggestions are enabled and how much grandfathered detected history is
