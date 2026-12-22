@@ -5,10 +5,11 @@
          Russian translations on their shared English source, and strings translated for Android
          where Apple had no counterpart. Keys absent here fall back to English - they are internal
          animation / accessibility identifiers, not user copy. -->
-    <string name="widget_description">Отдых, Заряд и Усилие за сегодня, с живым пульсом и зарядом браслета одним взглядом.</string>
+    <string name="widget_description">Отдых, Заряд и Усилие за сегодня, с пульсом и зарядом браслета одним взглядом.</string>
     <string name="widget_compact_name">poop Компактный</string>
-    <string name="widget_compact_description">Компактный виджет Отдыха, Заряда и Усилия с живым пульсом и зарядом браслета.</string>
+    <string name="widget_compact_description">Компактный виджет Отдыха, Заряда и Усилия.</string>
     <string name="widget_error">Виджет poop не смог отрисоваться — он восстановится при следующем обновлении.</string>
+    <string name="widget_no_hr_yet">Пульса пока нет</string>
     <string name="nav_today">Сегодня</string>
     <string name="nav_intelligence">Как считаются оценки</string>
     <string name="nav_coupled_view">Обзор дня</string>
@@ -2653,7 +2654,7 @@
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Мин %1$d • Макс %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Обновлено %1$s</string>
     <string name="widget_hr_name">poop Пульс</string>
-    <string name="widget_hr_description">Пульс в реальном времени и график за последние три часа.</string>
+    <string name="widget_hr_description">Пульс и график за последние три часа.</string>
     <string name="widget_stress_name">poop Стресс</string>
     <string name="hosted_card_stress_title">Стресс в течение дня</string>
     <string name="widget_stress_description">Сегодняшний стресс в виде почасового графика.</string>

@@ -122,6 +122,9 @@ class StressWidgetRefreshWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        // A system Dark/Light flip cannot reach a manifest receiver; catch it on the periodic wake
+        // before deciding whether this provider's own data needs work.
+        runCatching { WidgetSnapshotStore.refreshIfAppearanceChanged(applicationContext) }
         val app = applicationContext as? NoopApplication ?: return Result.success()
         val nowMs = System.currentTimeMillis()
         // Skip defers to whoever scored last: the BLE service rescores on this same cadence while it is

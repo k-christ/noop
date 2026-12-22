@@ -267,4 +267,25 @@ class HrTraceTest {
         assertEquals(listOf(0..2), HrTrace.runs(pts))
         assertEquals(emptyList<IntRange>(), HrTrace.runs(emptyList()))
     }
+
+    // --- banked-data folding ---------------------------------------------------------------------
+
+    @Test
+    fun `bucketize folds raw banked samples one point per minute`() {
+        val raw = listOf(
+            HrPoint(9000, 60), HrPoint(9025, 64), HrPoint(9059, 66),
+            HrPoint(9060, 70), HrPoint(-900, 80),
+        )
+        val out = HrTrace.bucketize(raw, nowSec = 10_000)
+        assertEquals(listOf(HrPoint(9000, 66), HrPoint(9060, 70)), out)
+    }
+
+    @Test
+    fun `merge keeps live over banked in the same minute and prunes old points`() {
+        val now = 10_000L
+        val banked = listOf(HrPoint(now - HrTrace.WINDOW_SEC - 60, 50), HrPoint(now - 120, 60))
+        val live = listOf(HrPoint(now - 120, 64), HrPoint(now - 60, 66))
+        val out = HrTrace.merge(banked, live, now)
+        assertEquals(listOf(HrPoint(now - 120, 64), HrPoint(now - 60, 66)), out)
+    }
 }

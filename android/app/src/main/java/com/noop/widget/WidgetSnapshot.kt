@@ -26,6 +26,10 @@ data class WidgetSnapshot(
     val heartRate: Int? = null,
     /** True when [heartRate] is a carried-over reading rather than a fresh live sample — the widget dims it. */
     val heartRateStale: Boolean = false,
+    /** When the displayed [heartRate] was measured, or 0 when there is no reading. A banked sample can
+     *  stand in after the live 15-minute cap while the trace still covers it; the HR widget labels this
+     *  timestamp rather than the snapshot's unrelated last push. */
+    val hrUpdatedAtMs: Long = 0L,
     /** Strap battery 0–100, null until the strap reports it. */
     val batteryPct: Int? = null,
     val connected: Boolean = false,
@@ -69,6 +73,10 @@ object WidgetSnapshotStore {
      *  the trace, leaves every scalar the other widgets read untouched. */
     private const val KEY_SERIES = "hrSeries"
 
+    /** Banked heart-rate history written by [HrWidgetRefreshWorker], separate from the live trace so a
+     *  background read can never erase a sample that reached the snapshot before it was persisted. */
+    private const val KEY_BANKED_SERIES = "hrBankedSeries"
+
     /** Prefs keys for the stress curve and the day it belongs to (#2040). Their own keys for the same
      *  reason the trace has one: an older build, or a day with nothing scored, must leave every scalar
      *  the other widgets read untouched. */
@@ -76,6 +84,11 @@ object WidgetSnapshotStore {
     private const val KEY_STRESS_DAY = "stressDay"
     private const val KEY_STRESS_SCORED_AT = "stressScoredAt"
     private const val KEY_STRESS_FINGERPRINT = "stressFingerprint"
+
+    /** The appearance the widgets were last rendered with, so a periodic worker can notice a system
+     *  Dark/Light flip that happened while the process was dead and the widget could not hear it. */
+    private const val KEY_RENDER_DARK = "renderedDark"
+    private const val KEY_RENDER_ACCENT = "renderedAccent"
 
     suspend fun push(context: Context, snap: WidgetSnapshot, force: Boolean = false) {
         val app = context.applicationContext
@@ -125,8 +138,10 @@ object WidgetSnapshotStore {
         // Nothing the widgets DISPLAY changed, so there is nothing to send. Read back what they will
         // actually render rather than re-deriving it: `load` resolves staleness and prunes the trace,
         // and a guess at either would be the thing that drifts.
+        val dark = WidgetTheme.isDark(app)
+        val accent = WidgetTheme.accent(app)
         val visible = runCatching { load(app) }.getOrNull()
-        if (visible != null && !RenderedGate.changed(visible, WidgetTheme.isDark(app), WidgetTheme.accent(app))) {
+        if (visible != null && !RenderedGate.changed(visible, dark, accent)) {
             // The stamp reads "Updated <time>", so it names when the data is FROM. A push that carried
             // nothing new must not advance it: doing so would tell the reader 14:47 while showing them
             // 14:32's reading. Putting it back also keeps what the prefs hold and what the widget shows
@@ -138,6 +153,9 @@ object WidgetSnapshotStore {
                         .putLong("updatedAt", previousUpdatedAt).apply()
                 }
             }
+            // The gate only declines when this process already sent this exact appearance, so the
+            // persisted marker can be repaired here without claiming an update that did not happen.
+            noteRenderedAppearance(app, dark, accent)
             WidgetTelemetry.notePushUnchanged()
             return
         }
@@ -149,15 +167,22 @@ object WidgetSnapshotStore {
         if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
         if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
         if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
+        noteRenderedAppearance(app, dark, accent)
     }
 
     /**
      * Re-render widgets after a display-only change (accent preset or appearance) that no data push
      * would carry. Runs through the same RenderedGate as [push], so it updates the look without
      * advancing the data stamp, and does nothing if the widgets would look identical.
+     *
+     * Deliberately NOT [push] with a loaded snapshot: `push` calls [save], and `save` treats every
+     * non-null HR as a fresh live sample. A banked reading that `load` resolved as a dimmed fallback
+     * must never be written back as live just to repaint a theme or accent change.
      */
     suspend fun refresh(context: Context) {
-        push(context, load(context), force = true)
+        val app = context.applicationContext
+        val visible = runCatching { load(app) }.getOrNull() ?: return
+        redrawPlaced(app, visible, force = false)
     }
 
     /**
@@ -167,6 +192,77 @@ object WidgetSnapshotStore {
     fun requestRefresh(context: Context) {
         val app = context.applicationContext
         refreshScope.launch { runCatching { refresh(app) } }
+    }
+
+    /**
+     * Refresh all placed widgets when the resolved appearance differs from what was last rendered.
+     *
+     * Called by the dynamic configuration receiver while the process is alive and by every periodic
+     * widget worker as a backstop: a system Dark/Light toggle while the process is dead cannot be
+     * delivered to a manifest receiver, but the next quarter-hour wake notices the persisted marker
+     * disagrees and redraws before doing any other work.
+     */
+    suspend fun refreshIfAppearanceChanged(context: Context) {
+        val app = context.applicationContext
+        val dark = WidgetTheme.isDark(app)
+        val accent = WidgetTheme.accent(app)
+        val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        val lastDark = if (prefs.contains(KEY_RENDER_DARK)) prefs.getBoolean(KEY_RENDER_DARK, true) else null
+        val lastAccent = prefs.getString(KEY_RENDER_ACCENT, null)
+        if (!WidgetTheme.appearanceChanged(lastDark, lastAccent, dark, accent)) return
+        // This wake exists to repaint an appearance change that happened while the process was dead.
+        // The persisted marker is authoritative, so force the redraw even when the in-process gate
+        // happens to hold a matching key; still advance that gate so future pushes know what is shown.
+        val visible = runCatching { load(app) }.getOrNull() ?: return
+        redrawPlaced(app, visible, force = true, dark = dark, accent = accent)
+    }
+
+    /** Shared display-only redraw: never saves, never advances `updatedAt`, only updates placed providers. */
+    private suspend fun redrawPlaced(
+        app: Context,
+        visible: WidgetSnapshot,
+        force: Boolean,
+        dark: Boolean = WidgetTheme.isDark(app),
+        accent: AccentColor = WidgetTheme.accent(app),
+    ) {
+        val standardIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(NoopGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        val compactIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(NoopCompactGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        val hrIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        val stressIds = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(StressGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        if (standardIds.isEmpty() && compactIds.isEmpty() && hrIds.isEmpty() && stressIds.isEmpty()) {
+            return
+        }
+        val changed = RenderedGate.changed(visible, dark, accent)
+        if (!changed && !force) {
+            noteRenderedAppearance(app, dark, accent)
+            return
+        }
+        if (standardIds.isNotEmpty()) runCatching { NoopGlanceWidget().updateAll(app) }
+        if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
+        if (hrIds.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
+        if (stressIds.isNotEmpty()) runCatching { StressGlanceWidget().updateAll(app) }
+        noteRenderedAppearance(app, dark, accent)
+    }
+
+    /** Fire-and-forget twin of [refreshIfAppearanceChanged] for broadcast receivers. */
+    fun requestRefreshIfAppearanceChanged(context: Context) {
+        val app = context.applicationContext
+        refreshScope.launch { runCatching { refreshIfAppearanceChanged(app) } }
+    }
+
+    private fun noteRenderedAppearance(app: Context, dark: Boolean, accent: AccentColor) {
+        app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_RENDER_DARK, dark)
+            .putString(KEY_RENDER_ACCENT, accent.storageValue)
+            .apply()
     }
 
     private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -196,6 +292,15 @@ object WidgetSnapshotStore {
     suspend fun stressWidgetPlacement(context: Context): Boolean? = runCatching {
         GlanceAppWidgetManager(context.applicationContext)
             .getGlanceIds(StressGlanceWidget::class.java).isNotEmpty()
+    }.getOrNull()
+
+    /**
+     * Whether a heart-rate widget is placed, or NULL when the widget host did not answer. Same
+     * tri-state retirement rule as the stress widget: only a definite "not placed" cancels the worker.
+     */
+    suspend fun hrWidgetPlacement(context: Context): Boolean? = runCatching {
+        GlanceAppWidgetManager(context.applicationContext)
+            .getGlanceIds(HrGlanceWidget::class.java).isNotEmpty()
     }.getOrNull()
 
     /**
@@ -333,6 +438,30 @@ object WidgetSnapshotStore {
         if (compactIds.isNotEmpty()) runCatching { NoopCompactGlanceWidget().updateAll(app) }
     }
 
+    /**
+     * Write ONLY the banked heart-rate trace and refresh only the heart-rate widget.
+     *
+     * The periodic reader knows banked rows and nothing about the live link, just like
+     * [pushScoresOnly] and [pushStressOnly]. It must not overwrite the live `hr`, `hrAt` or `hrLive`
+     * fields: a worker wake while the strap is streaming would otherwise turn a fresh live reading
+     * into a carry-over or clear it. `updatedAt` is also left alone because it belongs to the score
+     * widgets' data stamp; the HR widget derives its own "Updated" time from the reading.
+     *
+     * Returns without writing or redrawing if the stored banked series is byte-identical.
+     */
+    suspend fun pushHrOnly(context: Context, series: List<HrPoint>) {
+        val app = context.applicationContext
+        val nowSec = System.currentTimeMillis() / 1000
+        val encoded = HrTrace.encode(HrTrace.prune(series, nowSec))
+        val prefs = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        if (prefs.getString(KEY_BANKED_SERIES, null) == encoded) return
+        prefs.edit().putString(KEY_BANKED_SERIES, encoded).apply()
+        val ids = runCatching {
+            GlanceAppWidgetManager(app).getGlanceIds(HrGlanceWidget::class.java)
+        }.getOrDefault(emptyList())
+        if (ids.isNotEmpty()) runCatching { HrGlanceWidget().updateAll(app) }
+    }
+
     fun save(context: Context, snap: WidgetSnapshot) {
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
         val e = prefs.edit()
@@ -374,27 +503,44 @@ object WidgetSnapshotStore {
         // Resolved ONCE. Asking twice let the two stress fields straddle midnight and disagree, the
         // same inconsistency the Swift twin avoids by deriving both from a single value.
         val today = java.time.LocalDate.now().toEpochDay()
-        val (hr, hrStale) = HrDisplay.resolve(
+        val nowMs = System.currentTimeMillis()
+        val nowSec = nowMs / 1000
+        // Merge banked history with the live trace in one series: a live point wins a shared minute
+        // bucket, and both are pruned to the same three-hour window the chart draws.
+        val series = HrTrace.merge(
+            banked = HrTrace.decode(p.getString(KEY_BANKED_SERIES, null)),
+            live = HrTrace.decode(p.getString(KEY_SERIES, null)),
+            nowSec = nowSec,
+        )
+        val liveHrAtMs = p.getLong("hrAt", 0L)
+        val live = HrDisplay.resolve(
             lastHr = p.getInt("hr", -1).takeIf { it > 0 },
-            lastHrAtMs = p.getLong("hrAt", 0L),
+            lastHrAtMs = liveHrAtMs,
             live = p.getBoolean("hrLive", false),
-            nowMs = System.currentTimeMillis(),
+            nowMs = nowMs,
+        )
+        // The live 15-minute cap still decides what counts as a fresh reading, but a banked sample
+        // inside the three-hour trace is shown dimmed rather than blanking the widget. User-approved:
+        // stale is honest as long as the trace still covers that reading.
+        val resolved = HrDisplay.resolveWithSeries(
+            liveHr = live.first,
+            liveStale = live.second,
+            liveAtMs = liveHrAtMs,
+            series = series,
         )
         return WidgetSnapshot(
             recoveryPct = p.getInt("recovery", -1).takeIf { it >= 0 },
             restPct = p.getInt("rest", -1).takeIf { it >= 0 },
             effortPct = p.getInt("effort", -1).takeIf { it >= 0 },
-            heartRate = hr,
-            heartRateStale = hrStale,
+            heartRate = resolved.bpm,
+            heartRateStale = resolved.stale,
+            hrUpdatedAtMs = resolved.atMs,
             batteryPct = p.getInt("battery", -1).takeIf { it >= 0 },
             connected = p.getBoolean("connected", false),
             // Pruned on the way OUT as well as on the way in: a widget read hours after the last push
             // would otherwise draw a trace whose newest point is stale, under a header that already
             // dropped the number for being too old (see [HrDisplay.STALE_CAP_MS]).
-            hrSeries = HrTrace.prune(
-                HrTrace.decode(p.getString(KEY_SERIES, null)),
-                nowSec = System.currentTimeMillis() / 1000,
-            ),
+            hrSeries = series,
             // Dropped on the way OUT when it belongs to a past day, the same discipline the trace
             // uses for age: a widget read at 00:30 would otherwise show yesterday's curve as today's
             // until the first hour of the new day happens to be scorable.
@@ -422,7 +568,8 @@ internal object HrDisplay {
      *  (e.g. the app was killed mid-stream and never flipped `live` off) it's shown dimmed, not as live. */
     const val LIVE_MS = 2 * 60_000L
 
-    /** Beyond this age the reading is dropped (widget shows "-") — too stale to represent HR at all. */
+    /** Beyond this age the live reading is dropped in favour of the banked series (or a blank widget) —
+     *  too stale to represent a live HR at all. */
     const val STALE_CAP_MS = 15 * 60_000L
 
     /** @return (bpm to show or null, stale) — stale = shown but NOT a fresh live sample, so the widget dims it. */
@@ -432,6 +579,30 @@ internal object HrDisplay {
         if (age > STALE_CAP_MS) return null to false          // too old regardless of the `live` flag
         val fresh = live && age <= LIVE_MS                    // a live push AND recent — not a stale carry-over
         return lastHr to !fresh
+    }
+
+    /** What the widgets render as one value, including its own measurement time. */
+    data class Reading(val bpm: Int?, val stale: Boolean, val atMs: Long)
+
+    /**
+     * Resolve the headline across both sources WITHOUT losing which one won. A live reading inside
+     * [STALE_CAP_MS] wins and keeps its exact sample timestamp. Otherwise the newest point in the
+     * three-hour trace stands in, marked stale so it is dimmed and cannot masquerade as live. With
+     * neither, the widgets show their honest empty state.
+     */
+    fun resolveWithSeries(
+        liveHr: Int?,
+        liveStale: Boolean,
+        liveAtMs: Long,
+        series: List<HrPoint>,
+    ): Reading {
+        if (liveHr != null && liveHr > 0) return Reading(liveHr, liveStale, liveAtMs)
+        val newest = series.lastOrNull()
+        return if (newest != null) {
+            Reading(newest.bpm, stale = true, atMs = newest.ts * 1000L)
+        } else {
+            Reading(null, stale = false, atMs = 0L)
+        }
     }
 }
 
@@ -455,7 +626,7 @@ internal object HrDisplay {
  * chart at rest until the number itself moved. This skips only when NOTHING changed, which is free.
  * Whether the trace-only case is worth its cost is a question for the widget cost counters.
  *
- * The key spans every field any of the three widgets renders, so "nothing changed" means none of them
+ * The key spans every field any of the four widgets renders, so "nothing changed" means none of them
  * had anything to show — a narrower per-widget gate would be a different, visible trade.
  *
  * The APPEARANCE is in the key even though it is not in the snapshot. The widgets read
@@ -490,7 +661,8 @@ internal object RenderedGate {
         val newestStress = visible.stressSeries.lastOrNull { it.level != null }
         val key = "${visible.recoveryPct}|${visible.restPct}|${visible.effortPct}|" +
             "${visible.batteryPct}|${visible.connected}|${visible.heartRate}|" +
-            "${visible.heartRateStale}|${visible.hrSeries.size}|${newest?.ts}|${newest?.bpm}|" +
+            "${visible.heartRateStale}|${visible.hrUpdatedAtMs}|" +
+            "${visible.hrSeries.size}|${newest?.ts}|${newest?.bpm}|" +
             "${visible.stressSeries.size}|${newestStress?.ts}|${newestStress?.level}|" +
             "$dark|${accent.storageValue}"
         val differs = key != last

@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">poop</string>
-    <string name="widget_description">Riposo, Carica e Sforzo di oggi, con frequenza cardiaca in diretta e batteria della fascia a colpo d\'occhio.</string>
+    <string name="widget_description">Riposo, Carica e Sforzo di oggi, con frequenza cardiaca e batteria della fascia a colpo d\'occhio.</string>
     <string name="widget_hr_name">poop Frequenza cardiaca</string>
-    <string name="widget_hr_description">Frequenza cardiaca in diretta con il tracciato delle ultime tre ore.</string>
+    <string name="widget_hr_description">Frequenza cardiaca con il tracciato delle ultime tre ore.</string>
     <string name="widget_stress_name">poop Stress</string>
     <string name="hosted_card_stress_title">Stress durante la giornata</string>
     <string name="widget_stress_description">Lo stress di oggi come curva ora per ora.</string>
     <string name="widget_compact_name">poop Compatto</string>
-    <string name="widget_compact_description">Widget compatto di Riposo, Carica e Sforzo, con frequenza cardiaca in diretta e batteria della fascia.</string>
+    <string name="widget_compact_description">Widget compatto di Riposo, Carica e Sforzo.</string>
     <string name="widget_error">Il widget poop non è riuscito a disegnarsi, si ripristinerà al prossimo aggiornamento.</string>
+    <string name="widget_no_hr_yet">Ancora nessuna frequenza cardiaca</string>
     <string name="nav_today">Oggi</string>
     <string name="nav_intelligence">Punteggi spiegati</string>
     <string name="nav_coupled_view">Panoramica del giorno</string>

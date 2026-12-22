@@ -1559,10 +1559,11 @@
 
     <!-- #453 base-catalog locale completion -->
     <string name="app_name">poop</string>
-    <string name="widget_description">Hoy \'s Descanso, carga y esfuerzo, con frecuencia cardíaca viva y batería de correa a un vistazo.</string>
+    <string name="widget_description">Descanso, Carga y Esfuerzo de hoy, con frecuencia cardíaca y batería de la correa de un vistazo.</string>
     <string name="widget_compact_name">poop Compacto</string>
-    <string name="widget_compact_description">Resto compacto, carga y effort widget, con frecuencia cardíaca viva y batería de correa.</string>
+    <string name="widget_compact_description">Widget compacto de Descanso, Carga y Esfuerzo.</string>
     <string name="widget_error">El widget poop no pudo dibujar — se recuperará en la siguiente actualización.</string>
+    <string name="widget_no_hr_yet">Aún sin frecuencia cardíaca</string>
     <string name="nav_today">Hoy</string>
     <string name="nav_intelligence">Puntuaciones explicadas</string>
     <string name="nav_coupled_view">Resumen del día</string>
@@ -2754,7 +2755,7 @@
     <string name="l10n_hr_glance_widget_min_lo_max_hi_ef900e49">Mín %1$d • Máx %2$d</string>
     <string name="l10n_hr_glance_widget_updated_time_1b5feedb">Actualizado %1$s</string>
     <string name="widget_hr_name">poop Frecuencia cardíaca</string>
-    <string name="widget_hr_description">Frecuencia cardíaca en directo con las últimas tres horas como gráfico.</string>
+    <string name="widget_hr_description">Frecuencia cardíaca con las últimas tres horas como gráfico.</string>
     <string name="widget_stress_name">poop Estrés</string>
     <string name="hosted_card_stress_title">Estrés a lo largo del día</string>
     <string name="widget_stress_description">El estrés de hoy como una curva hora a hora.</string>

@@ -57,10 +57,23 @@ class NoopApplication : Application() {
         // cost: a quiet database read and a snapshot push, retiring itself when neither score widget
         // is placed. Scheduled here so a widget placed by an older build is picked up on next launch.
         com.noop.widget.ScoreWidgetRefresh.ensureScheduled(this)
+        // The heart-rate widget reads banked rows on the same cadence so it no longer depends on a
+        // live BLE link having been alive since the widget was placed.
+        com.noop.widget.HrWidgetRefresh.ensureScheduled(this)
         // #2556: the stale-battery warning needs a wake that does NOT depend on the BLE link, because the
         // case it exists for is a strap that stopped talking. Scheduled here rather than beside a widget
         // so it does not inherit that widget's lifecycle. KEEP, so this is a no-op once scheduled.
         com.noop.notif.StaleBatteryWorker.ensureScheduled(this)
+        // Widgets compose from saved colours and Glance does not recompose them on a system Dark/Light
+        // flip. Watch configuration changes while this process is alive and catch up on any change that
+        // happened while it was dead; the periodic widget workers are the durable backstop.
+        com.noop.widget.WidgetAppearanceMonitor.install(this)
+        com.noop.widget.WidgetSnapshotStore.requestRefreshIfAppearanceChanged(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.noop.widget.WidgetSnapshotStore.requestRefreshIfAppearanceChanged(this)
     }
 
     /** Process-wide Room-backed store. One instance shared by the UI and the background service. */
