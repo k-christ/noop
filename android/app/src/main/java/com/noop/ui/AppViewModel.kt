@@ -922,15 +922,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // Throttled + no-op without a placed widget; never let a Glance hiccup kill the collector.
                 runCatching {
                     val live = ble.state.value
-                    // #911: resolve the widget anchor through the SHARED `widgetAnchorRow`, the SAME
-                    // selector the background-service producer (WhoopConnectionService) uses, so the two
-                    // producers can never drift. It anchors on today's logical-day row (rolls at 04:00,
-                    // #304 carve-out) and, when today isn't scored yet, carries over the freshest
-                    // STRICTLY-PRIOR scored day for the recovery-derived fields so the widget doesn't blank
-                    // right after the rollover and never re-surfaces a stale scored row AS today. Only the
-                    // widget reads the anchor here (the notification's honest-null contract lives in the
-                    // service), keeping the two symmetric.
-                    val anchorRow = widgetAnchorRow(days, logicalKey, localKey)
+                    // #911: resolve the widget's three scores through the SHARED `widgetScores`, the SAME
+                    // selector the background-service producer (WhoopConnectionService) and the periodic
+                    // refresh worker use, so they can never drift. Each metric resolves from the freshest
+                    // row that carries it instead of forcing Rest and Effort through a recovery anchor: a
+                    // 5/MG can bank sleep and HR while HRV/recovery stays null. Only the widget reads this
+                    // here (the notification's honest-null contract lives in the service), keeping the
+                    // producers symmetric.
+                    val scores = widgetScores(days, logicalKey, localKey)
                     // #2040: today's stress curve for the stress widget. Do not even fingerprint the
                     // day's HR when nobody has placed one; scoring is the only expensive widget field.
                     // Null also leaves whatever curve is already stored alone, so a newly placed widget
@@ -943,11 +942,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     WidgetSnapshotStore.push(
                         appContext,
                         WidgetSnapshot(
-                            recoveryPct = anchorRow?.recovery?.roundToInt(),
-                            // Rest = the sleep_performance composite from THIS row's banked stage figures
-                            // (pure, honest-null until last night is scored); Effort = the 0–100 strain. (#516)
-                            restPct = anchorRow?.let { RestScorer.restFromDaily(it)?.roundToInt() },
-                            effortPct = anchorRow?.strain?.roundToInt(),
+                            recoveryPct = scores.recoveryPct,
+                            restPct = scores.restPct,
+                            effortPct = scores.effortPct,
                             heartRate = live.heartRate,
                             batteryPct = LiveConsoleReadout.batteryPercent(live.batteryPct),
                             connected = live.connected,
